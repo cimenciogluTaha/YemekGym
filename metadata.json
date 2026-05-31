@@ -1,0 +1,6 @@
+{
+  "name": "YemekGym",
+  "description": "Yemek tarifleri, 3D interaktif fitness planları, kalori ve su tüketim takibi sunan hepsi bir arada sağlıklı yaşam asistanı.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

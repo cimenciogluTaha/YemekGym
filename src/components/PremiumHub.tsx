@@ -1,0 +1,152 @@
+import { useState } from 'react';
+import { Sparkles, Scale, Moon, Compass, Scan, ShoppingBag, FileText, Lock, Heart } from 'lucide-react';
+import ProgressCharts from './ProgressCharts';
+import SleepCircadianTracker from './SleepCircadianTracker';
+import WellnessWheel from './WellnessWheel';
+import BarcodeScanner from './BarcodeScanner';
+import ShoppingListTab from './ShoppingListTab';
+import ReportGenerator from './ReportGenerator';
+import PeriodCycleTracker from './PeriodCycleTracker';
+import CosmicHoroscopeWellness from './CosmicHoroscopeWellness';
+import { FoodLogItem, ExerciseLogItem } from '../types';
+
+interface PremiumHubProps {
+  currentWeight: number;
+  onWeightUpdated: (w: number) => void;
+  foodLogs: FoodLogItem[];
+  exerciseLogs: ExerciseLogItem[];
+  waterConsumed: number;
+  waterLimit: number;
+  calorieGoal: number;
+  onAddFoodFromBarcode: (food: { name: string; calories: number; protein: number; carbs: number; fat: number }) => void;
+}
+
+type PremiumSection = 'charts' | 'sleep' | 'wheel' | 'barcode' | 'shopping' | 'report' | 'cycle' | 'cosmic';
+
+export default function PremiumHub({
+  currentWeight,
+  onWeightUpdated,
+  foodLogs,
+  exerciseLogs,
+  waterConsumed,
+  waterLimit,
+  calorieGoal,
+  onAddFoodFromBarcode
+}: PremiumHubProps) {
+  const [activeSection, setActiveSection] = useState<PremiumSection>('charts');
+
+  const SECTIONS = [
+    { id: 'charts', label: 'Biyometrik Grafikler', desc: 'Ağırlık & Kalori Dengesi', icon: Scale, color: 'text-emerald-400 border-emerald-500/10' },
+    { id: 'sleep', label: 'Sirkadyen Saat & Uyku', desc: 'Biyolojik Uyum Raporu', icon: Moon, color: 'text-indigo-400 border-indigo-500/10' },
+    { id: 'wheel', label: 'Şifa / Sağlık Çarkı', desc: 'Günlük Görev ve Quests', icon: Compass, color: 'text-yellow-400 border-yellow-500/10' },
+    { id: 'barcode', label: 'Barkod Tarayıcı', desc: 'Canlı Kamera Gıda Analizi', icon: Scan, color: 'text-violet-400 border-violet-500/10' },
+    { id: 'shopping', label: 'Akıllı Alışveriş', desc: 'Tarif Bazlı Liste', icon: ShoppingBag, color: 'text-teal-400 border-teal-500/10' },
+    { id: 'report', label: 'AI Klinik Karne', desc: 'Gemini Sağlık Raporu', icon: FileText, color: 'text-purple-400 border-purple-500/10' },
+    { id: 'cycle', label: 'Regl Düngü Takibi', desc: 'Kadın Sağlığı & Diyet', icon: Heart, color: 'text-rose-400 border-rose-500/10' },
+    { id: 'cosmic', label: 'Kozmik Astroloji', desc: 'Burçlar ve Diyet Akışı', icon: Sparkles, color: 'text-purple-300 border-purple-500/10' }
+  ];
+
+  const totalCaloriesConsumed = foodLogs.reduce((acc, curr) => acc + curr.calories, 0);
+  const totalCaloriesBurned = exerciseLogs.reduce((acc, curr) => acc + curr.caloriesBurned, 0);
+
+  return (
+    <div className="space-y-6">
+      
+      {/* HEADER BANNER */}
+      <div className="bg-gradient-to-r from-purple-900/35 via-violet-900/15 to-transparent border border-purple-500/20 p-6 rounded-3xl relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="absolute right-0 top-0 w-48 h-48 bg-purple-500/10 blur-3xl rounded-full pointer-events-none animate-pulse" />
+        
+        <div className="space-y-1">
+          <span className="text-[10px] bg-purple-500/20 text-purple-300 px-3 py-1 rounded-full font-bold uppercase tracking-widest font-mono flex items-center gap-1.5 w-max">
+            <Sparkles className="w-3.5 h-3.5" /> VIP PREMIUM MERKEZİ
+          </span>
+          <h2 className="text-xl md:text-2xl font-black text-white leading-tight font-sans tracking-wide">
+            VitaCore Gelişmiş Sağlık Modülleri
+          </h2>
+          <p className="text-xs text-violet-200/70 font-sans max-w-[480px]">
+            Kalori bütçeleme, uyku sirkadyen ritimleri, canlı barkod okuyucu ve klinik yapay zeka sağlık tahlillerinizle diyetinizi profesyonel seviyeye taşıyın.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2 text-xs font-mono font-extrabold text-purple-300 bg-purple-500/10 px-4 py-2 rounded-2xl border border-purple-500/20 h-max select-none">
+          <Lock className="w-4 h-4 text-purple-400 animate-pulse" /> VITACORE PREMIUM AKTİF
+        </div>
+      </div>
+
+      {/* HORIZONTAL SECTIONS NAVIGATION SELECTOR */}
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 no-print">
+        {SECTIONS.map(sec => {
+          const Icon = sec.icon;
+          const active = activeSection === sec.id;
+          return (
+            <button
+              key={sec.id}
+              onClick={() => setActiveSection(sec.id as PremiumSection)}
+              className={`p-4 rounded-2xl border text-left transition-all flex flex-col justify-between min-h-[90px] cursor-pointer hover:border-purple-500/20 ${
+                active 
+                  ? 'bg-gradient-to-br from-purple-500/15 to-[#1A1E29] border-purple-500/40 shadow-inner scale-102' 
+                  : 'bg-[#121620] border-white/5 hover:bg-[#1A1E29]'
+              }`}
+            >
+              <Icon className={`w-5 h-5 ${active ? 'text-purple-400' : 'text-gray-400'} transition-all`} />
+              <div>
+                <span className={`text-xs block font-black leading-tight ${active ? 'text-white' : 'text-gray-300'}`}>{sec.label}</span>
+                <span className="text-[9px] text-gray-400 mt-0.5 block line-clamp-1">{sec.desc}</span>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* RENDER ACTIVE MODULAR WORKSPACE */}
+      <div className="transition-all duration-300">
+        {activeSection === 'charts' && (
+          <ProgressCharts
+            currentWeight={currentWeight}
+            onWeightUpdated={onWeightUpdated}
+            dailyLogCalConsumed={totalCaloriesConsumed}
+            dailyLogCalBurned={totalCaloriesBurned}
+          />
+        )}
+
+        {activeSection === 'sleep' && (
+          <SleepCircadianTracker />
+        )}
+
+        {activeSection === 'wheel' && (
+          <WellnessWheel />
+        )}
+
+        {activeSection === 'barcode' && (
+          <BarcodeScanner 
+            onAddFoodFromBarcode={onAddFoodFromBarcode}
+          />
+        )}
+
+        {activeSection === 'shopping' && (
+          <ShoppingListTab />
+        )}
+
+        {activeSection === 'report' && (
+          <ReportGenerator 
+            currentWeight={currentWeight}
+            foodLogs={foodLogs}
+            exerciseLogs={exerciseLogs}
+            waterConsumed={waterConsumed}
+            waterLimit={waterLimit}
+            calorieGoal={calorieGoal}
+          />
+        )}
+
+        {activeSection === 'cycle' && (
+          <PeriodCycleTracker />
+        )}
+
+        {activeSection === 'cosmic' && (
+          <CosmicHoroscopeWellness />
+        )}
+      </div>
+
+    </div>
+  );
+}
