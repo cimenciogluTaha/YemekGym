@@ -132,28 +132,32 @@ async function handleGenerateRecipe(body: any) {
 
   let contents: any = imagePart ? { parts: [imagePart, { text: prompt }] } : prompt;
 
-  const response = await ai.models.generateContent({
-    model: "gemini-flash-latest",
-    contents,
-    config: {
-      systemInstruction: "Sen profesyonel bir diyetisyen ve şefsin. Sadece istenen şemaya tamamen uyan bir JSON yanıtı döndürmelisin.",
-      responseMimeType: "application/json",
-      responseSchema: {
-        type: Type.OBJECT,
-        properties: {
-          recipeName: { type: Type.STRING }, prepTime: { type: Type.STRING },
-          calories: { type: Type.INTEGER }, protein: { type: Type.INTEGER },
-          carbs: { type: Type.INTEGER }, fat: { type: Type.INTEGER },
-          ingredients: { type: Type.ARRAY, items: { type: Type.STRING } },
-          steps: { type: Type.ARRAY, items: { type: Type.STRING } },
-          tips: { type: Type.STRING }
-        },
-        required: ["recipeName", "prepTime", "calories", "protein", "carbs", "fat", "ingredients", "steps", "tips"]
+  try {
+    const response = await ai.models.generateContent({
+      model: "gemini-flash-latest",
+      contents,
+      config: {
+        systemInstruction: "Sen profesyonel bir diyetisyen ve şefsin. Sadece istenen şemaya tamamen uyan bir JSON yanıtı döndürmelisin.",
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            recipeName: { type: Type.STRING }, prepTime: { type: Type.STRING },
+            calories: { type: Type.INTEGER }, protein: { type: Type.INTEGER },
+            carbs: { type: Type.INTEGER }, fat: { type: Type.INTEGER },
+            ingredients: { type: Type.ARRAY, items: { type: Type.STRING } },
+            steps: { type: Type.ARRAY, items: { type: Type.STRING } },
+            tips: { type: Type.STRING }
+          },
+          required: ["recipeName", "prepTime", "calories", "protein", "carbs", "fat", "ingredients", "steps", "tips"]
+        }
       }
-    }
-  });
-
-  return { recipe: JSON.parse(response.text?.trim() || "{}"), isAI: true };
+    });
+    return { recipe: JSON.parse(response.text?.trim() || "{}"), isAI: true };
+  } catch (error: any) {
+    console.error("Gemini Recipe Generation Error:", error);
+    return { recipe: FALLBACK_RECIPES[0], isAI: false, error: error.message };
+  }
 }
 
 async function handleGenerateWorkout(body: any) {
@@ -171,24 +175,29 @@ async function handleGenerateWorkout(body: any) {
   }
 
   const prompt = `Türkçe dilde, ${targetRegion || "Tüm Vücut"} hedefli, ${duration || "20"} dakikalık, ${difficulty || "Orta"} zorlukta antrenman oluştur. JSON formatında döndür.`;
-  const response = await ai.models.generateContent({
-    model: "gemini-flash-latest", contents: prompt,
-    config: {
-      systemInstruction: "Sen profesyonel bir kişisel spor antrenörüsün. Sadece istenen şemaya uyan Türkçe JSON döndür.",
-      responseMimeType: "application/json",
-      responseSchema: {
-        type: Type.OBJECT,
-        properties: {
-          workoutName: { type: Type.STRING }, totalDuration: { type: Type.INTEGER },
-          targetRegion: { type: Type.STRING }, difficulty: { type: Type.STRING },
-          caloriesBurned: { type: Type.INTEGER },
-          exercises: { type: Type.ARRAY, items: { type: Type.OBJECT, properties: { name: { type: Type.STRING }, setsReps: { type: Type.STRING }, instructions: { type: Type.STRING } }, required: ["name", "setsReps", "instructions"] } }
-        },
-        required: ["workoutName", "totalDuration", "targetRegion", "difficulty", "caloriesBurned", "exercises"]
+  try {
+    const response = await ai.models.generateContent({
+      model: "gemini-flash-latest", contents: prompt,
+      config: {
+        systemInstruction: "Sen profesyonel bir kişisel spor antrenörüsün. Sadece istenen şemaya uyan Türkçe JSON döndür.",
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            workoutName: { type: Type.STRING }, totalDuration: { type: Type.INTEGER },
+            targetRegion: { type: Type.STRING }, difficulty: { type: Type.STRING },
+            caloriesBurned: { type: Type.INTEGER },
+            exercises: { type: Type.ARRAY, items: { type: Type.OBJECT, properties: { name: { type: Type.STRING }, setsReps: { type: Type.STRING }, instructions: { type: Type.STRING } }, required: ["name", "setsReps", "instructions"] } }
+          },
+          required: ["workoutName", "totalDuration", "targetRegion", "difficulty", "caloriesBurned", "exercises"]
+        }
       }
-    }
-  });
-  return { workout: JSON.parse(response.text?.trim() || "{}"), isAI: true };
+    });
+    return { workout: JSON.parse(response.text?.trim() || "{}"), isAI: true };
+  } catch (error: any) {
+    console.error("Gemini Workout Generation Error:", error);
+    return { workout: FALLBACK_WORKOUTS.karin, isAI: false, error: error.message };
+  }
 }
 
 async function handleAnalyzeMealPhoto(body: any) {
@@ -204,26 +213,35 @@ async function handleAnalyzeMealPhoto(body: any) {
   }
 
   const prompt = `FOTOĞRAF ANALİZİ YAP. Kullanıcının fitness amacı: ${fitnessGoal || "Dengeli Yaşam"}. JSON formatında detaylı analiz döndür.`;
-  const response = await ai.models.generateContent({
-    model: "gemini-flash-latest",
-    contents: { parts: [imagePart, { text: prompt }] },
-    config: {
-      systemInstruction: "Sen fotoğraftaki yemeklerin porsiyonunu ve makro analizini tahmin eden yapay zeka diyetisyensin. Türkçe JSON döndür.",
-      responseMimeType: "application/json",
-      responseSchema: {
-        type: Type.OBJECT,
-        properties: {
-          mealName: { type: Type.STRING }, estimatedWeight: { type: Type.STRING },
-          calories: { type: Type.INTEGER }, protein: { type: Type.INTEGER },
-          carbs: { type: Type.INTEGER }, fat: { type: Type.INTEGER }, fiber: { type: Type.INTEGER },
-          identifiedIngredients: { type: Type.ARRAY, items: { type: Type.STRING } },
-          suggestions: { type: Type.ARRAY, items: { type: Type.STRING } }
-        },
-        required: ["mealName", "estimatedWeight", "calories", "protein", "carbs", "fat", "fiber", "identifiedIngredients", "suggestions"]
+  try {
+    const response = await ai.models.generateContent({
+      model: "gemini-flash-latest",
+      contents: { parts: [imagePart, { text: prompt }] },
+      config: {
+        systemInstruction: "Sen fotoğraftaki yemeklerin porsiyonunu ve makro analizini tahmin eden yapay zeka diyetisyensin. Türkçe JSON döndür.",
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            mealName: { type: Type.STRING }, estimatedWeight: { type: Type.STRING },
+            calories: { type: Type.INTEGER }, protein: { type: Type.INTEGER },
+            carbs: { type: Type.INTEGER }, fat: { type: Type.INTEGER }, fiber: { type: Type.INTEGER },
+            identifiedIngredients: { type: Type.ARRAY, items: { type: Type.STRING } },
+            suggestions: { type: Type.ARRAY, items: { type: Type.STRING } }
+          },
+          required: ["mealName", "estimatedWeight", "calories", "protein", "carbs", "fat", "fiber", "identifiedIngredients", "suggestions"]
+        }
       }
-    }
-  });
-  return { analysis: JSON.parse(response.text?.trim() || "{}"), isAI: true };
+    });
+    return { analysis: JSON.parse(response.text?.trim() || "{}"), isAI: true };
+  } catch (error: any) {
+    console.error("Meal photo analysis error:", error);
+    return { 
+      analysis: { mealName: "Analiz Edilen Yemek Tabak", estimatedWeight: "1 porsiyon", calories: 380, protein: 28, carbs: 35, fat: 10, fiber: 4, identifiedIngredients: ["Tavuk & Sebze Tabağı"], suggestions: ["Sağlıklı soslar veya yeşillikler ekleyin."] },
+      isAI: false, 
+      error: error.message 
+    };
+  }
 }
 
 async function handleParseFoodText(body: any) {
@@ -244,23 +262,32 @@ async function handleParseFoodText(body: any) {
   }
 
   const prompt = `Aşağıdaki Türkçe metindeki yiyecekleri incele ve besin değerlerini hesapla: "${text}". JSON formatında döndür.`;
-  const response = await ai.models.generateContent({
-    model: "gemini-flash-latest", contents: prompt,
-    config: {
-      systemInstruction: "Sen Türkçe metinlerdeki yemekleri süzüp kalori hesabı çıkaran diyetisyen asistanısın. Türkçe JSON döndür.",
-      responseMimeType: "application/json",
-      responseSchema: {
-        type: Type.OBJECT,
-        properties: {
-          foods: { type: Type.ARRAY, items: { type: Type.OBJECT, properties: { name: { type: Type.STRING }, calories: { type: Type.INTEGER }, protein: { type: Type.INTEGER }, carbs: { type: Type.INTEGER }, fat: { type: Type.INTEGER } }, required: ["name", "calories", "protein", "carbs", "fat"] } }
-        },
-        required: ["foods"]
+  try {
+    const response = await ai.models.generateContent({
+      model: "gemini-flash-latest", contents: prompt,
+      config: {
+        systemInstruction: "Sen Türkçe metinlerdeki yemekleri süzüp kalori hesabı çıkaran diyetisyen asistanısın. Türkçe JSON döndür.",
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            foods: { type: Type.ARRAY, items: { type: Type.OBJECT, properties: { name: { type: Type.STRING }, calories: { type: Type.INTEGER }, protein: { type: Type.INTEGER }, carbs: { type: Type.INTEGER }, fat: { type: Type.INTEGER } }, required: ["name", "calories", "protein", "carbs", "fat"] } }
+          },
+          required: ["foods"]
+        }
       }
-    }
-  });
-  const parsed = JSON.parse(response.text?.trim() || "{}");
-  const foodsWithMeta = (parsed.foods || []).map((f: any, i: number) => ({ ...f, id: `ai-${Date.now()}-${i}`, time: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) }));
-  return { foods: foodsWithMeta, isAI: true };
+    });
+    const parsed = JSON.parse(response.text?.trim() || "{}");
+    const foodsWithMeta = (parsed.foods || []).map((f: any, i: number) => ({ ...f, id: `ai-${Date.now()}-${i}`, time: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) }));
+    return { foods: foodsWithMeta, isAI: true };
+  } catch (error: any) {
+    console.error("Gemini food parsing error:", error);
+    return {
+      foods: [{ id: `err-${Date.now()}`, name: text, calories: 250, protein: 15, carbs: 25, fat: 8, time: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) }],
+      isAI: false,
+      error: error.message
+    };
+  }
 }
 
 async function handleGenerateFitnessPlan(body: any) {
@@ -283,23 +310,35 @@ async function handleGenerateFitnessPlan(body: any) {
   }
 
   const prompt = `Seviye: ${level || "Başlangıç"}. Hedef: ${goal || "Zindelik"}. Ekipman: ${equipment || "Ekipmansız"}. Profesyonel antrenman oluştur. JSON formatında döndür.`;
-  const response = await ai.models.generateContent({
-    model: "gemini-flash-latest", contents: prompt,
-    config: {
-      systemInstruction: "Sen profesyonel bir fitness koçusun. Türkçe JSON döndür.",
-      responseMimeType: "application/json",
-      responseSchema: {
-        type: Type.OBJECT,
-        properties: {
-          workoutName: { type: Type.STRING }, difficulty: { type: Type.STRING },
-          targetRegion: { type: Type.STRING }, caloriesBurned: { type: Type.INTEGER },
-          exercises: { type: Type.ARRAY, items: { type: Type.OBJECT, properties: { name: { type: Type.STRING }, setsReps: { type: Type.STRING }, instructions: { type: Type.STRING } }, required: ["name", "setsReps", "instructions"] } }
-        },
-        required: ["workoutName", "difficulty", "targetRegion", "caloriesBurned", "exercises"]
+  try {
+    const response = await ai.models.generateContent({
+      model: "gemini-flash-latest", contents: prompt,
+      config: {
+        systemInstruction: "Sen profesyonel bir fitness koçusun. Türkçe JSON döndür.",
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            workoutName: { type: Type.STRING }, difficulty: { type: Type.STRING },
+            targetRegion: { type: Type.STRING }, caloriesBurned: { type: Type.INTEGER },
+            exercises: { type: Type.ARRAY, items: { type: Type.OBJECT, properties: { name: { type: Type.STRING }, setsReps: { type: Type.STRING }, instructions: { type: Type.STRING } }, required: ["name", "setsReps", "instructions"] } }
+          },
+          required: ["workoutName", "difficulty", "targetRegion", "caloriesBurned", "exercises"]
+        }
       }
-    }
-  });
-  return { workout: JSON.parse(response.text?.trim() || "{}"), isAI: true };
+    });
+    return { workout: JSON.parse(response.text?.trim() || "{}"), isAI: true };
+  } catch (error: any) {
+    console.error("Gemini Fitness Planner Error:", error);
+    return {
+      workout: {
+        workoutName: "Genel Ev Egzersiz Planı", difficulty: "Başlangıç / Orta", targetRegion: "Tüm Vücut Kondisyon", caloriesBurned: 180,
+        exercises: [{ name: "Squats", setsReps: "3 Set x 15 Tekrar", instructions: "Kalçayı geriye iterek kontrollü çökün." }]
+      },
+      isAI: false,
+      error: error.message
+    };
+  }
 }
 
 async function handleGenerateRecipeImage(body: any) {
@@ -393,20 +432,25 @@ async function handleVoiceCoach(body: any) {
     return { reply: "Sistem çevrimdışı. Unutma; kalori açığı oluşturmadan yağ yakamazsın, progressive overload yapmadan kas inşa edemezsin. Çalışmaya devam!" };
   }
 
-  const response = await ai.models.generateContent({
-    model: "gemini-flash-latest", contents: message,
-    config: {
-      systemInstruction: "Sen motivasyonu yüksek bir fitness koçusun. Kısa, net, bilimsel ve motive edici yanıtlar ver. Türkçe JSON döndür.",
-      responseMimeType: "application/json",
-      responseSchema: {
-        type: Type.OBJECT,
-        properties: { reply: { type: Type.STRING } },
-        required: ["reply"]
+  try {
+    const response = await ai.models.generateContent({
+      model: "gemini-flash-latest", contents: message,
+      config: {
+        systemInstruction: "Sen motivasyonu yüksek bir fitness koçusun. Kısa, net, bilimsel ve motive edici yanıtlar ver. Türkçe JSON döndür.",
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: { reply: { type: Type.STRING } },
+          required: ["reply"]
+        }
       }
-    }
-  });
-  const parsed = JSON.parse(response.text?.trim() || "{}");
-  return { reply: parsed.reply || "Yeterli protein al, ağır kaldır ve istikrarlı ol." };
+    });
+    const parsed = JSON.parse(response.text?.trim() || "{}");
+    return { reply: parsed.reply || "Yeterli protein al, ağır kaldır ve istikrarlı ol." };
+  } catch (error: any) {
+    console.error("Gemini Voice Coach Error:", error);
+    return { reply: "Sistem şu anda yanıt veremiyor ancak pes etme! Hedeflerine odaklan ve çalışmaya devam et.", error: error.message };
+  }
 }
 
 // ─── Main Handler ─────────────────────────────────────────────────
