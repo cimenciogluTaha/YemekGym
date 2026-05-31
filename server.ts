@@ -277,7 +277,7 @@ app.post("/api/gemini/generate-recipe", async (req, res) => {
     }
 
     const response = await ai.models.generateContent({
-      model: "gemini-3.5-flash",
+      model: "gemini-flash-latest",
       contents: contents,
       config: {
         systemInstruction: "Sen profesyonel bir diyetisyen ve şefsin, aynı zamanda Dr. Layne Norton'un 'Esnek Diyet' (Flexible Dieting) ve CICO (kalori dengesi) prensiplerini benimsiyorsun. Fotoğrafları veya malzemeleri analiz ederek en uyumlu, makroları dengeli ve kas geliştirmeye/yağ yakmaya uygun bilimsel tarifi sunarsın. Mucize diyetlere veya detokslara inanmazsın. Sadece istenen şemaya tamamen uyan bir JSON yanıtı döndürmelisin.",
@@ -357,7 +357,7 @@ app.post("/api/gemini/generate-workout", async (req, res) => {
     Sağlıklı, güvenli egzersiz açıklamaları içeren JSON formatında döndür.`;
 
     const response = await ai.models.generateContent({
-      model: "gemini-3.5-flash",
+      model: "gemini-flash-latest",
       contents: prompt,
       config: {
         systemInstruction: "Sen Ağırsağlam (Furkan Erkek) ekolünden gelen, Dr. Layne Norton'un biyomekanik ve hipertrofi bilimini benimseyen profesyonel bir kişisel spor antrenörüsün (Personal Trainer). Progressive overload (ilerleyici aşırı yükleme) ve compound (bileşik) egzersizlerin önemini vurgularsın. Sadece istenen şemaya tamamen uyan bir JSON yanıtı döndürmelisin.",
@@ -475,7 +475,7 @@ app.post("/api/gemini/analyze-meal-photo", async (req, res) => {
     Ardından kullanıcının kilosuna/hedefine yardımcı olacak 3-4 adet zengin ve somut sos/besin ekleme önerisi sun.`;
 
     const response = await ai.models.generateContent({
-      model: "gemini-3.5-flash",
+      model: "gemini-flash-latest",
       contents: { parts: [imagePart, { text: prompt }] },
       config: {
         systemInstruction: "Sen fotoğraftaki yemeklerin porsiyonunu, malzemelerini ve makro analizini santimine kadar tahmin eden usta bir yapay zeka diyetisyensin. Sadece şemaya uyan Türkçe JSON döndür.",
@@ -590,7 +590,7 @@ app.post("/api/gemini/parse-food-text", async (req, res) => {
     Döndürülecek JSON içinde nesne kökü "foods" adında bir dizi olmalıdır. Güncel saati ekle veya saat sütunu boş kalsın.`;
 
     const response = await ai.models.generateContent({
-      model: "gemini-3.5-flash",
+      model: "gemini-flash-latest",
       contents: prompt,
       config: {
         systemInstruction: "Sen Türkçe metinlerdeki tüm yenilen yemekleri milim milim süzüp kalori hesabı çıkaran akıllı bir diyetisyen asistanısın. Sadece istenen yapay zeka şemasına uyan Türkçe JSON döndür.",
@@ -678,7 +678,7 @@ app.post("/api/gemini/generate-fitness-plan", async (req, res) => {
     Lütfen her egzersizin ismini, set/tekrarlarını ve hareketi kusursuz ve sakatlanmadan yapmak için form ipuçlarını mutlaka belirt.`;
 
     const response = await ai.models.generateContent({
-      model: "gemini-3.5-flash",
+      model: "gemini-flash-latest",
       contents: prompt,
       config: {
         systemInstruction: "Sen Ağırsağlam (Furkan Erkek) ve Dr. Layne Norton (BioLayne) prensiplerini birleştiren usta bir kinesiyoloji uzmanı ve güç koçusun. Antrenman programlarını bilimsel kanıtlara (ilerleyiş, hacim yönetimi, yeterli dinlenme) dayandırarak, gerçekçi ve sonuç odaklı Türkçe oluşturursun. Sadece talep edilen Türkçe JSON formatında yanıt verirsin.",
