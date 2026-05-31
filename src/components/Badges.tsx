@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Award, Flame, Droplets, Target, Star } from 'lucide-react';
 
 interface Badge {
