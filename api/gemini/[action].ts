@@ -133,7 +133,7 @@ async function handleGenerateRecipe(body: any) {
   let contents: any = imagePart ? { parts: [imagePart, { text: prompt }] } : prompt;
 
   const response = await ai.models.generateContent({
-    model: "gemini-1.5-flash",
+    model: "gemini-3.5-flash",
     contents,
     config: {
       systemInstruction: "Sen profesyonel bir diyetisyen ve şefsin. Sadece istenen şemaya tamamen uyan bir JSON yanıtı döndürmelisin.",
@@ -172,7 +172,7 @@ async function handleGenerateWorkout(body: any) {
 
   const prompt = `Türkçe dilde, ${targetRegion || "Tüm Vücut"} hedefli, ${duration || "20"} dakikalık, ${difficulty || "Orta"} zorlukta antrenman oluştur. JSON formatında döndür.`;
   const response = await ai.models.generateContent({
-    model: "gemini-1.5-flash", contents: prompt,
+    model: "gemini-3.5-flash", contents: prompt,
     config: {
       systemInstruction: "Sen profesyonel bir kişisel spor antrenörüsün. Sadece istenen şemaya uyan Türkçe JSON döndür.",
       responseMimeType: "application/json",
@@ -205,7 +205,7 @@ async function handleAnalyzeMealPhoto(body: any) {
 
   const prompt = `FOTOĞRAF ANALİZİ YAP. Kullanıcının fitness amacı: ${fitnessGoal || "Dengeli Yaşam"}. JSON formatında detaylı analiz döndür.`;
   const response = await ai.models.generateContent({
-    model: "gemini-1.5-flash",
+    model: "gemini-3.5-flash",
     contents: { parts: [imagePart, { text: prompt }] },
     config: {
       systemInstruction: "Sen fotoğraftaki yemeklerin porsiyonunu ve makro analizini tahmin eden yapay zeka diyetisyensin. Türkçe JSON döndür.",
@@ -245,7 +245,7 @@ async function handleParseFoodText(body: any) {
 
   const prompt = `Aşağıdaki Türkçe metindeki yiyecekleri incele ve besin değerlerini hesapla: "${text}". JSON formatında döndür.`;
   const response = await ai.models.generateContent({
-    model: "gemini-1.5-flash", contents: prompt,
+    model: "gemini-3.5-flash", contents: prompt,
     config: {
       systemInstruction: "Sen Türkçe metinlerdeki yemekleri süzüp kalori hesabı çıkaran diyetisyen asistanısın. Türkçe JSON döndür.",
       responseMimeType: "application/json",
@@ -284,7 +284,7 @@ async function handleGenerateFitnessPlan(body: any) {
 
   const prompt = `Seviye: ${level || "Başlangıç"}. Hedef: ${goal || "Zindelik"}. Ekipman: ${equipment || "Ekipmansız"}. Profesyonel antrenman oluştur. JSON formatında döndür.`;
   const response = await ai.models.generateContent({
-    model: "gemini-1.5-flash", contents: prompt,
+    model: "gemini-3.5-flash", contents: prompt,
     config: {
       systemInstruction: "Sen profesyonel bir fitness koçusun. Türkçe JSON döndür.",
       responseMimeType: "application/json",
@@ -361,7 +361,7 @@ async function handleGenerateHealthReport(body: any) {
   try {
     const prompt = `Türkçe klinik sağlık raporu oluştur. Ağırlık: ${currentWeight || 70}kg, Su: ${waterConsumed || 0}/${waterLimit || 3000}ml, Yemekler: ${JSON.stringify(foodLogs || [])}, Egzersiz: ${JSON.stringify(exerciseLogs || [])}, Kilo Geçmişi: ${JSON.stringify(weightHistory || [])}, Uyku: ${JSON.stringify(sleepLogs || [])}. JSON formatında döndür.`;
     const response = await ai.models.generateContent({
-      model: "gemini-1.5-flash", contents: prompt,
+      model: "gemini-3.5-flash", contents: prompt,
       config: {
         systemInstruction: "Sen kıdemli bir klinik diyetisyen ve spor fizyoterapistisin. Türkçe JSON döndür.",
         responseMimeType: "application/json",
@@ -394,7 +394,7 @@ async function handleVoiceCoach(body: any) {
   }
 
   const response = await ai.models.generateContent({
-    model: "gemini-1.5-flash", contents: message,
+    model: "gemini-3.5-flash", contents: message,
     config: {
       systemInstruction: "Sen motivasyonu yüksek bir fitness koçusun. Kısa, net, bilimsel ve motive edici yanıtlar ver. Türkçe JSON döndür.",
       responseMimeType: "application/json",
