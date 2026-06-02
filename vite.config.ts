@@ -11,7 +11,7 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['icon.svg', 'logo-apple.png', 'logo-192.png', 'logo-512.png'],
+        includeAssets: ['favicon.png', 'logo-apple.png', 'logo-192.png', 'logo-512.png'],
         manifest: {
           name: 'YemekGym',
           short_name: 'YemekGym',

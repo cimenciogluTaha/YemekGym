@@ -23,9 +23,9 @@ function findButtonsWithoutOnClick(dir) {
     }
     if (fileHasMissing) missingFiles.push(file);
   }
-  console.log(Total Buttons: );
-  console.log(Buttons missing onClick or submit: );
-  console.log(Files with missing actions:, missingFiles);
+  console.log("Total Buttons: ", totalButtons);
+  console.log("Buttons missing onClick or submit: ", buttonsWithoutOnClick);
+  console.log("Files with missing actions:", missingFiles);
 }
 
 findButtonsWithoutOnClick('./src/components');

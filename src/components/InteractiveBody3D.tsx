@@ -11,7 +11,15 @@ interface MuscleState {
   legs: FatigueLevel;
 }
 
-export default function InteractiveBody3D({ theme = 'dark' }: { theme?: 'light' | 'dark' }) {
+export default function InteractiveBody3D({ 
+  theme = 'dark',
+  onRegionSelect,
+  selectedRegion
+}: { 
+  theme?: 'light' | 'dark',
+  onRegionSelect?: (region: string) => void,
+  selectedRegion?: string
+}) {
   const [muscles, setMuscles] = useState<MuscleState>(() => {
     const saved = localStorage.getItem('vitacore_muscle_fatigue');
     if (saved) {
@@ -41,6 +49,9 @@ export default function InteractiveBody3D({ theme = 'dark' }: { theme?: 'light' 
       ...prev,
       [muscle]: cycleFatigue(prev[muscle])
     }));
+    if (onRegionSelect) {
+      onRegionSelect(muscle);
+    }
   };
 
   const getFillColor = (level: FatigueLevel) => {

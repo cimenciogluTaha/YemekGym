@@ -39,7 +39,7 @@ export function useNotifications() {
             registration.showNotification(title, {
               body,
               icon,
-              badge: '/icon.svg',
+              badge: '/logo-192.png',
               vibrate: [200, 100, 200]
             } as NotificationOptions & { vibrate?: number[] });
           });
