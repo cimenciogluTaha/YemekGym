@@ -1,5 +1,6 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Scan, Camera, Plus, Check, Volume2, Search, Video, Ban } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Scan, Camera, Plus, Check, Search, Ban } from 'lucide-react';
+import { Html5Qrcode } from 'html5-qrcode';
 
 interface ScannedProduct {
   barcode: string;
@@ -12,7 +13,6 @@ interface ScannedProduct {
   fat: number;
 }
 
-// 8 Real Turkish Brand products
 const PRODUCTS: ScannedProduct[] = [
   { barcode: "8690638000101", brand: "Sütaş", name: "Süzme Yoğurt", serving: "200g Porsiyon", calories: 220, protein: 12, carbs: 9, fat: 15 },
   { barcode: "8690520610311", brand: "Pınar", name: "Proteinli Süt Kakaolu", serving: "500ml Kutu", calories: 160, protein: 26, carbs: 12, fat: 2 },
@@ -33,59 +33,60 @@ export default function BarcodeScanner({ onAddFoodFromBarcode }: BarcodeScannerP
   const [barcodeInput, setBarcodeInput] = useState('');
   const [productResult, setProductResult] = useState<ScannedProduct | null>(null);
   
-  const [scannerLinePos, setScannerLinePos] = useState(10);
   const [flashOn, setFlashOn] = useState(false);
   const [scannedAndSaved, setScannedAndSaved] = useState(false);
+  
+  const [html5QrCode, setHtml5QrCode] = useState<Html5Qrcode | null>(null);
 
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
+  useEffect(() => {
+    // Cleanup on unmount
+    return () => {
+      if (html5QrCode && html5QrCode.isScanning) {
+        html5QrCode.stop().catch(console.error);
+      }
+    };
+  }, [html5QrCode]);
 
-  // WebRTC Camera handler
   const startCamera = async () => {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'environment', width: { ideal: 640 }, height: { ideal: 480 } }
-      });
-      streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        videoRef.current.play();
-      }
       setCameraActive(true);
       setScannedAndSaved(false);
+      
+      const qrCode = new Html5Qrcode("reader");
+      setHtml5QrCode(qrCode);
+      
+      await qrCode.start(
+        { facingMode: "environment" },
+        {
+          fps: 10,
+          qrbox: { width: 250, height: 150 }
+        },
+        (decodedText) => {
+          // Success callback
+          searchProduct(decodedText);
+          stopCamera(qrCode);
+        },
+        (errorMessage) => {
+          // parse error, ignore
+        }
+      );
     } catch (e) {
       alert("Kameraya erişilemedi! Lütfen tarayıcı izinlerini kontrol edin.");
+      setCameraActive(false);
     }
   };
 
-  const stopCamera = () => {
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach(track => track.stop());
-      streamRef.current = null;
-    }
-    if (videoRef.current) {
-      videoRef.current.srcObject = null;
+  const stopCamera = async (instance = html5QrCode) => {
+    if (instance && instance.isScanning) {
+      try {
+        await instance.stop();
+        instance.clear();
+      } catch (err) {
+        console.error(err);
+      }
     }
     setCameraActive(false);
   };
-
-  useEffect(() => {
-    return () => stopCamera();
-  }, []);
-
-  // Moving Laser Line Animation on Camera view focus
-  useEffect(() => {
-    if (!cameraActive) return;
-    let dir = 2.5;
-    const interval = setInterval(() => {
-      setScannerLinePos(prev => {
-        if (prev >= 90) dir = -2.5;
-        if (prev <= 10) dir = 2.5;
-        return prev + dir;
-      });
-    }, 30);
-    return () => clearInterval(interval);
-  }, [cameraActive]);
 
   const playSuccessBeep = () => {
     try {
@@ -110,7 +111,6 @@ export default function BarcodeScanner({ onAddFoodFromBarcode }: BarcodeScannerP
     }
   };
 
-  // Trigger White Flash Effect inside Scanner Frame
   const triggerFlash = () => {
     setFlashOn(true);
     setTimeout(() => setFlashOn(false), 250);
@@ -123,6 +123,7 @@ export default function BarcodeScanner({ onAddFoodFromBarcode }: BarcodeScannerP
       return;
     }
 
+    setBarcodeInput(rawBarcode);
     playSuccessBeep();
     triggerFlash();
 
@@ -130,7 +131,6 @@ export default function BarcodeScanner({ onAddFoodFromBarcode }: BarcodeScannerP
     if (match) {
       setProductResult(match);
     } else {
-      // Fallback create mock product auto matching numeric specs
       const numericSum = rawBarcode.split('').reduce((acc, curr) => acc + (parseInt(curr) || 0), 0);
       const computedCalories = 100 + (numericSum % 5) * 50;
       const computedProtein = 5 + (numericSum % 4) * 5;
@@ -139,9 +139,9 @@ export default function BarcodeScanner({ onAddFoodFromBarcode }: BarcodeScannerP
 
       const fallbackProd: ScannedProduct = {
         barcode: rawBarcode,
-        brand: "Yerli Marka",
-        name: "Akıllı Diyet Atıştırmalık",
-        serving: "50g Paket",
+        brand: "Bilinmeyen Marka",
+        name: "Akıllı Diyet Ürünü",
+        serving: "1 Porsiyon",
         calories: computedCalories,
         protein: computedProtein,
         carbs: computedCarbs,
@@ -155,15 +155,6 @@ export default function BarcodeScanner({ onAddFoodFromBarcode }: BarcodeScannerP
   const handleManualSearch = (e: React.FormEvent) => {
     e.preventDefault();
     searchProduct(barcodeInput);
-  };
-
-  // Quick helper to simulate a camera capture scanning trigger (mocking camera frame analysis)
-  const handleCaptureTrigger = () => {
-    if (!cameraActive) return;
-    // Pick a lucky product from list
-    const randomProduct = PRODUCTS[Math.floor(Math.random() * PRODUCTS.length)];
-    setBarcodeInput(randomProduct.barcode);
-    searchProduct(randomProduct.barcode);
   };
 
   const handleAddToDiary = () => {
@@ -184,20 +175,19 @@ export default function BarcodeScanner({ onAddFoodFromBarcode }: BarcodeScannerP
       
       {/* CAMERA VIEWER & SCANNER HUD */}
       <div className="lg:col-span-7 bg-[#121620] border border-white/5 rounded-3xl p-6 relative overflow-hidden shadow-xl flex flex-col items-center justify-between min-h-[380px]">
-        {/* Violet Neon glow styling */}
         <div className="absolute right-0 top-0 w-32 h-32 bg-violet-500/5 blur-3xl rounded-full pointer-events-none" />
 
         <div className="flex items-center justify-between w-full border-b border-white/5 pb-4 mb-4">
           <div className="flex items-center gap-2">
             <Scan className="w-5 h-5 text-violet-400" />
             <div>
-              <h3 className="font-extrabold text-white text-sm uppercase tracking-wider">Barkod Tarayıcı</h3>
-              <p className="text-[10px] text-gray-400">Canlı Kamera Ürün Tanıma ve Kalori Özetleyici</p>
+              <h3 className="font-extrabold text-white text-sm uppercase tracking-wider">Gerçek Zamanlı Barkod Tarayıcı</h3>
+              <p className="text-[10px] text-gray-400">Canlı Kamera Ürün Tanıma</p>
             </div>
           </div>
 
           <button
-            onClick={cameraActive ? stopCamera : startCamera}
+            onClick={() => cameraActive ? stopCamera() : startCamera()}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
               cameraActive 
                 ? 'bg-rose-500 hover:bg-rose-450 text-white shadow-lg' 
@@ -212,65 +202,20 @@ export default function BarcodeScanner({ onAddFoodFromBarcode }: BarcodeScannerP
           </button>
         </div>
 
-        {/* Camera feed overlay viewport container */}
-        <div className="relative w-full h-[200px] bg-[#0A0C10] rounded-2xl border border-white/5 flex items-center justify-center overflow-hidden">
-          {cameraActive ? (
-            <div className="relative w-full h-full max-w-[400px]">
-              <video 
-                ref={videoRef} 
-                className="w-full h-full object-cover scale-x-[-1]" 
-                playsInline 
-                muted
-              />
+        {/* Camera Feed Container */}
+        <div className="relative w-full min-h-[250px] bg-[#0A0C10] rounded-2xl border border-white/5 flex items-center justify-center overflow-hidden">
+          {/* HTML5 QR Code Container */}
+          <div id="reader" className="w-full h-full" style={{ display: cameraActive ? 'block' : 'none' }}></div>
 
-              {/* CRT Scanline Tv grid effect overlays */}
-              <div 
-                className="absolute inset-0 pointer-events-none opacity-40 mix-blend-overlay"
-                style={{
-                  background: 'linear-gradient(rgba(18,16,16,0) 50%, rgba(0,0,0,0.25) 50%), linear-gradient(90deg, rgba(255,0,0,0.06), rgba(0,255,0,0.02), rgba(0,0,255,0.06))',
-                  backgroundSize: '100% 4px, 12px 100%'
-                }}
-              />
-
-              {/* Central scanning viewport neon rectangle targeting borders */}
-              <div className="absolute top-[18%] bottom-[18%] left-[10%] right-[10%] border-2 border-white/5 flex items-center justify-center">
-                
-                {/* Neon violet corners styling */}
-                <div className="absolute top-0 left-0 w-3.5 h-3.5 border-t-2 border-l-2 border-violet-400" />
-                <div className="absolute top-0 right-0 w-3.5 h-3.5 border-t-2 border-r-2 border-violet-400" />
-                <div className="absolute bottom-0 left-0 w-3.5 h-3.5 border-b-2 border-l-2 border-violet-400" />
-                <div className="absolute bottom-0 right-0 w-3.5 h-3.5 border-b-2 border-r-2 border-violet-400" />
-
-                {/* Vertical slider laser line */}
-                <div 
-                  className="absolute left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-violet-400 to-transparent shadow-[0_0_12px_#8b5cf6] transition-all duration-30"
-                  style={{ top: `${scannerLinePos}%` }}
-                />
-
-                <span className="absolute bottom-2 text-[8px] font-mono text-gray-500 uppercase tracking-widest bg-black/60 px-1.5 py-0.5 rounded-md flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 bg-green-500 rounded-full animate-ping" /> Barkodu Ortalayın
-                </span>
-              </div>
-
-              {/* Manual Snap Trigger Overlay Button to speed scan in sandboxed environment */}
-              <button
-                onClick={handleCaptureTrigger}
-                className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 p-2 bg-violet-500 hover:bg-violet-450 hover:scale-105 rounded-full text-black shadow-lg transition-all cursor-pointer z-10 font-bold text-[10px]"
-                title="Otomatik Algıla ve Tara"
-              >
-                Tala
-              </button>
-
-              {/* Flash Successful Scan Effect */}
-              {flashOn && <div className="absolute inset-0 z-30 bg-white opacity-95 transition-all duration-150" />}
-            </div>
-          ) : (
-            <div className="flex flex-col items-center justify-center text-center p-6 space-y-2">
+          {!cameraActive && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-6 space-y-2 z-10 bg-[#0A0C10]">
               <Camera className="w-8 h-8 text-gray-600 animate-pulse" />
               <span className="text-xs text-gray-450 mt-1">Gıda barkodlarını anında tanımlamak için kameranızı başlatın.</span>
               <span className="text-[10px] text-gray-500">Alternatif olarak aşağıdaki numaraları manuel de girebilirsiniz.</span>
             </div>
           )}
+
+          {flashOn && <div className="absolute inset-0 z-30 bg-white opacity-95 transition-all duration-150" />}
         </div>
 
         {/* MANUAL BARCODE INPUT FORM */}
@@ -281,7 +226,7 @@ export default function BarcodeScanner({ onAddFoodFromBarcode }: BarcodeScannerP
             maxLength={13}
             placeholder="Eksik Barkod Kodu Yazın... (13 Hane)"
             value={barcodeInput}
-            onChange={e => setBarcodeInput(e.target.value.replace(/\D/g, ''))} // numbers only
+            onChange={e => setBarcodeInput(e.target.value.replace(/\D/g, ''))}
             className="flex-1 bg-[#0F1117] border border-white/10 rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-violet-500 tracking-wide font-mono text-center"
           />
           <button
@@ -310,19 +255,16 @@ export default function BarcodeScanner({ onAddFoodFromBarcode }: BarcodeScannerP
               <span className="text-[10px] bg-violet-500/10 text-violet-400 px-2.5 py-1 rounded-full font-mono font-bold uppercase tracking-wider">
                 {productResult.brand} Markası
               </span>
-              <h4 className="text-base font-black text-white mt-1.5 leading-normal label-font">{productResult.name}</h4>
+              <h4 className="text-base font-black text-white mt-1.5 leading-normal">{productResult.name}</h4>
               <span className="text-[10px] text-gray-500 font-mono mt-0.5 block">Gramaj: {productResult.serving} | Barkod: {productResult.barcode}</span>
             </div>
 
-            {/* Calories summary badge */}
             <div className="bg-[#0A0C10]/45 p-4 rounded-xl border border-white/5 flex items-center justify-between font-mono">
               <span className="text-xs text-gray-400 font-sans">Enerji Değeri:</span>
               <span className="text-base font-black text-violet-400">{productResult.calories} kcal</span>
             </div>
 
-            {/* Protein, Carbs, Fats percentage bar charts */}
             <div className="space-y-2.5">
-              {/* Protein Row */}
               <div className="space-y-1 text-xs">
                 <div className="flex items-center justify-between">
                   <span className="text-gray-400 font-bold">Protein</span>
@@ -333,7 +275,6 @@ export default function BarcodeScanner({ onAddFoodFromBarcode }: BarcodeScannerP
                 </div>
               </div>
 
-              {/* Carbs Row */}
               <div className="space-y-1 text-xs">
                 <div className="flex items-center justify-between">
                   <span className="text-gray-400 font-bold">Karbonhidrat</span>
@@ -344,11 +285,10 @@ export default function BarcodeScanner({ onAddFoodFromBarcode }: BarcodeScannerP
                 </div>
               </div>
 
-              {/* Fat Row */}
               <div className="space-y-1 text-xs">
                 <div className="flex items-center justify-between">
                   <span className="text-gray-400 font-bold">Sağlıklı Yağ</span>
-                  <span className="text-rose-450 text-rose-450 text-rose-400 font-bold tracking-wider">{productResult.fat}g</span>
+                  <span className="text-rose-400 font-bold tracking-wider">{productResult.fat}g</span>
                 </div>
                 <div className="w-full bg-[#0F1117] h-2.5 rounded-full overflow-hidden border border-white/5">
                   <div className="bg-gradient-to-r from-rose-500 to-pink-500 h-full rounded-full" style={{ width: `${Math.min((productResult.fat / 25) * 100, 100)}%` }} />
@@ -374,13 +314,20 @@ export default function BarcodeScanner({ onAddFoodFromBarcode }: BarcodeScannerP
             <div className="p-4 rounded-full bg-[#1A1E29] border border-white/5">
               <Scan className="w-8 h-8 text-gray-500" />
             </div>
-            <h4 className="font-bold text-white text-sm label-font">Ürün Okutulmadı</h4>
+            <h4 className="font-bold text-white text-sm">Ürün Okutulmadı</h4>
             <p className="text-xs text-gray-450 max-w-[240px] leading-relaxed">
               Kamerayı açarak gıda barkoduna tutun ya da manuel sorgu alanından veri sorgulayıp besin değerlerini kontrol edin.
             </p>
           </div>
         )}
       </div>
+      
+      {/* Required for html5-qrcode styles override */}
+      <style>{`
+        #reader { width: 100%; border: none !important; }
+        #reader video { border-radius: 1rem; object-fit: cover; }
+        #reader__dashboard_section_csr span, #reader__dashboard_section_swaplink { display: none; }
+      `}</style>
     </div>
   );
 }

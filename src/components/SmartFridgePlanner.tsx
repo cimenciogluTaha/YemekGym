@@ -432,6 +432,22 @@ export default function SmartFridgePlanner({ onAddRecipeToSuggested }: SmartFrid
               </select>
             </div>
           </div>
+          
+          <div className="pt-4">
+            <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block mb-2 font-mono">🤖 Yapay Zeka Şef'e Serbest Komut Ver</label>
+            <textarea
+              placeholder="Örn: Evde sadece 2 yumurta ve yulaf var, tatlı krizindeyim bana fit bir kek yap..."
+              className="w-full bg-[#0F1117] border border-white/10 rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-emerald-500 tracking-wide min-h-[80px]"
+              onChange={e => {
+                const val = e.target.value;
+                if(val && !selectedIngredients.includes(val)) {
+                  setSelectedIngredients([val]);
+                } else if (!val) {
+                  setSelectedIngredients([]);
+                }
+              }}
+            />
+          </div>
 
           {/* GÖNDER BUTONU */}
           <button

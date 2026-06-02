@@ -54,6 +54,7 @@ import WaveWaterTracker from './components/WaveWaterTracker';
 import SmartFridgePlanner from './components/SmartFridgePlanner';
 import VoiceCoach from './components/VoiceCoach';
 import PremiumHub from './components/PremiumHub';
+import WorkoutTracker from './components/WorkoutTracker';
 
 const VITACORE_LOGO = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><linearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'><stop offset='0%25' stop-color='%2310B981'/><stop offset='100%25' stop-color='%23059669'/></linearGradient></defs><rect width='100' height='100' rx='28' fill='%230B0F17'/><circle cx='50' cy='50' r='42' fill='none' stroke='url(%23g)' stroke-width='2' stroke-opacity='0.4' /><path d='M50 25 C62 25, 71 34, 71 50 C71 61, 62 71, 50 71 C38 71, 29 61, 29 50 C29 34, 38 25, 50 25 Z' fill='url(%23g)'/><path d='M50 35 L50 65' stroke='%23FFFFFF' stroke-opacity='0.3' stroke-width='2' stroke-linecap='round'/><path d='M40 44 C44 44, 46 46, 50 49 C54 46, 56 44, 60 44' stroke='%23FFFFFF' stroke-opacity='0.4' stroke-width='2' stroke-linecap='round'/><circle cx='50' cy='50' r='4' fill='%23F59E0B'/><path d='M50 14 L52 19 L57 21 L52 23 L50 28 L48 23 L43 21 L48 19 Z' fill='%23F59E0B'/></svg>";
 
@@ -1201,6 +1202,10 @@ export default function App() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
               <FastingTracker />
               <DailySupplements />
+            </div>
+
+            <div className="mt-6">
+               <WorkoutTracker theme={theme} />
             </div>
 
             <DashboardStats 
