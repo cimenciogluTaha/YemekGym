@@ -15,7 +15,19 @@ export default function WaveWaterTracker({ waterConsumed, waterLimit, onAddWater
     try {
       const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
       if (!AudioCtx) return;
-      const ctx = new AudioCtx();
+      
+      // Use existing context if available or create a new one
+      if (!(window as any).globalAudioCtx) {
+        (window as any).globalAudioCtx = new AudioCtx();
+      }
+      
+      const ctx = (window as any).globalAudioCtx;
+      
+      // Resume if suspended (required by browser auto-play policies)
+      if (ctx.state === 'suspended') {
+        ctx.resume();
+      }
+
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
 
@@ -64,7 +76,10 @@ export default function WaveWaterTracker({ waterConsumed, waterLimit, onAddWater
       </div>
 
       {/* Circle Water Container with wave */}
-      <div className="relative w-44 h-44 rounded-full border-4 border-blue-500/30 p-1 flex items-center justify-center bg-[#070D1A] shadow-[0_0_25px_rgba(59,130,246,0.35)] overflow-hidden z-10 select-none">
+      <div 
+        className="relative w-44 h-44 rounded-full border-4 border-blue-500/30 p-1 flex items-center justify-center bg-[#070D1A] shadow-[0_0_25px_rgba(59,130,246,0.35)] overflow-hidden z-10 select-none"
+        style={{ WebkitMaskImage: '-webkit-radial-gradient(white, black)', transform: 'translateZ(0)' }}
+      >
         {/* Dynamic Water Layer */}
         <div 
           className="absolute left-0 right-0 bottom-0 bg-gradient-to-t from-blue-700 via-blue-500 to-cyan-400 transition-all duration-700 ease-out"
