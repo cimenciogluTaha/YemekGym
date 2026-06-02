@@ -41,7 +41,7 @@ export function useNotifications() {
               icon,
               badge: '/icon.svg',
               vibrate: [200, 100, 200]
-            });
+            } as NotificationOptions & { vibrate?: number[] });
           });
         } else {
           new Notification(title, { body, icon });
