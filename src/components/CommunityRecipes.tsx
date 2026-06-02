@@ -1,99 +1,153 @@
-import { useState } from 'react';
-import { Users, Heart, Share2, Search, Flame, MessageCircle, Star, X, Send } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Users, Heart, Share2, Search, Star, X, Send, MessageCircle } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { collection, query, orderBy, getDocs, addDoc, updateDoc, doc, onSnapshot, serverTimestamp, arrayUnion, arrayRemove } from 'firebase/firestore';
+import { db } from '../firebase';
 
-export default function CommunityRecipes({ theme = 'dark' }: { theme?: 'light' | 'dark' }) {
+interface RecipeComment {
+  id: string;
+  author: string;
+  text: string;
+  createdAt: number;
+}
+
+interface RecipePost {
+  id: string;
+  authorId: string;
+  author: string;
+  authorAvatar: string;
+  title: string;
+  description: string;
+  macros: string;
+  likes: number;
+  likedBy: string[];
+  comments: number;
+  tags: string[];
+  commentsList: RecipeComment[];
+  createdAt: any;
+}
+
+export default function CommunityRecipes({ theme = 'dark', currentUserId }: { theme?: 'light' | 'dark', currentUserId?: string }) {
   const [showShareModal, setShowShareModal] = useState(false);
-  const [activeCommentPost, setActiveCommentPost] = useState<number | null>(null);
+  const [activeCommentPost, setActiveCommentPost] = useState<string | null>(null);
   
   const [newRecipeTitle, setNewRecipeTitle] = useState('');
   const [newRecipeDesc, setNewRecipeDesc] = useState('');
   const [newCommentText, setNewCommentText] = useState('');
 
-  const [feed, setFeed] = useState([
-    {
-      id: 1,
-      author: 'Ayşe Yılmaz',
-      authorAvatar: 'A',
-      title: 'Yüksek Proteinli Yulaf Kasesi',
-      description: 'Güne enerjik başlamak için mükemmel bir kahvaltı!',
-      macros: '350 kcal • 20g Protein • 45g Karb • 10g Yağ',
-      likes: 124,
-      comments: 1,
-      isLiked: false,
-      tags: ['Kahvaltı', 'Protein'],
-      commentsList: [{ id: 1, author: 'Sena', text: 'Çok güzel görünüyor, deneyeceğim!' }]
-    },
-    {
-      id: 2,
-      author: 'Burak Demir',
-      authorAvatar: 'B',
-      title: 'Hızlı Fit Tavuk Dürüm',
-      description: 'Spor sonrası hızlı ve pratik öğün alternatifi. Lavaş yerine marul kullandım.',
-      macros: '280 kcal • 32g Protein • 12g Karb • 8g Yağ',
-      likes: 89,
-      comments: 0,
-      isLiked: true,
-      tags: ['Öğle Yemeği', 'Düşük Karb'],
-      commentsList: []
-    },
-    {
-      id: 3,
-      author: 'Ceren K.',
-      authorAvatar: 'C',
-      title: '3 Günlük Detoks Programı',
-      description: 'Tatil sonrası ödem atmak için diyetisyenimin verdiği programı paylaşıyorum.',
-      macros: 'Ort. 1200 kcal/gün',
-      likes: 245,
-      comments: 1,
-      isLiked: false,
-      tags: ['Ödem Atıcı', 'Detoks'],
-      commentsList: [{ id: 1, author: 'Ali', text: 'Ben de denedim 2 kilo gitti.' }]
-    }
-  ]);
+  const [feed, setFeed] = useState<RecipePost[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const handleShareRecipe = () => {
-    if (!newRecipeTitle) return;
+  useEffect(() => {
+    const recipesRef = collection(db, 'recipes');
+    const q = query(recipesRef, orderBy('createdAt', 'desc'));
+    
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const recipesData: RecipePost[] = [];
+      snapshot.forEach(docSnap => {
+        recipesData.push({ id: docSnap.id, ...docSnap.data() } as RecipePost);
+      });
+      setFeed(recipesData);
+      setLoading(false);
+    }, (error) => {
+      console.error("Tarifler çekilirken hata:", error);
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  const handleShareRecipe = async () => {
+    if (!newRecipeTitle || !currentUserId) {
+      toast.error("Lütfen giriş yapın ve bir tarif adı girin.");
+      return;
+    }
+    
+    const currentName = localStorage.getItem('vitacore_username') || 'Kullanıcı';
+    
     const newRecipe = {
-      id: Date.now(),
-      author: 'Sen',
-      authorAvatar: 'S',
+      authorId: currentUserId,
+      author: currentName,
+      authorAvatar: currentName.charAt(0).toUpperCase(),
       title: newRecipeTitle,
       description: newRecipeDesc || 'Kendi tarifim.',
       macros: 'Hesaplanıyor...',
       likes: 0,
+      likedBy: [],
       comments: 0,
-      isLiked: false,
       tags: ['Yeni'],
-      commentsList: []
+      commentsList: [],
+      createdAt: serverTimestamp()
     };
-    setFeed([newRecipe, ...feed]);
-    setNewRecipeTitle('');
-    setNewRecipeDesc('');
-    setShowShareModal(false);
+
+    try {
+      await addDoc(collection(db, 'recipes'), newRecipe);
+      toast.success("Tarif başarıyla paylaşıldı!");
+      setNewRecipeTitle('');
+      setNewRecipeDesc('');
+      setShowShareModal(false);
+    } catch (err) {
+      console.error(err);
+      toast.error("Tarif paylaşılamadı.");
+    }
   };
 
-  const handleAddComment = () => {
-    if (!newCommentText || activeCommentPost === null) return;
-    setFeed(prev => prev.map(post => {
-      if (post.id === activeCommentPost) {
-        return {
-          ...post,
-          comments: post.comments + 1,
-          commentsList: [...(post.commentsList || []), { id: Date.now(), author: 'Sen', text: newCommentText }]
-        };
-      }
-      return post;
-    }));
-    setNewCommentText('');
+  const handleAddComment = async () => {
+    if (!newCommentText || !activeCommentPost || !currentUserId) return;
+    
+    const currentName = localStorage.getItem('vitacore_username') || 'Kullanıcı';
+    const newComment = {
+      id: Date.now().toString(),
+      author: currentName,
+      text: newCommentText,
+      createdAt: Date.now()
+    };
+
+    try {
+      const postRef = doc(db, 'recipes', activeCommentPost);
+      const post = feed.find(p => p.id === activeCommentPost);
+      if (!post) return;
+
+      await updateDoc(postRef, {
+        commentsList: arrayUnion(newComment),
+        comments: post.comments + 1
+      });
+      
+      setNewCommentText('');
+      toast.success("Yorum eklendi.");
+    } catch (err) {
+      console.error(err);
+      toast.error("Yorum eklenemedi.");
+    }
   };
 
-  const toggleLike = (id: number) => {
-    setFeed(prev => prev.map(post => {
-      if (post.id === id) {
-        return { ...post, isLiked: !post.isLiked, likes: post.isLiked ? post.likes - 1 : post.likes + 1 };
+  const toggleLike = async (postId: string) => {
+    if (!currentUserId) {
+      toast.error("Beğenmek için giriş yapmalısınız.");
+      return;
+    }
+
+    const post = feed.find(p => p.id === postId);
+    if (!post) return;
+
+    const isLiked = post.likedBy?.includes(currentUserId);
+    const postRef = doc(db, 'recipes', postId);
+
+    try {
+      if (isLiked) {
+        await updateDoc(postRef, {
+          likedBy: arrayRemove(currentUserId),
+          likes: post.likes - 1
+        });
+      } else {
+        await updateDoc(postRef, {
+          likedBy: arrayUnion(currentUserId),
+          likes: post.likes + 1
+        });
       }
-      return post;
-    }));
+    } catch (err) {
+      console.error(err);
+    }
   };
 
   return (
@@ -107,7 +161,13 @@ export default function CommunityRecipes({ theme = 'dark' }: { theme?: 'light' |
           <p className={`text-sm mt-1 ${theme === 'light' ? 'text-zinc-500' : 'text-gray-400'}`}>Diğer kullanıcıların diyet programlarını ve tariflerini keşfet.</p>
         </div>
         <button 
-          onClick={() => setShowShareModal(true)}
+          onClick={() => {
+            if (!currentUserId) {
+              toast.error("Tarif paylaşmak için lütfen giriş yapın.");
+              return;
+            }
+            setShowShareModal(true);
+          }}
           className="bg-emerald-500 hover:bg-emerald-600 text-black px-6 py-2.5 rounded-xl font-bold flex items-center gap-2 transition-colors"
         >
           <Share2 className="w-4 h-4" />
@@ -130,71 +190,90 @@ export default function CommunityRecipes({ theme = 'dark' }: { theme?: 'light' |
       </div>
 
       {/* Feed List */}
-      <div className="space-y-4">
-        {feed.map(post => (
-          <div key={post.id} className={`border p-5 rounded-3xl transition-all group ${
-            theme === 'light' 
-              ? 'bg-white border-zinc-200 hover:border-emerald-500/30 shadow-sm' 
-              : 'bg-[#15181F] border-white/5 hover:border-emerald-500/20'
-          }`}>
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-full bg-emerald-500/20 text-emerald-500 flex items-center justify-center font-bold text-lg">
-                {post.authorAvatar}
-              </div>
-              <div className="flex-1">
-                <h4 className={`font-bold text-sm ${theme === 'light' ? 'text-zinc-900' : 'text-white'}`}>{post.author}</h4>
-                <div className="flex items-center gap-2 text-xs text-gray-500">
-                  <Star className="w-3 h-3 text-yellow-500" fill="currentColor" />
-                  Premium Kullanıcı
+      {loading ? (
+        <div className="flex justify-center py-10">
+          <div className="animate-spin text-emerald-500">
+             <Search className="w-8 h-8" />
+          </div>
+        </div>
+      ) : feed.length === 0 ? (
+        <div className="text-center py-10 text-gray-500">
+          <p>Henüz tarif paylaşılmamış. İlk paylaşan sen ol!</p>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {feed.map(post => {
+            const isLiked = currentUserId ? post.likedBy?.includes(currentUserId) : false;
+
+            return (
+              <div key={post.id} className={`border p-5 rounded-3xl transition-all group ${
+                theme === 'light' 
+                  ? 'bg-white border-zinc-200 hover:border-emerald-500/30 shadow-sm' 
+                  : 'bg-[#15181F] border-white/5 hover:border-emerald-500/20'
+              }`}>
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="w-10 h-10 rounded-full bg-emerald-500/20 text-emerald-500 flex items-center justify-center font-bold text-lg">
+                    {post.authorAvatar || post.author.charAt(0)}
+                  </div>
+                  <div className="flex-1">
+                    <h4 className={`font-bold text-sm ${theme === 'light' ? 'text-zinc-900' : 'text-white'}`}>{post.author}</h4>
+                    <div className="flex items-center gap-2 text-xs text-gray-500">
+                      <Star className="w-3 h-3 text-yellow-500" fill="currentColor" />
+                      Topluluk Üyesi
+                    </div>
+                  </div>
+                </div>
+
+                <h3 className="text-lg font-bold text-emerald-500 mb-2">{post.title}</h3>
+                <p className={`text-sm mb-4 leading-relaxed ${theme === 'light' ? 'text-zinc-600' : 'text-gray-300'}`}>{post.description}</p>
+                
+                <div className={`px-4 py-2 rounded-xl text-xs font-mono inline-block mb-4 border ${
+                  theme === 'light' ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-[#0A0C10] border-emerald-500/10 text-emerald-500'
+                }`}>
+                  {post.macros}
+                </div>
+
+                <div className="flex items-center gap-2 mb-4">
+                  {post.tags?.map(tag => (
+                    <span key={tag} className={`text-[10px] uppercase font-bold tracking-wider px-2.5 py-1 rounded-md ${
+                      theme === 'light' ? 'bg-zinc-100 text-zinc-500' : 'bg-white/5 text-gray-400'
+                    }`}>
+                      #{tag}
+                    </span>
+                  ))}
+                </div>
+
+                <div className={`flex items-center gap-6 pt-4 border-t ${theme === 'light' ? 'border-zinc-100' : 'border-white/5'}`}>
+                  <button 
+                    onClick={() => toggleLike(post.id)}
+                    className={`flex items-center gap-2 text-sm font-bold transition-colors ${isLiked ? 'text-rose-500' : 'text-gray-400 hover:text-emerald-500'}`}
+                  >
+                    <Heart className={`w-5 h-5 ${isLiked ? 'fill-current' : ''}`} />
+                    {post.likes || 0}
+                  </button>
+                  <button 
+                    onClick={() => setActiveCommentPost(post.id)}
+                    className={`flex items-center gap-2 text-sm font-bold transition-colors text-gray-400 hover:text-emerald-500`}
+                  >
+                    <MessageCircle className="w-5 h-5" />
+                    {post.comments || 0} Yorum
+                  </button>
+                  <button 
+                    onClick={() => {
+                      navigator.clipboard.writeText(window.location.href);
+                      toast.success('Bağlantı kopyalandı!');
+                    }}
+                    className={`flex items-center gap-2 text-sm font-bold transition-colors ml-auto text-gray-400 hover:text-emerald-500`}
+                  >
+                    <Share2 className="w-4 h-4" />
+                    Paylaş
+                  </button>
                 </div>
               </div>
-            </div>
-
-            <h3 className="text-lg font-bold text-emerald-500 mb-2">{post.title}</h3>
-            <p className={`text-sm mb-4 leading-relaxed ${theme === 'light' ? 'text-zinc-600' : 'text-gray-300'}`}>{post.description}</p>
-            
-            <div className={`px-4 py-2 rounded-xl text-xs font-mono inline-block mb-4 border ${
-              theme === 'light' ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-[#0A0C10] border-emerald-500/10 text-emerald-500'
-            }`}>
-              {post.macros}
-            </div>
-
-            <div className="flex items-center gap-2 mb-4">
-              {post.tags.map(tag => (
-                <span key={tag} className={`text-[10px] uppercase font-bold tracking-wider px-2.5 py-1 rounded-md ${
-                  theme === 'light' ? 'bg-zinc-100 text-zinc-500' : 'bg-white/5 text-gray-400'
-                }`}>
-                  #{tag}
-                </span>
-              ))}
-            </div>
-
-            <div className={`flex items-center gap-6 pt-4 border-t ${theme === 'light' ? 'border-zinc-100' : 'border-white/5'}`}>
-              <button 
-                onClick={() => toggleLike(post.id)}
-                className={`flex items-center gap-2 text-sm font-bold transition-colors ${post.isLiked ? 'text-rose-500' : 'text-gray-400 hover:text-emerald-500'}`}
-              >
-                <Heart className={`w-5 h-5 ${post.isLiked ? 'fill-current' : ''}`} />
-                {post.likes}
-              </button>
-              <button 
-                onClick={() => setActiveCommentPost(post.id)}
-                className={`flex items-center gap-2 text-sm font-bold transition-colors text-gray-400 hover:text-emerald-500`}
-              >
-                <MessageCircle className="w-5 h-5" />
-                {post.comments} Yorum
-              </button>
-              <button 
-                onClick={() => alert('Gönderi kaydedildi!')}
-                className={`flex items-center gap-2 text-sm font-bold transition-colors ml-auto text-gray-400 hover:text-emerald-500`}
-              >
-                <Share2 className="w-4 h-4" />
-                Kaydet
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* Share Modal */}
       {showShareModal && (

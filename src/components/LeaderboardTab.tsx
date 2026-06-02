@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Trophy, Star, Crown, Activity, Flame, UserPlus, Users, Globe, UserCheck, X, Check } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { collection, query, orderBy, getDocs, addDoc, updateDoc, deleteDoc, doc, onSnapshot, where, serverTimestamp } from 'firebase/firestore';
+import { db } from '../firebase';
 
 interface LeaderboardUser {
   uid: string;
@@ -11,95 +13,186 @@ interface LeaderboardUser {
   rank?: number;
 }
 
+interface FriendRequest {
+  id: string;
+  senderId: string;
+  receiverId: string;
+  status: 'pending' | 'accepted';
+}
+
 export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerNotification }: { theme?: 'light' | 'dark', currentUserId?: string, triggerNotification?: (msg: string) => void }) {
   const [activeTab, setActiveTab] = useState<'global' | 'friends'>('global');
   
   const [globalUsers, setGlobalUsers] = useState<LeaderboardUser[]>([]);
   const [friendsUsers, setFriendsUsers] = useState<LeaderboardUser[]>([]);
   
-  const [requestedUsers, setRequestedUsers] = useState<string[]>([]);
-  const [pendingRequests, setPendingRequests] = useState<LeaderboardUser[]>([]);
+  const [friendRequests, setFriendRequests] = useState<FriendRequest[]>([]);
   
   const [loading, setLoading] = useState(true);
 
+  // Fetch Global Users
   useEffect(() => {
-    const fetchLeaderboard = async () => {
+    const fetchUsers = async () => {
       try {
         setLoading(true);
+        const usersRef = collection(db, 'users');
+        const snapshot = await getDocs(usersRef);
         
-        // Mock Global Data
-        const generatedUsers: LeaderboardUser[] = [
-          { uid: '1', displayName: 'Ahmet Y.', stepsCount: 14500, streak: 12, score: 2450 },
-          { uid: '2', displayName: 'Elif K.', stepsCount: 12300, streak: 8, score: 2100 },
-          { uid: '3', displayName: 'Caner O.', stepsCount: 11200, streak: 15, score: 1950 },
-          { uid: '4', displayName: 'Zeynep S.', stepsCount: 9800, streak: 4, score: 1600 },
-          { uid: '5', displayName: 'Murat B.', stepsCount: 8400, streak: 2, score: 1200 },
-          { uid: '6', displayName: 'Gizem T.', stepsCount: 15000, streak: 20, score: 3000 },
-          { uid: '7', displayName: 'Ozan Ç.', stepsCount: 7200, streak: 1, score: 1000 },
-        ];
+        let usersData: LeaderboardUser[] = [];
+        snapshot.forEach(docSnap => {
+          const data = docSnap.data();
+          usersData.push({
+            uid: docSnap.id,
+            displayName: data.displayName || 'Kullanıcı',
+            stepsCount: data.stepsCount || 0, // Fallback to 0 if not set in profile
+            streak: data.streak || 0,
+            score: data.score || 0
+          });
+        });
 
-        // Mock Current User
-        const currentUserSteps = Number(localStorage.getItem('vitacore_log_' + new Date().toISOString().split('T')[0])) 
-          ? JSON.parse(localStorage.getItem('vitacore_log_' + new Date().toISOString().split('T')[0])!).stepsCount 
-          : 0;
+        // Give current user some default score if they have none and are in the DB
+        // Also if currentUserId is not in DB (mock scenarios), we add them
+        if (currentUserId && !usersData.find(u => u.uid === currentUserId)) {
+          const currentName = localStorage.getItem('vitacore_username') || 'Siz';
+          usersData.push({
+             uid: currentUserId,
+             displayName: currentName,
+             stepsCount: 5200,
+             streak: 3,
+             score: 5200 * 0.15 + (3 * 50)
+          });
+        }
 
-        const currentName = localStorage.getItem('vitacore_username') || 'Siz';
-        
-        const myUser: LeaderboardUser = {
-          uid: currentUserId || 'current-user-id',
-          displayName: currentName,
-          stepsCount: currentUserSteps || 5200,
-          streak: 3,
-          score: (currentUserSteps || 5200) * 0.15 + (3 * 50)
-        };
+        // Apply some dummy dynamic score for testing if score is 0
+        usersData = usersData.map((u, i) => {
+          if (u.score === 0) {
+            const mockSteps = 5000 + (Math.random() * 5000);
+            const mockStreak = Math.floor(Math.random() * 10);
+            return {
+              ...u,
+              stepsCount: Math.round(mockSteps),
+              streak: mockStreak,
+              score: Math.round(mockSteps * 0.15 + (mockStreak * 50))
+            };
+          }
+          return u;
+        });
 
-        generatedUsers.push(myUser);
-        
-        // Sort and rank global
-        const sortedGlobal = [...generatedUsers].sort((a, b) => b.score - a.score);
+        const sortedGlobal = [...usersData].sort((a, b) => b.score - a.score);
         setGlobalUsers(sortedGlobal.map((u, i) => ({ ...u, rank: i + 1 })));
-        
-        // Mock Friends Data (Current user + Caner + Zeynep)
-        const friendsList = [myUser, generatedUsers[2], generatedUsers[3]];
-        const sortedFriends = [...friendsList].sort((a, b) => b.score - a.score);
-        setFriendsUsers(sortedFriends.map((u, i) => ({ ...u, rank: i + 1 })));
-
-        // Mock Pending Received Requests
-        setPendingRequests([
-          { uid: '99', displayName: 'Kerem A.', stepsCount: 5000, streak: 2, score: 800 }
-        ]);
-
       } catch (err) {
-        console.error(err);
+        console.error("Error fetching users:", err);
       } finally {
         setLoading(false);
       }
     };
     
-    fetchLeaderboard();
+    fetchUsers();
   }, [currentUserId]);
 
-  const handleSendRequest = (uid: string, name: string) => {
-    if (!requestedUsers.includes(uid)) {
-      setRequestedUsers(p => [...p, uid]);
+  // Realtime Listen to Friend Requests
+  useEffect(() => {
+    if (!currentUserId) return;
+    
+    const reqRef = collection(db, 'friendRequests');
+    // Listen to all requests where user is sender OR receiver
+    // Note: Firestore requires multiple queries for OR, so we fetch all requests involving currentUserId
+    
+    const unsubscribe1 = onSnapshot(query(reqRef, where('senderId', '==', currentUserId)), (snap) => {
+      const sent = snap.docs.map(d => ({ id: d.id, ...d.data() } as FriendRequest));
+      setFriendRequests(prev => {
+        const others = prev.filter(r => r.senderId !== currentUserId);
+        return [...others, ...sent];
+      });
+    });
+
+    const unsubscribe2 = onSnapshot(query(reqRef, where('receiverId', '==', currentUserId)), (snap) => {
+      const received = snap.docs.map(d => ({ id: d.id, ...d.data() } as FriendRequest));
+      setFriendRequests(prev => {
+        const others = prev.filter(r => r.receiverId !== currentUserId);
+        return [...others, ...received];
+      });
+    });
+
+    return () => {
+      unsubscribe1();
+      unsubscribe2();
+    };
+  }, [currentUserId]);
+
+  // Calculate Friend Tab Data
+  useEffect(() => {
+    if (!currentUserId) return;
+    
+    // Accepted friends
+    const acceptedRequests = friendRequests.filter(r => r.status === 'accepted' && (r.senderId === currentUserId || r.receiverId === currentUserId));
+    const friendIds = new Set<string>();
+    acceptedRequests.forEach(r => {
+      if (r.senderId !== currentUserId) friendIds.add(r.senderId);
+      if (r.receiverId !== currentUserId) friendIds.add(r.receiverId);
+    });
+
+    // We always include current user in friends tab
+    friendIds.add(currentUserId);
+
+    const friendsList = globalUsers.filter(u => friendIds.has(u.uid));
+    const sortedFriends = [...friendsList].sort((a, b) => b.score - a.score);
+    
+    setFriendsUsers(sortedFriends.map((u, i) => ({ ...u, rank: i + 1 })));
+  }, [friendRequests, globalUsers, currentUserId]);
+
+
+  // Action Handlers
+  const handleSendRequest = async (uid: string, name: string) => {
+    if (!currentUserId) return;
+    try {
+      await addDoc(collection(db, 'friendRequests'), {
+        senderId: currentUserId,
+        receiverId: uid,
+        status: 'pending',
+        createdAt: serverTimestamp()
+      });
       toast.success(`${name} adlı kullanıcıya arkadaşlık isteği gönderildi!`);
       if (triggerNotification) triggerNotification(`${name} adlı kullanıcıya arkadaşlık isteği gönderildi!`);
+    } catch (err) {
+      console.error(err);
+      toast.error('İstek gönderilemedi.');
     }
   };
 
-  const handleCancelRequest = (uid: string, name: string) => {
-    setRequestedUsers(p => p.filter(id => id !== uid));
-    toast(`${name} adlı kullanıcıya gönderilen istek iptal edildi.`, { icon: 'ℹ️' });
+  const handleCancelRequest = async (receiverId: string, name: string) => {
+    if (!currentUserId) return;
+    try {
+      const request = friendRequests.find(r => r.senderId === currentUserId && r.receiverId === receiverId && r.status === 'pending');
+      if (request) {
+        await deleteDoc(doc(db, 'friendRequests', request.id));
+        toast(`${name} adlı kullanıcıya gönderilen istek iptal edildi.`, { icon: 'ℹ️' });
+      }
+    } catch (err) {
+      console.error(err);
+    }
   };
 
-  const handleAcceptRequest = (uid: string, name: string) => {
-    setPendingRequests(p => p.filter(u => u.uid !== uid));
-    toast.success(`${name} arkadaş olarak eklendi!`);
+  const handleAcceptRequest = async (requestId: string, name: string) => {
+    try {
+      await updateDoc(doc(db, 'friendRequests', requestId), {
+        status: 'accepted',
+        updatedAt: serverTimestamp()
+      });
+      toast.success(`${name} arkadaş olarak eklendi!`);
+    } catch (err) {
+      console.error(err);
+      toast.error('Kabul edilemedi.');
+    }
   };
 
-  const handleDeclineRequest = (uid: string, name: string) => {
-    setPendingRequests(p => p.filter(u => u.uid !== uid));
-    toast(`${name} arkadaşlık isteği reddedildi.`, { icon: 'ℹ️' });
+  const handleDeclineRequest = async (requestId: string, name: string) => {
+    try {
+      await deleteDoc(doc(db, 'friendRequests', requestId));
+      toast(`${name} arkadaşlık isteği reddedildi.`, { icon: 'ℹ️' });
+    } catch (err) {
+      console.error(err);
+    }
   };
 
   if (loading) {
@@ -112,13 +205,16 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
      );
   }
 
+  const pendingReceived = friendRequests.filter(r => r.receiverId === currentUserId && r.status === 'pending');
+  const pendingSent = friendRequests.filter(r => r.senderId === currentUserId && r.status === 'pending');
+
   const renderUsersList = (usersList: LeaderboardUser[], isFriendsTab: boolean) => (
     <div className="divide-y divide-zinc-200 dark:divide-white/5">
       {usersList.map((user) => {
         const isCurrentUser = user.uid === (currentUserId || 'current-user-id');
         const isTop3 = user.rank! <= 3;
-        const isFriend = friendsUsers.some(f => f.uid === user.uid);
-        const hasRequested = requestedUsers.includes(user.uid);
+        const isFriend = friendRequests.some(r => r.status === 'accepted' && (r.senderId === user.uid || r.receiverId === user.uid));
+        const hasRequested = pendingSent.some(r => r.receiverId === user.uid);
         
         return (
           <div 
@@ -236,70 +332,80 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
         </div>
       </div>
 
-      {/* PENDING REQUESTS SECTION (Only visible in Friends Tab if there are pending requests) */}
-      {activeTab === 'friends' && pendingRequests.length > 0 && (
+      {/* PENDING RECEIVED REQUESTS SECTION */}
+      {activeTab === 'friends' && pendingReceived.length > 0 && (
         <div className={`mb-6 rounded-3xl border p-5 ${theme === 'light' ? 'bg-amber-50 border-amber-200' : 'bg-[#1A1D25] border-white/5'}`}>
           <h3 className={`text-sm font-bold flex items-center gap-2 mb-4 ${theme === 'light' ? 'text-amber-800' : 'text-white'}`}>
             <UserPlus className="w-4 h-4 text-amber-500" /> Sana Gelen Arkadaşlık İstekleri
           </h3>
           <div className="space-y-3">
-            {pendingRequests.map(req => (
-              <div key={req.uid} className={`flex items-center justify-between p-3 rounded-2xl border ${theme === 'light' ? 'bg-white border-amber-100' : 'bg-[#15181F] border-white/5'}`}>
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-amber-500/20 text-amber-500 flex items-center justify-center font-bold">
-                    {req.displayName.charAt(0)}
+            {pendingReceived.map(req => {
+              const sender = globalUsers.find(u => u.uid === req.senderId);
+              if (!sender) return null;
+              
+              return (
+                <div key={req.id} className={`flex items-center justify-between p-3 rounded-2xl border ${theme === 'light' ? 'bg-white border-amber-100' : 'bg-[#15181F] border-white/5'}`}>
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-amber-500/20 text-amber-500 flex items-center justify-center font-bold">
+                      {sender.displayName.charAt(0)}
+                    </div>
+                    <div>
+                      <p className={`font-bold text-sm ${theme === 'light' ? 'text-zinc-900' : 'text-white'}`}>{sender.displayName}</p>
+                      <p className="text-xs text-gray-500">{sender.score} Skor • {sender.streak} Gün Seri</p>
+                    </div>
                   </div>
-                  <div>
-                    <p className={`font-bold text-sm ${theme === 'light' ? 'text-zinc-900' : 'text-white'}`}>{req.displayName}</p>
-                    <p className="text-xs text-gray-500">{req.score} Skor • {req.streak} Gün Seri</p>
+                  <div className="flex items-center gap-2">
+                    <button 
+                      onClick={() => handleAcceptRequest(req.id, sender.displayName)}
+                      className="p-2 bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500 hover:text-white rounded-xl transition-colors"
+                    >
+                      <Check className="w-5 h-5" />
+                    </button>
+                    <button 
+                      onClick={() => handleDeclineRequest(req.id, sender.displayName)}
+                      className="p-2 bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white rounded-xl transition-colors"
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <button 
-                    onClick={() => handleAcceptRequest(req.uid, req.displayName)}
-                    className="p-2 bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500 hover:text-white rounded-xl transition-colors"
-                  >
-                    <Check className="w-5 h-5" />
-                  </button>
-                  <button 
-                    onClick={() => handleDeclineRequest(req.uid, req.displayName)}
-                    className="p-2 bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white rounded-xl transition-colors"
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
 
-      {/* REQUESTED USERS SECTION (Visible in Friends Tab) */}
-      {activeTab === 'friends' && requestedUsers.length > 0 && (
+      {/* PENDING SENT REQUESTS SECTION */}
+      {activeTab === 'friends' && pendingSent.length > 0 && (
         <div className={`mb-6 rounded-3xl border p-5 ${theme === 'light' ? 'bg-zinc-50 border-zinc-200' : 'bg-[#15181F] border-white/5'}`}>
           <h3 className={`text-sm font-bold flex items-center gap-2 mb-4 ${theme === 'light' ? 'text-zinc-700' : 'text-white'}`}>
             <Globe className="w-4 h-4 text-indigo-400" /> Gönderilen İstekler (Bekliyor)
           </h3>
           <div className="space-y-3">
-            {globalUsers.filter(u => requestedUsers.includes(u.uid)).map(req => (
-              <div key={req.uid} className={`flex items-center justify-between p-3 rounded-2xl border ${theme === 'light' ? 'bg-white border-zinc-200' : 'bg-[#0E1116] border-white/5'}`}>
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-indigo-500/10 text-indigo-500 flex items-center justify-center font-bold">
-                    {req.displayName.charAt(0)}
+            {pendingSent.map(req => {
+              const receiver = globalUsers.find(u => u.uid === req.receiverId);
+              if (!receiver) return null;
+              
+              return (
+                <div key={req.id} className={`flex items-center justify-between p-3 rounded-2xl border ${theme === 'light' ? 'bg-white border-zinc-200' : 'bg-[#0E1116] border-white/5'}`}>
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-indigo-500/10 text-indigo-500 flex items-center justify-center font-bold">
+                      {receiver.displayName.charAt(0)}
+                    </div>
+                    <div>
+                      <p className={`font-bold text-sm ${theme === 'light' ? 'text-zinc-900' : 'text-white'}`}>{receiver.displayName}</p>
+                      <p className="text-xs text-gray-500">İstek Gönderildi</p>
+                    </div>
                   </div>
-                  <div>
-                    <p className={`font-bold text-sm ${theme === 'light' ? 'text-zinc-900' : 'text-white'}`}>{req.displayName}</p>
-                    <p className="text-xs text-gray-500">İstek Gönderildi</p>
-                  </div>
+                  <button 
+                    onClick={() => handleCancelRequest(req.receiverId, receiver.displayName)}
+                    className="px-4 py-2 bg-zinc-500/10 text-zinc-500 hover:text-red-400 hover:bg-red-500/10 rounded-xl text-xs font-bold transition-colors"
+                  >
+                    İptal Et
+                  </button>
                 </div>
-                <button 
-                  onClick={() => handleCancelRequest(req.uid, req.displayName)}
-                  className="px-4 py-2 bg-zinc-500/10 text-zinc-500 hover:text-red-400 hover:bg-red-500/10 rounded-xl text-xs font-bold transition-colors"
-                >
-                  İptal Et
-                </button>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
