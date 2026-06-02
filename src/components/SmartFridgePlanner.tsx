@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Sparkles, Plus, Trash2, CheckCircle2, Volume2, VolumeX, Flame, Clock, Apple, Eye, RefreshCw } from 'lucide-react';
 import { Recipe } from '../types';
+import { playPopSound } from '../utils/audio';
 
 interface SmartFridgePlannerProps {
   onAddRecipeToSuggested: (recipe: Recipe) => void;
@@ -48,31 +49,6 @@ export default function SmartFridgePlanner({ onAddRecipeToSuggested }: SmartFrid
   // TTS State
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [synth, setSynth] = useState<SpeechSynthesis | null>(typeof window !== 'undefined' ? window.speechSynthesis : null);
-
-  // Web Audio API Sound Effect
-  const playPopSound = (isAdded: boolean) => {
-    try {
-      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-      if (!AudioCtx) return;
-      const ctx = new AudioCtx();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(isAdded ? 600 : 300, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(isAdded ? 750 : 250, ctx.currentTime + 0.1);
-
-      gain.gain.setValueAtTime(0.08, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.1);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.1);
-    } catch (e) {
-      console.warn(e);
-    }
-  };
 
   const toggleIngredient = (name: string) => {
     if (selectedIngredients.includes(name)) {
@@ -604,53 +580,6 @@ export default function SmartFridgePlanner({ onAddRecipeToSuggested }: SmartFrid
           )}
         </div>
       </div>
-
-      {/* Styled animation logic in CSS */}
-      <style>{`
-        @keyframes scanlineBouncing {
-          0%, 100% { transform: translateY(0); }
-          50% { transform: translateY(380px); }
-        }
-        @keyframes customJelly {
-          0%, 100% { transform: scale(1, 1); }
-          25% { transform: scale(1.3, 0.7); }
-          50% { transform: scale(0.7, 1.3); }
-          75% { transform: scale(1.2, 0.82); }
-        }
-        @keyframes customSpin3D {
-          0% { transform: rotateY(0deg); }
-          100% { transform: rotateY(360deg); }
-        }
-        @keyframes customJump {
-          0%, 100% { transform: translateY(0) scale(1); }
-          50% { transform: translateY(-12px) scale(1.2); }
-        }
-        @keyframes customShake {
-          0%, 100% { transform: rotate(0) translate(0); }
-          20% { transform: rotate(-10deg) translate(-2px, -1px); }
-          40% { transform: rotate(10deg) translate(2px, 0); }
-          60% { transform: rotate(-10deg) translate(-1px, 2px); }
-          80% { transform: rotate(10deg) translate(1px, -1px); }
-        }
-        .animate-gif-jelly {
-          display: inline-block;
-          animation: customJelly 0.9s ease-in-out infinite;
-          transform-origin: bottom center;
-        }
-        .animate-gif-spin {
-          display: inline-block;
-          animation: customSpin3D 1.6s linear infinite;
-        }
-        .animate-gif-jump {
-          display: inline-block;
-          animation: customJump 0.8s ease-in-out infinite;
-          transform-origin: bottom center;
-        }
-        .animate-gif-shake {
-          display: inline-block;
-          animation: customShake 0.45s ease-in-out infinite;
-        }
-      `}</style>
     </div>
   );
 }

@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Sparkles, Star, Compass, Info, Flame, Earth, Wind, Droplets, Moon, Sun, RefreshCw, Send, HelpCircle } from 'lucide-react';
+import { playCosmicSound } from '../utils/audio';
 
 interface ZodiacData {
   name: string;
@@ -298,11 +299,19 @@ export default function CosmicHoroscopeWellness() {
   const [loading, setLoading] = useState(false);
   const [cosmicReading, setCosmicReading] = useState<string>('');
   const [isAligning, setIsAligning] = useState(false);
+  
+  // Cache API results to prevent redundant requests
+  const readingCache = useRef<Record<string, string>>({});
 
   const signData = ZODIAC_REGISTRY[selectedSign] || ZODIAC_REGISTRY['Koç'];
   const astroData = COSMIC_ASTRO_DETAILS[selectedSign] || COSMIC_ASTRO_DETAILS['Koç'];
 
   const triggerReading = async () => {
+    if (readingCache.current[selectedSign]) {
+      setCosmicReading(readingCache.current[selectedSign]);
+      return;
+    }
+
     setLoading(true);
     setCosmicReading('');
     try {
@@ -314,45 +323,16 @@ export default function CosmicHoroscopeWellness() {
         })
       });
       const data = await response.json();
-      setCosmicReading(data.reply || `${selectedSign} burcu olarak göksel hareketler sindirim sisteminizde hafifliği fısıldıyor. Bol su ve dengeli protein bugün müttefikiniz.`);
+      const reply = data.reply || `${selectedSign} burcu olarak göksel hareketler sindirim sisteminizde hafifliği fısıldıyor. Bol su ve dengeli protein bugün müttefikiniz.`;
+      setCosmicReading(reply);
+      readingCache.current[selectedSign] = reply;
     } catch {
       // Local fallback reading
-      setCosmicReading(`${selectedSign} burcu için şu anda Jüpiter hizalanması sindirim ateşinizi güçlendiriyor. Bu döngüde ödem artırıcı tuz aromalarını kısıtlayıp bol yeşil sebzelere sığınmanız kozmik korumanızı tavan yapacaktır.`);
+      const fallback = `${selectedSign} burcu için şu anda Jüpiter hizalanması sindirim ateşinizi güçlendiriyor. Bu döngüde ödem artırıcı tuz aromalarını kısıtlayıp bol yeşil sebzelere sığınmanız kozmik korumanızı tavan yapacaktır.`;
+      setCosmicReading(fallback);
+      readingCache.current[selectedSign] = fallback;
     } finally {
       setLoading(false);
-    }
-  };
-
-  // Web Audio API Cosmic Sound Effect
-  const playCosmicSound = () => {
-    try {
-      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-      if (!AudioCtx) return;
-      const ctx = new AudioCtx();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      
-      osc.type = 'sawtooth';
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(400, ctx.currentTime);
-      filter.Q.setValueAtTime(8, ctx.currentTime);
-      
-      osc.frequency.setValueAtTime(200, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(1200, ctx.currentTime + 0.8);
-      filter.frequency.exponentialRampToValueAtTime(2000, ctx.currentTime + 0.8);
-      
-      gain.gain.setValueAtTime(0.08, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.8);
-      
-      osc.connect(filter);
-      filter.connect(gain);
-      gain.connect(ctx.destination);
-      
-      osc.start();
-      osc.stop(ctx.currentTime + 0.8);
-    } catch (e) {
-      console.warn("Audio Context error:", e);
     }
   };
 
@@ -679,16 +659,6 @@ export default function CosmicHoroscopeWellness() {
           </div>
         </div>
       )}
-
-      <style>{`
-        @keyframes spinSlow {
-          from { transform: rotate(0deg); }
-          to { transform: rotate(360deg); }
-        }
-        .animate-spin-slow {
-          animation: spinSlow 30s linear infinite;
-        }
-      `}</style>
     </div>
   );
 }

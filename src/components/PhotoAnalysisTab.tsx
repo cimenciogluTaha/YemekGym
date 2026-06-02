@@ -21,13 +21,14 @@ interface PhotoAnalysisTabProps {
 
 export default function PhotoAnalysisTab({ fitnessGoal, onLogAnalyzedMeal, triggerNotification }: PhotoAnalysisTabProps) {
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [analysis, setAnalysis] = useState<FoodAnalysis | null>(null);
   const [error, setError] = useState('');
   const [isDragActive, setIsDragActive] = useState(false);
   const [logged, setLogged] = useState(false);
 
-  // File to base64 helper
+  // File validator
   const processImageFile = (file: File) => {
     if (!file.type.startsWith('image/')) {
       setError('Lütfen biçimi uyan geçerli bir resim dosyası seçin.');
@@ -40,14 +41,8 @@ export default function PhotoAnalysisTab({ fitnessGoal, onLogAnalyzedMeal, trigg
 
     setError('');
     setLogged(false);
-    const reader = new FileReader();
-    reader.onload = () => {
-      setImagePreview(reader.result as string);
-    };
-    reader.onerror = () => {
-      setError('Resim dosyası okunurken hata oluştu.');
-    };
-    reader.readAsDataURL(file);
+    setSelectedFile(file);
+    setImagePreview(URL.createObjectURL(file));
   };
 
   const handleDrag = (e: DragEvent) => {
@@ -76,19 +71,28 @@ export default function PhotoAnalysisTab({ fitnessGoal, onLogAnalyzedMeal, trigg
   };
 
   const analyzeMealPhoto = async () => {
-    if (!imagePreview) return;
+    if (!selectedFile) return;
     setAnalyzing(true);
     setError('');
     setAnalysis(null);
 
     try {
+      // Read file to base64 just-in-time
+      const reader = new FileReader();
+      const base64Promise = new Promise<string>((resolve, reject) => {
+        reader.onload = () => resolve(reader.result as string);
+        reader.onerror = reject;
+        reader.readAsDataURL(selectedFile);
+      });
+      const base64Image = await base64Promise;
+
       const response = await fetch('/api/gemini/analyze-meal-photo', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          image: imagePreview,
+          image: base64Image,
           fitnessGoal: fitnessGoal
         })
       });

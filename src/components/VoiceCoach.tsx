@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Mic, MicOff, Volume2, VolumeX, Sparkles, Send, User, Bot, HelpCircle, Check, Plus, Trash2, RefreshCw, AlertCircle, MessageSquare, Clipboard } from 'lucide-react';
 
 interface ChatMessage {
@@ -561,13 +561,6 @@ export default function VoiceCoach({ onAddParsedFoods, triggerNotification }: Vo
         </div>
       )}
 
-      {/* BACKGROUND WAVE STYLINGS */}
-      <style>{`
-        @keyframes soundWaveHeight {
-          0%, 100% { height: 10px; }
-          50% { height: 38px; }
-        }
-      `}</style>
     </div>
   );
 }

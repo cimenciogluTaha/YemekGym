@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Dumbbell, Activity, CheckCircle2, Circle } from 'lucide-react';
 import toast from 'react-hot-toast';
 
