@@ -1204,10 +1204,6 @@ export default function App() {
               <DailySupplements />
             </div>
 
-            <div className="mt-6">
-               <WorkoutTracker theme={theme} />
-            </div>
-
             <DashboardStats 
               stepsCount={dailyLog.stepsCount}
               calorieGoal={dailyLog.calorieGoal}
@@ -1495,6 +1491,9 @@ export default function App() {
               />
             ) : (
               <>
+                <div className="mb-6">
+                  <WorkoutTracker theme={theme} />
+                </div>
                 {/* Toggles */}
                 <div className="flex gap-3 border-b border-white/5 pb-4 overflow-x-auto">
               <button 

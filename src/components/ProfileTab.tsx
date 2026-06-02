@@ -15,11 +15,11 @@ interface ProfileTabProps {
 }
 
 export default function ProfileTab({ userId, userName, onProfileSynced, triggerNotification, theme = 'dark', onThemeChange }: ProfileTabProps) {
-  const [age, setAge] = useState(25);
+  const [age, setAge] = useState<number | ''>(25);
   const [gender, setGender] = useState('Erkek');
-  const [height, setHeight] = useState(175);
-  const [weight, setWeight] = useState(75);
-  const [targetWeight, setTargetWeight] = useState(70);
+  const [height, setHeight] = useState<number | ''>(175);
+  const [weight, setWeight] = useState<number | ''>(75);
+  const [targetWeight, setTargetWeight] = useState<number | ''>(70);
   const [activityLevel, setActivityLevel] = useState('Orta');
   const [name, setName] = useState(userName);
 
@@ -75,9 +75,14 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
   }, [age, gender, height, weight, targetWeight, activityLevel]);
 
   const recalculateStats = () => {
+    const aNum = typeof age === 'number' ? age : 25;
+    const hNum = typeof height === 'number' ? height : 175;
+    const wNum = typeof weight === 'number' ? weight : 75;
+    const twNum = typeof targetWeight === 'number' ? targetWeight : 70;
+
     // 1. BMI (Kilo / BoyM2)
-    const heightM = height / 100;
-    const computedBmi = Number((weight / (heightM * heightM)).toFixed(1));
+    const heightM = hNum / 100;
+    const computedBmi = Number((wNum / (heightM * heightM)).toFixed(1));
     setBmi(computedBmi);
 
     let bClass = 'Normal';
@@ -102,7 +107,7 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
     setIdealWeight(baseIdeal);
 
     // 2. BMR (Mifflin-Jeor)
-    let bmr = 10 * weight + 6.25 * height - 5 * age;
+    let bmr = 10 * wNum + 6.25 * hNum - 5 * aNum;
     if (gender === 'Erkek') {
       bmr += 5;
     } else {
@@ -126,22 +131,22 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
     let fatGram = 65;
     let fiberGram = 30;
 
-    if (targetWeight < weight) {
+    if (twNum < wNum) {
       // Cutting / Kilo Verme deficit
       dailyCal = Math.max(computedTdee - 500, 1200);
-      protGram = Math.round(weight * 2.0); // 2g per Kg
+      protGram = Math.round(wNum * 2.0); // 2g per Kg
       fatGram = Math.round((dailyCal * 0.25) / 9); // 25% fats
       fiberGram = 28;
-    } else if (targetWeight > weight) {
+    } else if (twNum > wNum) {
       // Bulking / Kilo Alma surplus
       dailyCal = computedTdee + 400;
-      protGram = Math.round(weight * 1.8);
+      protGram = Math.round(wNum * 1.8);
       fatGram = Math.round((dailyCal * 0.28) / 9); // 28% fats
       fiberGram = 35;
     } else {
       // Maintaining weight
       dailyCal = computedTdee;
-      protGram = Math.round(weight * 1.6);
+      protGram = Math.round(wNum * 1.6);
       fatGram = Math.round((dailyCal * 0.25) / 9);
       fiberGram = 30;
     }
@@ -166,11 +171,11 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
     const profileObject = {
       uid: userId || 'local_user',
       displayName: name || 'Taha Çimencioğlu',
-      age,
+      age: typeof age === 'number' ? age : 25,
       gender,
-      height,
-      weight,
-      targetWeight,
+      height: typeof height === 'number' ? height : 175,
+      weight: typeof weight === 'number' ? weight : 75,
+      targetWeight: typeof targetWeight === 'number' ? targetWeight : 70,
       activityLevel,
       bmi,
       tdee,
@@ -242,7 +247,9 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
   const resultCardBg = isLight ? 'bg-white border-zinc-200 shadow-sm' : 'bg-[#15181F] border-white/5';
 
   // Ideal weight analysis
-  const weightDiff = Number((weight - idealWeight).toFixed(1));
+  const currentW = typeof weight === 'number' ? weight : 75;
+  const targetW = typeof targetWeight === 'number' ? targetWeight : 70;
+  const weightDiff = Number((currentW - idealWeight).toFixed(1));
 
   return (
     <div id="profile-panel" className={`rounded-3xl border p-6 lg:p-8 relative overflow-hidden animate-fade-in ${panelBg}`}>
@@ -305,7 +312,7 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
               <input
                 type="number"
                 value={age}
-                onChange={(e) => setAge(Math.max(1, parseInt(e.target.value) || 25))}
+                onChange={(e) => setAge(e.target.value === '' ? '' : Math.max(1, parseInt(e.target.value) || 25))}
                 className={`w-full rounded-xl p-3 text-sm focus:outline-none ${inputBg}`}
               />
             </div>
@@ -315,7 +322,7 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
               <input
                 type="number"
                 value={height}
-                onChange={(e) => setHeight(Math.max(50, parseInt(e.target.value) || 170))}
+                onChange={(e) => setHeight(e.target.value === '' ? '' : Math.max(50, parseInt(e.target.value) || 170))}
                 className={`w-full rounded-xl p-3 text-sm focus:outline-none ${inputBg}`}
               />
             </div>
@@ -325,7 +332,7 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
               <input
                 type="number"
                 value={weight}
-                onChange={(e) => setWeight(Math.max(10, parseInt(e.target.value) || 70))}
+                onChange={(e) => setWeight(e.target.value === '' ? '' : Math.max(10, parseInt(e.target.value) || 70))}
                 className={`w-full rounded-xl p-3 text-sm focus:outline-none ${inputBg}`}
               />
             </div>
@@ -337,7 +344,7 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
               <input
                 type="number"
                 value={targetWeight}
-                onChange={(e) => setTargetWeight(Math.max(10, parseInt(e.target.value) || 70))}
+                onChange={(e) => setTargetWeight(e.target.value === '' ? '' : Math.max(10, parseInt(e.target.value) || 70))}
                 className={`w-full rounded-xl p-3 text-sm focus:outline-none ${inputBg}`}
               />
             </div>
@@ -442,7 +449,7 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
               </div>
               <div>
                 <span className="text-[9px] text-gray-500 mt-3 block font-bold uppercase tracking-wider scale-[0.9] origin-center leading-tight">
-                  {targetWeight < weight ? '📉 Kilo Verme' : targetWeight > weight ? '📈 Kas Kazanımı' : '💎 Kilo Koruma'}
+                  {targetW < currentW ? '📉 Kilo Verme' : targetW > currentW ? '📈 Kas Kazanımı' : '💎 Kilo Koruma'}
                 </span>
               </div>
             </div>
