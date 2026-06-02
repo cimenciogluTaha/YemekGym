@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Trophy, Star, Crown, Activity, Flame, UserPlus, Users, Globe, UserCheck, X, Check } from 'lucide-react';
+import { Trophy, Star, Crown, Activity, Flame, UserPlus, Users, Globe, UserCheck, X, Check, Swords } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { collection, query, orderBy, getDocs, addDoc, updateDoc, deleteDoc, doc, onSnapshot, where, serverTimestamp } from 'firebase/firestore';
 import { db } from '../firebase';
@@ -27,6 +27,7 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
   const [friendsUsers, setFriendsUsers] = useState<LeaderboardUser[]>([]);
   
   const [friendRequests, setFriendRequests] = useState<FriendRequest[]>([]);
+  const [duels, setDuels] = useState<any[]>([]);
   
   const [loading, setLoading] = useState(true);
 
@@ -116,6 +117,34 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
     };
   }, [currentUserId]);
 
+  // Realtime Listen to Duels
+  useEffect(() => {
+    if (!currentUserId) return;
+    
+    const duelsRef = collection(db, 'duels');
+    
+    const unsub1 = onSnapshot(query(duelsRef, where('challengerId', '==', currentUserId)), (snap) => {
+      const active = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      setDuels(prev => {
+        const others = prev.filter(r => r.challengerId !== currentUserId);
+        return [...others, ...active];
+      });
+    });
+
+    const unsub2 = onSnapshot(query(duelsRef, where('challengedId', '==', currentUserId)), (snap) => {
+      const active = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      setDuels(prev => {
+        const others = prev.filter(r => r.challengedId !== currentUserId);
+        return [...others, ...active];
+      });
+    });
+
+    return () => {
+      unsub1();
+      unsub2();
+    };
+  }, [currentUserId]);
+
   // Calculate Friend Tab Data
   useEffect(() => {
     if (!currentUserId) return;
@@ -153,6 +182,28 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
     } catch (err) {
       console.error(err);
       toast.error('İstek gönderilemedi.');
+    }
+  };
+
+  const handleChallenge = async (uid: string, name: string) => {
+    if (!currentUserId) return;
+    try {
+      const currentName = localStorage.getItem('vitacore_username') || 'Kullanıcı';
+      await addDoc(collection(db, 'duels'), {
+        challengerId: currentUserId,
+        challengerName: currentName,
+        challengedId: uid,
+        challengedName: name,
+        status: 'active',
+        challengerScore: 0,
+        challengedScore: 0,
+        createdAt: serverTimestamp()
+      });
+      toast.success(`${name} kullanıcısına meydan okudun!`);
+      if (triggerNotification) triggerNotification(`⚔️ ${name} ile düello başladı!`);
+    } catch (err) {
+      console.error(err);
+      toast.error('Düello başlatılamadı.');
     }
   };
 
@@ -285,7 +336,19 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
                 )}
               </div>
             )}
-            {(isCurrentUser || isFriendsTab) && <div className="w-20"></div>}
+            {(isCurrentUser || isFriendsTab) && (
+              <div className="w-20 flex justify-end">
+                {isFriendsTab && !isCurrentUser && (
+                  <button 
+                    onClick={() => handleChallenge(user.uid, user.displayName)}
+                    className="p-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 transition-colors"
+                    title="Düelloya Davet Et"
+                  >
+                    <Swords className="w-5 h-5" />
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         );
       })}
@@ -327,6 +390,53 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
           </button>
         </div>
       </div>
+
+      {/* DUEL ARENA */}
+      {duels.filter(d => d.status === 'active').map(duel => {
+        const isChallenger = duel.challengerId === currentUserId;
+        const opponentName = isChallenger ? duel.challengedName : duel.challengerName;
+        const myScore = isChallenger ? duel.challengerScore : duel.challengedScore;
+        const opScore = isChallenger ? duel.challengedScore : duel.challengerScore;
+        const amIWinning = myScore >= opScore;
+
+        return (
+          <div key={duel.id} className="relative w-full rounded-3xl p-6 overflow-hidden bg-gradient-to-br from-rose-900/30 to-black/60 border border-rose-500/20 mb-6 shadow-2xl">
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 opacity-10">
+              <Swords className="w-48 h-48 text-rose-500" />
+            </div>
+            
+            <div className="relative z-10 flex flex-col items-center">
+              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-rose-500/20 text-rose-400 text-xs font-bold uppercase tracking-widest mb-6">
+                <Swords className="w-4 h-4" /> Aktif Düello
+              </div>
+              
+              <div className="flex items-center justify-between w-full max-w-lg mx-auto">
+                {/* Me */}
+                <div className="flex flex-col items-center gap-3">
+                  <div className={`w-16 h-16 rounded-2xl flex items-center justify-center font-black text-2xl shadow-lg border-2 ${amIWinning ? 'bg-emerald-500 text-white border-emerald-400' : 'bg-zinc-800 text-white border-zinc-600'}`}>
+                    Ben
+                  </div>
+                  <div className="text-3xl font-black text-white">{myScore}</div>
+                </div>
+
+                {/* VS */}
+                <div className="flex flex-col items-center">
+                  <span className="text-rose-500 font-black text-2xl italic">VS</span>
+                </div>
+
+                {/* Opponent */}
+                <div className="flex flex-col items-center gap-3">
+                  <div className={`w-16 h-16 rounded-2xl flex items-center justify-center font-black text-2xl shadow-lg border-2 ${!amIWinning ? 'bg-emerald-500 text-white border-emerald-400' : 'bg-zinc-800 text-white border-zinc-600'}`}>
+                    {opponentName.charAt(0)}
+                  </div>
+                  <div className="text-3xl font-black text-white">{opScore}</div>
+                  <span className="text-xs font-bold text-gray-400">{opponentName}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })}
 
       {/* PENDING RECEIVED REQUESTS SECTION */}
       {activeTab === 'friends' && pendingReceived.length > 0 && (
