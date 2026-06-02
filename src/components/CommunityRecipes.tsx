@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react';
-import { Users, Heart, Share2, Search, Star, X, Send, MessageCircle } from 'lucide-react';
+import { Users, Heart, Share2, Search, Star, X, Send, MessageCircle, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { collection, query, orderBy, getDocs, addDoc, updateDoc, doc, onSnapshot, serverTimestamp, arrayUnion, arrayRemove } from 'firebase/firestore';
+import { collection, query, orderBy, getDocs, addDoc, updateDoc, deleteDoc, doc, onSnapshot, serverTimestamp, arrayUnion, arrayRemove } from 'firebase/firestore';
 import { db } from '../firebase';
 
 interface RecipeComment {
   id: string;
   author: string;
+  authorId?: string;
   text: string;
   createdAt: number;
 }
@@ -99,6 +100,7 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
     const newComment = {
       id: Date.now().toString(),
       author: currentName,
+      authorId: currentUserId,
       text: newCommentText,
       createdAt: Date.now()
     };
@@ -147,6 +149,36 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
       }
     } catch (err) {
       console.error(err);
+    }
+  };
+
+  const handleDeleteRecipe = async (postId: string) => {
+    if (!window.confirm("Bu tarifi silmek istediğinize emin misiniz?")) return;
+    try {
+      await deleteDoc(doc(db, 'recipes', postId));
+      toast.success("Tarif silindi.");
+      if (activeCommentPost === postId) setActiveCommentPost(null);
+    } catch (err) {
+      console.error(err);
+      toast.error("Tarif silinemedi.");
+    }
+  };
+
+  const handleDeleteComment = async (postId: string, comment: RecipeComment) => {
+    if (!window.confirm("Bu yorumu silmek istediğinize emin misiniz?")) return;
+    try {
+      const postRef = doc(db, 'recipes', postId);
+      const post = feed.find(p => p.id === postId);
+      if (!post) return;
+
+      await updateDoc(postRef, {
+        commentsList: arrayRemove(comment),
+        comments: Math.max(0, post.comments - 1)
+      });
+      toast.success("Yorum silindi.");
+    } catch (err) {
+      console.error(err);
+      toast.error("Yorum silinemedi.");
     }
   };
 
@@ -222,6 +254,15 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
                       Topluluk Üyesi
                     </div>
                   </div>
+                  {post.authorId === currentUserId && (
+                    <button 
+                      onClick={() => handleDeleteRecipe(post.id)}
+                      className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-500/10 rounded-full transition-colors"
+                      title="Tarifi Sil"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
 
                 <h3 className="text-lg font-bold text-emerald-500 mb-2">{post.title}</h3>
@@ -337,9 +378,20 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
             <div className={`flex-1 overflow-y-auto p-4 rounded-2xl mb-6 flex flex-col gap-3 ${theme === 'light' ? 'bg-zinc-50' : 'bg-[#0E1116]'}`}>
               {feed.find(p => p.id === activeCommentPost)?.commentsList?.length ? (
                 feed.find(p => p.id === activeCommentPost)?.commentsList?.map(c => (
-                  <div key={c.id} className={`p-3 border rounded-xl ${theme === 'light' ? 'bg-white border-zinc-200' : 'bg-[#15181F] border-white/5'}`}>
-                    <span className={`block text-xs font-bold mb-1 ${theme === 'light' ? 'text-zinc-900' : 'text-emerald-400'}`}>{c.author}</span>
-                    <p className={`text-sm ${theme === 'light' ? 'text-zinc-700' : 'text-gray-300'}`}>{c.text}</p>
+                  <div key={c.id} className={`p-3 border rounded-xl flex items-start justify-between gap-2 ${theme === 'light' ? 'bg-white border-zinc-200' : 'bg-[#15181F] border-white/5'}`}>
+                    <div>
+                      <span className={`block text-xs font-bold mb-1 ${theme === 'light' ? 'text-zinc-900' : 'text-emerald-400'}`}>{c.author}</span>
+                      <p className={`text-sm ${theme === 'light' ? 'text-zinc-700' : 'text-gray-300'}`}>{c.text}</p>
+                    </div>
+                    {c.authorId === currentUserId && (
+                      <button 
+                        onClick={() => handleDeleteComment(activeCommentPost, c)}
+                        className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-colors shrink-0"
+                        title="Yorumu Sil"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
                 ))
               ) : (
