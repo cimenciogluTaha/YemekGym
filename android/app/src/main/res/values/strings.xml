@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">YemekGym</string>
+    <string name="title_activity_main">YemekGym</string>
+    <string name="package_name">com.yemekgym.app</string>
+    <string name="custom_url_scheme">com.yemekgym.app</string>
+</resources>
