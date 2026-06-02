@@ -3,7 +3,7 @@ import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 
 const firebaseConfig = {
-  apiKey: (import.meta as any).env.VITE_FIREBASE_API_KEY,
+  apiKey: "AIzaSyAEKcmkaxsxXn7TjY4vzGmRo3da7UORj7o",
   authDomain: "yemekgym-48c92.firebaseapp.com",
   projectId: "yemekgym-48c92",
   storageBucket: "yemekgym-48c92.firebasestorage.app",
