@@ -77,7 +77,7 @@ export default function WaveWaterTracker({ waterConsumed, waterLimit, onAddWater
 
       {/* Circle Water Container with wave */}
       <div 
-        className="relative w-44 h-44 rounded-full border-4 border-blue-500/30 p-1 flex items-center justify-center bg-[#070D1A] shadow-[0_0_25px_rgba(59,130,246,0.35)] overflow-hidden z-10 select-none"
+        className="relative w-44 h-44 rounded-full border-4 border-blue-400/20 p-1 flex items-center justify-center bg-[#132341]/60 shadow-[inset_0_0_20px_rgba(59,130,246,0.2),0_0_25px_rgba(59,130,246,0.35)] backdrop-blur-md overflow-hidden z-10 select-none"
         style={{ WebkitMaskImage: '-webkit-radial-gradient(white, black)', transform: 'translateZ(0)' }}
       >
         {/* Dynamic Water Layer */}
