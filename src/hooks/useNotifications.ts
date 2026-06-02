@@ -14,7 +14,7 @@ export function useNotifications() {
 
   const requestPermission = async () => {
     if (!('Notification' in window)) return;
-    
+
     try {
       const result = await Notification.requestPermission();
       setPermission(result);
