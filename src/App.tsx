@@ -1292,7 +1292,7 @@ export default function App() {
               )}
 
               {recipesSubTab === 'community' && (
-                <CommunityRecipes theme={theme} />
+                <CommunityRecipes theme={theme} currentUserId={currentUser?.uid} />
               )}
 
               {recipesSubTab === 'catalog' && (
@@ -1889,7 +1889,7 @@ export default function App() {
           <div className="space-y-6">
             <LeaderboardTab 
               theme={theme}
-              currentUserId={currentUser.uid}
+              currentUserId={currentUser?.uid}
               triggerNotification={triggerNotification}
             />
           </div>
