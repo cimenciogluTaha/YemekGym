@@ -266,12 +266,12 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
         <button
           onClick={saveProfileData}
           disabled={savingProfile || loadingProfile}
-          className="px-5 py-3 bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs rounded-xl flex items-center gap-2.5 transition-all shadow-md shrink-0 cursor-pointer disabled:opacity-50"
+          className="w-full md:w-auto px-8 py-4 bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-sm rounded-xl flex items-center justify-center gap-2.5 transition-all shadow-md shrink-0 cursor-pointer disabled:opacity-50"
         >
           {savingProfile ? (
-            <div className="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin"></div>
+            <div className="w-5 h-5 border-2 border-black border-t-transparent rounded-full animate-spin"></div>
           ) : (
-            <Save className="w-4 h-4 text-black" />
+            <Save className="w-5 h-5 text-black" />
           )}
           Profil ve Makroları Kaydet
         </button>
@@ -312,7 +312,7 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
               <input
                 type="number"
                 value={age}
-                onChange={(e) => setAge(e.target.value === '' ? '' : Math.max(1, parseInt(e.target.value) || 25))}
+                onChange={(e) => setAge(e.target.value === '' ? '' : parseInt(e.target.value))}
                 className={`w-full rounded-xl p-3 text-sm focus:outline-none ${inputBg}`}
               />
             </div>
@@ -322,7 +322,7 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
               <input
                 type="number"
                 value={height}
-                onChange={(e) => setHeight(e.target.value === '' ? '' : Math.max(50, parseInt(e.target.value) || 170))}
+                onChange={(e) => setHeight(e.target.value === '' ? '' : parseInt(e.target.value))}
                 className={`w-full rounded-xl p-3 text-sm focus:outline-none ${inputBg}`}
               />
             </div>
@@ -332,7 +332,7 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
               <input
                 type="number"
                 value={weight}
-                onChange={(e) => setWeight(e.target.value === '' ? '' : Math.max(10, parseInt(e.target.value) || 70))}
+                onChange={(e) => setWeight(e.target.value === '' ? '' : parseInt(e.target.value))}
                 className={`w-full rounded-xl p-3 text-sm focus:outline-none ${inputBg}`}
               />
             </div>
@@ -344,7 +344,7 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
               <input
                 type="number"
                 value={targetWeight}
-                onChange={(e) => setTargetWeight(e.target.value === '' ? '' : Math.max(10, parseInt(e.target.value) || 70))}
+                onChange={(e) => setTargetWeight(e.target.value === '' ? '' : parseInt(e.target.value))}
                 className={`w-full rounded-xl p-3 text-sm focus:outline-none ${inputBg}`}
               />
             </div>
