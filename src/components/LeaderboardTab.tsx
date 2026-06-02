@@ -63,16 +63,12 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
           });
         }
 
-        // Apply some dummy dynamic score for testing if score is 0
+        // Ensure score is computed if missing, based on actual values rather than random
         usersData = usersData.map((u, i) => {
-          if (u.score === 0) {
-            const mockSteps = 5000 + (Math.random() * 5000);
-            const mockStreak = Math.floor(Math.random() * 10);
+          if (u.score === 0 && (u.stepsCount > 0 || u.streak > 0)) {
             return {
               ...u,
-              stepsCount: Math.round(mockSteps),
-              streak: mockStreak,
-              score: Math.round(mockSteps * 0.15 + (mockStreak * 50))
+              score: Math.round(u.stepsCount * 0.15 + (u.streak * 50))
             };
           }
           return u;
