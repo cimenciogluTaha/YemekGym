@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Users, Heart, Share2, Search, Star, X, Send, MessageCircle, Trash2 } from 'lucide-react';
+import { Users, Heart, Share2, Search, Star, X, Send, MessageCircle, Trash2, Edit2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { collection, query, orderBy, getDocs, addDoc, updateDoc, deleteDoc, doc, onSnapshot, serverTimestamp, arrayUnion, arrayRemove } from 'firebase/firestore';
 import { db } from '../firebase';
@@ -30,6 +30,7 @@ interface RecipePost {
 
 export default function CommunityRecipes({ theme = 'dark', currentUserId }: { theme?: 'light' | 'dark', currentUserId?: string }) {
   const [showShareModal, setShowShareModal] = useState(false);
+  const [editingPostId, setEditingPostId] = useState<string | null>(null);
   const [activeCommentPost, setActiveCommentPost] = useState<string | null>(null);
   
   const [newRecipeTitle, setNewRecipeTitle] = useState('');
@@ -64,32 +65,39 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
       return;
     }
     
-    const currentName = localStorage.getItem('vitacore_username') || 'Kullanıcı';
-    
-    const newRecipe = {
-      authorId: currentUserId,
-      author: currentName,
-      authorAvatar: currentName.charAt(0).toUpperCase(),
-      title: newRecipeTitle,
-      description: newRecipeDesc || 'Kendi tarifim.',
-      macros: 'Hesaplanıyor...',
-      likes: 0,
-      likedBy: [],
-      comments: 0,
-      tags: ['Yeni'],
-      commentsList: [],
-      createdAt: serverTimestamp()
-    };
-
     try {
-      await addDoc(collection(db, 'recipes'), newRecipe);
-      toast.success("Tarif başarıyla paylaşıldı!");
+      if (editingPostId) {
+        await updateDoc(doc(db, 'recipes', editingPostId), {
+          title: newRecipeTitle,
+          description: newRecipeDesc
+        });
+        toast.success("Tarif güncellendi!");
+      } else {
+        const currentName = localStorage.getItem('vitacore_username') || 'Kullanıcı';
+        const newRecipe = {
+          authorId: currentUserId,
+          author: currentName,
+          authorAvatar: currentName.charAt(0).toUpperCase(),
+          title: newRecipeTitle,
+          description: newRecipeDesc || 'Kendi tarifim.',
+          macros: 'Hesaplanıyor...',
+          likes: 0,
+          likedBy: [],
+          comments: 0,
+          tags: ['Yeni'],
+          commentsList: [],
+          createdAt: serverTimestamp()
+        };
+        await addDoc(collection(db, 'recipes'), newRecipe);
+        toast.success("Tarif başarıyla paylaşıldı!");
+      }
       setNewRecipeTitle('');
       setNewRecipeDesc('');
+      setEditingPostId(null);
       setShowShareModal(false);
     } catch (err) {
       console.error(err);
-      toast.error("Tarif paylaşılamadı.");
+      toast.error(editingPostId ? "Tarif güncellenemedi." : "Tarif paylaşılamadı.");
     }
   };
 
@@ -198,6 +206,9 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
               toast.error("Tarif paylaşmak için lütfen giriş yapın.");
               return;
             }
+            setEditingPostId(null);
+            setNewRecipeTitle('');
+            setNewRecipeDesc('');
             setShowShareModal(true);
           }}
           className="bg-emerald-500 hover:bg-emerald-600 text-black px-6 py-2.5 rounded-xl font-bold flex items-center gap-2 transition-colors"
@@ -255,13 +266,27 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
                     </div>
                   </div>
                   {post.authorId === currentUserId && (
-                    <button 
-                      onClick={() => handleDeleteRecipe(post.id)}
-                      className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-500/10 rounded-full transition-colors"
-                      title="Tarifi Sil"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    <div className="flex items-center gap-1">
+                      <button 
+                        onClick={() => {
+                          setEditingPostId(post.id);
+                          setNewRecipeTitle(post.title);
+                          setNewRecipeDesc(post.description);
+                          setShowShareModal(true);
+                        }}
+                        className="p-2 text-gray-400 hover:text-indigo-500 hover:bg-indigo-500/10 rounded-full transition-colors"
+                        title="Tarifi Düzenle"
+                      >
+                        <Edit2 className="w-4 h-4" />
+                      </button>
+                      <button 
+                        onClick={() => handleDeleteRecipe(post.id)}
+                        className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-500/10 rounded-full transition-colors"
+                        title="Tarifi Sil"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
                   )}
                 </div>
 
@@ -321,13 +346,18 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
           <div className={`w-full max-w-lg p-6 rounded-3xl shadow-2xl relative ${theme === 'light' ? 'bg-white' : 'bg-[#15181F] border border-white/10'}`}>
             <button 
-              onClick={() => setShowShareModal(false)}
+              onClick={() => {
+                setShowShareModal(false);
+                setEditingPostId(null);
+                setNewRecipeTitle('');
+                setNewRecipeDesc('');
+              }}
               className="absolute top-4 right-4 p-2 rounded-full hover:bg-gray-500/20 text-gray-400 transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
             <h3 className={`text-xl font-black mb-6 flex items-center gap-2 ${theme === 'light' ? 'text-zinc-900' : 'text-white'}`}>
-              <Share2 className="w-5 h-5 text-emerald-500" /> Yeni Tarif Paylaş
+              <Share2 className="w-5 h-5 text-emerald-500" /> {editingPostId ? 'Tarifi Düzenle' : 'Yeni Tarif Paylaş'}
             </h3>
             
             <div className="space-y-4">
@@ -354,7 +384,7 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
                 disabled={!newRecipeTitle}
                 className="w-full bg-emerald-500 hover:bg-emerald-600 text-black py-3 rounded-xl font-bold transition-colors mt-2 disabled:opacity-50"
               >
-                Paylaş
+                {editingPostId ? 'Güncelle' : 'Paylaş'}
               </button>
             </div>
           </div>
