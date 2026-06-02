@@ -57,7 +57,7 @@ import PremiumHub from './components/PremiumHub';
 import WorkoutTracker from './components/WorkoutTracker';
 import DeviceSync from './components/DeviceSync';
 
-const VITACORE_LOGO = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><linearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'><stop offset='0%25' stop-color='%2310B981'/><stop offset='100%25' stop-color='%23059669'/></linearGradient></defs><rect width='100' height='100' rx='28' fill='%230B0F17'/><circle cx='50' cy='50' r='42' fill='none' stroke='url(%23g)' stroke-width='2' stroke-opacity='0.2' /><path d='M30 40 L30 60 C30 65.5 34.5 70 40 70 L60 70 C65.5 70 70 65.5 70 60 L70 40 C70 34.5 65.5 30 60 30 L40 30 C34.5 30 30 34.5 30 40 Z' fill='none' stroke='url(%23g)' stroke-width='4' stroke-linejoin='round'/><path d='M20 50 L80 50' stroke='url(%23g)' stroke-width='6' stroke-linecap='round'/><path d='M35 35 L35 65 M65 35 L65 65' stroke='%23FFFFFF' stroke-opacity='0.9' stroke-width='8' stroke-linecap='round'/><path d='M25 40 L25 60 M75 40 L75 60' stroke='%23FFFFFF' stroke-opacity='0.6' stroke-width='6' stroke-linecap='round'/><circle cx='50' cy='50' r='6' fill='%23F59E0B'/><path d='M50 50 L50 30 C55 30, 60 35, 60 40 Z' fill='%2310B981'/></svg>";
+const VITACORE_LOGO = "/logo-192.png";
 
 export default function App() {
   // Use today's date formatted as YYYY-MM-DD
