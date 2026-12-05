@@ -71,6 +71,11 @@ export function buildUserContext() {
   const syncedToday = !!meta?.syncedAt && todayKey(new Date(meta.syncedAt)) === date;
   const wearable = health && syncedToday && !meta?.simulated
     ? { steps: health.steps, calories: health.calories, heartRate: health.heartRate, distance: health.distance,
+        restingHeartRate: health.restingHeartRate ?? undefined, sleepMinutes: health.sleepMinutes ?? undefined,
+        weight: health.weight ?? undefined,
+        workouts: Array.isArray(health.workouts)
+          ? health.workouts.slice(0, 10).map((w: any) => `${w.type} ${w.minutes} dk${w.calories ? ` ${w.calories} kcal` : ''}`).join(', ') || undefined
+          : undefined,
         syncedAt: new Date(meta!.syncedAt!).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) }
     : undefined;
 

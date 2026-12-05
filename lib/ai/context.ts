@@ -31,6 +31,10 @@ export interface WearableData {
   calories?: number; // aktif yakılan kcal
   heartRate?: number; // son ölçülen nabız
   distance?: number; // km
+  restingHeartRate?: number;
+  sleepMinutes?: number; // dün gece
+  weight?: number; // kg, saat/terazi son ölçüm
+  workouts?: string; // "running 30 dk 250 kcal, ..."
   syncedAt?: string;
 }
 
@@ -101,6 +105,10 @@ export function sanitizeContext(raw: unknown): UserContext {
       calories: num(w.calories, 0, 20000),
       heartRate: num(w.heartRate, 20, 250),
       distance: num(w.distance, 0, 500),
+      restingHeartRate: num(w.restingHeartRate, 20, 200),
+      sleepMinutes: num(w.sleepMinutes, 0, 1440),
+      weight: num(w.weight, 25, 350),
+      workouts: str(w.workouts, 400),
       syncedAt: str(w.syncedAt, 40),
     },
   };
@@ -189,6 +197,10 @@ export function contextBlock(ctx: UserContext): string {
     line("Aktif yakılan", w.calories, " kcal"),
     line("Son nabız", w.heartRate, " bpm"),
     line("Mesafe", w.distance, " km"),
+    line("Dinlenik nabız", w.restingHeartRate, " bpm"),
+    line("Dün geceki uyku", w.sleepMinutes ? `${Math.floor(w.sleepMinutes / 60)} saat ${w.sleepMinutes % 60} dk` : undefined),
+    line("Tartı (saat/terazi)", w.weight, " kg"),
+    line("Bugünkü antrenmanlar", w.workouts),
     line("Senkron zamanı", w.syncedAt),
   ].filter(Boolean);
   if (wearLines.length) sections.push(`AKILLI SAAT VERİSİ:\n${wearLines.join("\n")}`);
