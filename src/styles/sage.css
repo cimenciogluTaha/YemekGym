@@ -1,0 +1,273 @@
+/* ─────────────────────────────────────────────────────────────────
+   "Adaçayı" açık tema
+   Sıcak taş rengi zemin, yumuşak gölgeli kartlar, koyu adaçayı yeşili vurgu,
+   siyah "hap" aktif durumlar ve kartların sırayla yükseldiği geçişler.
+   Bileşenlerin çoğu koyu renkleri doğrudan sınıf olarak yazdığı için,
+   açık temada bu sınıflar burada tek yerden yeni paletle eşlenir.
+   ───────────────────────────────────────────────────────────────── */
+
+html.theme-sage {
+  --sage-page: #E7E5DF;
+  --sage-card: #FBFAF7;
+  --sage-well: #F1EFEA;
+  --sage-well-2: #ECEAE3;
+  --sage-ink: #1B1E19;
+  --sage-ink-2: #2E322C;
+  --sage-ink-3: #4A4F47;
+  --sage-muted: #737870;
+  --sage-faint: #9A9E96;
+  --sage-line: rgba(27, 30, 25, 0.07);
+  --sage-line-strong: rgba(27, 30, 25, 0.12);
+  --sage-accent: #2E5B43;
+  --sage-accent-2: #3F7A59;
+  --sage-accent-soft: #DCE8DE;
+  --sage-shadow: 0 1px 2px rgba(27, 30, 25, 0.04), 0 12px 32px -18px rgba(27, 30, 25, 0.18);
+  color-scheme: light;
+}
+
+html.theme-sage body {
+  background: var(--sage-page);
+  color: var(--sage-ink);
+}
+
+/* ─── Zeminler ─────────────────────────────────────────────────── */
+/* Sayfa zeminleri */
+html.theme-sage [class~="bg-[#0A0B0E]"],
+html.theme-sage [class~="bg-[#F3F4F6]"] {
+  background-color: var(--sage-page) !important;
+}
+
+/* Kartlar */
+html.theme-sage :is(
+  [class*="bg-[#15181F]"], [class*="bg-[#121620]"], [class*="bg-[#0E1116]"],
+  [class*="bg-[#1A1D25]"], [class*="bg-[#181C25]"], [class*="bg-[#0E1015]"]
+) {
+  background-color: var(--sage-card) !important;
+  border-color: var(--sage-line) !important;
+}
+html.theme-sage :is([class~="bg-[#15181F]"], [class~="bg-[#121620]"], [class~="bg-[#0E1116]"], [class~="bg-[#1A1D25]"]):is([class*="rounded-3xl"], [class*="rounded-2xl"]) {
+  box-shadow: var(--sage-shadow);
+}
+
+/* Kart içi alanlar, girişler */
+html.theme-sage :is(
+  [class*="bg-[#0A0C10]"], [class*="bg-[#0F1117]"], [class*="bg-[#0A0B0E]/"]
+) {
+  background-color: var(--sage-well) !important;
+  border-color: var(--sage-line) !important;
+}
+html.theme-sage :is([class*="bg-[#1A1E29]"], [class*="bg-[#202735]"], [class*="bg-[#1A2131]"]) {
+  background-color: var(--sage-well-2) !important;
+  border-color: var(--sage-line) !important;
+}
+
+/* Yarı saydam koyu katmanlar */
+html.theme-sage :is([class~="bg-black/20"], [class~="bg-black/30"], [class~="bg-black/40"], [class~="bg-black/50"], [class*="bg-black/2"]) {
+  background-color: rgba(27, 30, 25, 0.035) !important;
+}
+html.theme-sage :is([class~="bg-white/5"], [class~="bg-white/[0.02]"], [class~="bg-white/10"]) {
+  background-color: rgba(27, 30, 25, 0.045) !important;
+}
+html.theme-sage :is([class~="hover:bg-white/5"], [class~="hover:bg-white/10"]):hover {
+  background-color: rgba(27, 30, 25, 0.06) !important;
+}
+html.theme-sage [class~="bg-gray-800"],
+html.theme-sage [class~="bg-gray-900"] {
+  background-color: var(--sage-well-2) !important;
+}
+
+/* Koyu degrade kartlar → sade kart */
+html.theme-sage :is([class*="from-indigo-900/20"], [class*="from-[#"]) {
+  background-image: none !important;
+  background-color: var(--sage-card) !important;
+  box-shadow: var(--sage-shadow);
+}
+
+/* ─── Kenarlıklar ──────────────────────────────────────────────── */
+html.theme-sage :is([class~="border-white/5"], [class~="border-white/10"], [class~="border-white/[0.02]"], [class~="border-gray-800"]) {
+  border-color: var(--sage-line) !important;
+}
+
+/* ─── Yazılar ──────────────────────────────────────────────────── */
+/* Renkli düğmelerin içindeki beyaz yazı beyaz kalır */
+html.theme-sage [class~="text-white"]:not([class*="bg-"][class*="-500"]):not([class*="bg-"][class*="-600"]):not([class*="bg-gradient"]),
+html.theme-sage [class~="text-[#E0E2E6]"] {
+  color: var(--sage-ink) !important;
+}
+html.theme-sage :is([class*="bg-"][class*="-500"], [class*="bg-"][class*="-600"], [class*="bg-gradient"]) [class~="text-white"] {
+  color: #fff !important;
+}
+html.theme-sage [class~="text-gray-100"], html.theme-sage [class~="text-gray-200"] { color: var(--sage-ink-2) !important; }
+html.theme-sage [class~="text-gray-300"] { color: var(--sage-ink-3) !important; }
+html.theme-sage :is([class~="text-gray-400"], [class~="text-gray-450"]) { color: var(--sage-muted) !important; }
+html.theme-sage :is([class~="text-gray-500"], [class~="text-gray-600"]) { color: var(--sage-faint) !important; }
+html.theme-sage [class~="hover:text-white"]:hover { color: var(--sage-ink) !important; }
+
+/* Açık zeminde okunmayan parlak renkler → koyulaştır */
+html.theme-sage [class~="text-emerald-400"], html.theme-sage [class~="text-emerald-300"] { color: var(--sage-accent-2) !important; }
+html.theme-sage [class~="text-violet-400"], html.theme-sage [class~="text-violet-300"] { color: #6D4FC2 !important; }
+html.theme-sage [class~="text-indigo-400"], html.theme-sage [class~="text-indigo-300"] { color: #4F55C9 !important; }
+html.theme-sage [class~="text-sky-400"], html.theme-sage [class~="text-sky-300"] { color: #1F7AA8 !important; }
+html.theme-sage [class~="text-amber-400"], html.theme-sage [class~="text-amber-300"], html.theme-sage [class~="text-amber-200"] { color: #9A6A0F !important; }
+html.theme-sage [class~="text-orange-400"] { color: #C25A14 !important; }
+html.theme-sage [class~="text-rose-400"], html.theme-sage [class~="text-rose-300"] { color: #C23A50 !important; }
+html.theme-sage [class~="text-pink-400"] { color: #B83C7E !important; }
+html.theme-sage [class~="text-teal-400"] { color: #18806F !important; }
+
+/* ─── Vurgu rengi: zümrüt → koyu adaçayı ──────────────────────── */
+html.theme-sage [class~="bg-emerald-500"],
+html.theme-sage [class~="bg-emerald-400"] {
+  background-color: var(--sage-accent) !important;
+  color: #fff !important;
+}
+html.theme-sage [class~="hover:bg-emerald-400"]:hover,
+html.theme-sage [class~="hover:bg-emerald-500"]:hover {
+  background-color: var(--sage-accent-2) !important;
+}
+html.theme-sage :is([class~="bg-emerald-500"], [class~="bg-emerald-400"]) :is([class~="text-black"], svg) {
+  color: #fff !important;
+}
+html.theme-sage :is([class~="bg-emerald-500/10"], [class~="bg-emerald-500/20"]) {
+  background-color: var(--sage-accent-soft) !important;
+}
+html.theme-sage :is([class~="border-emerald-500/20"], [class~="border-emerald-500/30"]) {
+  border-color: rgba(46, 91, 67, 0.25) !important;
+}
+html.theme-sage [class~="from-emerald-500"] { --tw-gradient-from: var(--sage-accent) !important; }
+html.theme-sage [class~="to-teal-400"], html.theme-sage [class~="to-teal-600"], html.theme-sage [class~="to-teal-700"] { --tw-gradient-to: var(--sage-accent-2) !important; }
+html.theme-sage [class~="text-emerald-500"] { color: var(--sage-accent) !important; }
+html.theme-sage [class~="selection:bg-emerald-100"] ::selection { background: var(--sage-accent-soft); }
+
+/* Diğer dolgulu düğmeler: siyah yazı yerine beyaz */
+html.theme-sage :is([class~="bg-violet-500"], [class~="bg-indigo-500"]) :is([class~="text-black"]),
+html.theme-sage :is([class~="bg-violet-500"], [class~="bg-indigo-500"])[class~="text-black"] {
+  color: #fff !important;
+}
+
+/* ─── Formlar ──────────────────────────────────────────────────── */
+html.theme-sage :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
+  color: var(--sage-ink);
+}
+html.theme-sage ::placeholder { color: var(--sage-faint) !important; }
+html.theme-sage select option { background: var(--sage-card); color: var(--sage-ink); }
+
+/* Kaydırma çubuğu */
+html.theme-sage ::-webkit-scrollbar-thumb { background: #C9C6BE; }
+
+/* Mobil alt menü */
+html.theme-sage .sage-bottom-nav {
+  background: rgba(251, 250, 247, 0.92) !important;
+  border-color: var(--sage-line) !important;
+  box-shadow: 0 -12px 40px -18px rgba(27, 30, 25, 0.25) !important;
+}
+
+/* ─── Sol ikon menüsü ──────────────────────────────────────────── */
+.sage-rail-btn {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color .25s ease, color .25s ease, transform .2s ease;
+}
+.sage-rail-btn:hover { transform: translateY(-1px); }
+.sage-rail-btn .sage-tip {
+  position: absolute;
+  left: calc(100% + 12px);
+  top: 50%;
+  transform: translate(-4px, -50%);
+  white-space: nowrap;
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .18s ease, transform .18s ease;
+  background: #1B1E19;
+  color: #fff;
+  box-shadow: 0 8px 24px -12px rgba(0,0,0,.4);
+}
+.sage-rail-btn:hover .sage-tip { opacity: 1; transform: translate(0, -50%); }
+
+/* ─── Geçişler ─────────────────────────────────────────────────── */
+@keyframes sageRise {
+  from { opacity: 0; transform: translateY(14px) scale(0.985); filter: blur(4px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+.sage-stagger > * { animation: sageRise .55s cubic-bezier(.2, .7, .2, 1) both; }
+.sage-stagger > *:nth-child(1) { animation-delay: .02s; }
+.sage-stagger > *:nth-child(2) { animation-delay: .08s; }
+.sage-stagger > *:nth-child(3) { animation-delay: .14s; }
+.sage-stagger > *:nth-child(4) { animation-delay: .2s; }
+.sage-stagger > *:nth-child(5) { animation-delay: .26s; }
+.sage-stagger > *:nth-child(6) { animation-delay: .32s; }
+.sage-stagger > *:nth-child(n+7) { animation-delay: .38s; }
+
+/* Kartlarda yumuşak yükselme */
+html.theme-sage :is([class~="bg-[#15181F]"], [class~="bg-[#121620]"]):is([class*="rounded-3xl"]) {
+  transition: box-shadow .3s ease, transform .3s ease;
+}
+html.theme-sage :is([class~="bg-[#15181F]"], [class~="bg-[#121620]"]):is([class*="rounded-3xl"]):hover {
+  box-shadow: 0 1px 2px rgba(27, 30, 25, 0.05), 0 18px 40px -20px rgba(27, 30, 25, 0.28);
+}
+
+/* Açılış animasyonu */
+@keyframes sageBloom {
+  0% { transform: scale(.4) rotate(-40deg); opacity: 0; }
+  55% { transform: scale(1.08) rotate(8deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0); opacity: 1; }
+}
+@keyframes sageFadeOut { to { opacity: 0; visibility: hidden; } }
+.sage-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 55%, #3C5E48 0%, #23382B 55%, #18251D 100%);
+  animation: sageFadeOut .5s ease 1.25s forwards;
+}
+.sage-splash img { width: 72px; height: 72px; animation: sageBloom 1s cubic-bezier(.2, .8, .2, 1) both; filter: drop-shadow(0 0 24px rgba(180, 230, 200, .35)); border-radius: 18px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sage-stagger > *, .sage-splash, .sage-splash img { animation: none !important; }
+  .sage-splash { display: none; }
+}
+
+/* Sekme değişince içerik kartları sırayla yükselir */
+.sage-tab > * > * { animation: sageRise .55s cubic-bezier(.2, .7, .2, 1) both; }
+.sage-tab > * > *:nth-child(1) { animation-delay: .02s; }
+.sage-tab > * > *:nth-child(2) { animation-delay: .09s; }
+.sage-tab > * > *:nth-child(3) { animation-delay: .16s; }
+.sage-tab > * > *:nth-child(4) { animation-delay: .23s; }
+.sage-tab > * > *:nth-child(5) { animation-delay: .3s; }
+.sage-tab > * > *:nth-child(n+6) { animation-delay: .36s; }
+@keyframes sageTitle { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.sage-title { animation: sageTitle .4s ease both; }
+@media (prefers-reduced-motion: reduce) {
+  .sage-tab > * > *, .sage-title { animation: none !important; }
+}
+
+/* SVG halka izleri ve koyu dolgu alanları */
+html.theme-sage [class~="text-gray-800"], html.theme-sage [class~="text-gray-700"] { color: #E2DFD7 !important; }
+html.theme-sage [class~="text-gray-800"][class*="text-"]:is(span, p, h1, h2, h3, h4) { color: var(--sage-ink-2) !important; }
+
+/* Makro halkaları ve su göstergesi: açık temaya uyarla */
+html.theme-sage [class~="stroke-gray-900"], html.theme-sage [class~="stroke-gray-800"] { stroke: #E2DFD7 !important; }
+html.theme-sage [class~="bg-gray-900"] { background-color: var(--sage-well-2) !important; color: var(--sage-muted) !important; }
+html.theme-sage #water-tracker-card {
+  background-image: none !important;
+  background-color: var(--sage-card) !important;
+  border: 1px solid var(--sage-line) !important;
+  box-shadow: var(--sage-shadow) !important;
+}
+html.theme-sage #water-tracker-card [class*="bg-[#132341]"] { background-color: #E6EEF2 !important; border-color: rgba(31, 122, 168, 0.18) !important; box-shadow: inset 0 2px 8px rgba(31, 122, 168, 0.12) !important; }
+html.theme-sage #water-tracker-card :is([class~="text-blue-100"], [class~="text-blue-200"], [class~="text-blue-300"], [class~="text-cyan-300"], [class~="text-cyan-200"]) { color: #1F6E96 !important; }
+html.theme-sage #water-tracker-card [class~="bg-black/60"] { background-color: rgba(255,255,255,.85) !important; color: #1F6E96 !important; }
+html.theme-sage #water-tracker-card [class*="from-blue-950/40"] { background-image: none !important; background-color: #EEF3F5 !important; color: #1F6E96 !important; }
+html.theme-sage #water-tracker-card [class*="from-blue-600"], html.theme-sage #water-tracker-card [class*="from-cyan-600"] { background-image: none !important; background-color: #2B7FA8 !important; }
+html.theme-sage #water-tracker-card [class*="bg-blue-500/25"] { background-color: #E6EEF2 !important; color: #1F6E96 !important; }

@@ -14,10 +14,10 @@ createRoot(document.getElementById('root')!).render(
     </ErrorBoundary>
     <Toaster position="bottom-center" toastOptions={{
       style: {
-        background: '#1e293b',
+        background: '#1B1E19',
         color: '#fff',
-        borderRadius: '12px',
-        border: '1px solid rgba(59,130,246,0.3)',
+        borderRadius: '14px',
+        fontSize: '13px',
       }
     }} />
   </StrictMode>,

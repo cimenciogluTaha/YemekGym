@@ -13,14 +13,17 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<Theme>(() => {
     if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('vitacore_theme');
-      return (saved as Theme) || 'dark';
+      // Yeni "adaçayı" açık tema varsayılan; kullanıcı daha sonra koyuya geçerse tercihi saklanır.
+      const saved = localStorage.getItem('vitacore_theme_v2');
+      return (saved as Theme) || 'light';
     }
-    return 'dark';
+    return 'light';
   });
 
   useEffect(() => {
-    localStorage.setItem('vitacore_theme', theme);
+    localStorage.setItem('vitacore_theme_v2', theme);
+    document.documentElement.classList.toggle('theme-sage', theme === 'light');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#E7E5DF' : '#0A0B0E');
     // Apply theme to body/html if needed globally
     if (theme === 'dark') {
       document.documentElement.classList.add('dark');
