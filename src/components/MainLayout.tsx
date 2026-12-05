@@ -3,7 +3,7 @@ import { useTheme } from '../contexts/ThemeContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { useNutrition } from '../contexts/NutritionContext';
 import { useRecipes } from '../contexts/RecipeContext';
-import { useState, useEffect, useMemo, FormEvent, lazy, Suspense } from 'react';
+import { useState, useEffect, useMemo, useRef, FormEvent, lazy, Suspense } from 'react';
 import { 
   Flame, 
   Droplet, 
@@ -56,6 +56,7 @@ import { auth, db } from '../firebase';
 import { doc as fsDoc, getDoc as fsGetDoc, setDoc as fsSetDoc } from 'firebase/firestore';
 import Onboarding, { onboardedKey } from './Onboarding';
 import ConsentGate from './ConsentGate';
+import LiquidNav from './LiquidNav';
 import { hasValidConsent } from '../utils/account';
 
 // Modular Healthy living child tabs
@@ -124,6 +125,8 @@ const MOBILE_NAV: { id: ActiveTab | 'more'; label: string; icon: any }[] = [
 ];
 
 const SWIPE_ORDER: ActiveTab[] = ['dashboard', 'plan', 'voice', 'workouts'];
+// Sekme geçişinde içeriğin hangi yönden kayacağı için sıra
+const TAB_ORDER: string[] = ['dashboard', 'plan', 'voice', 'workouts', 'recipes', 'photos', 'social', 'premium', 'profile'];
 
 const MORE_ITEMS: { id: ActiveTab; label: string; icon: any; tint: string }[] = [
   { id: 'recipes', label: 'Yemek & Dolap', icon: ChefHat, tint: 'bg-[#F6E7D4] text-[#B4641C]' },
@@ -488,6 +491,14 @@ export default function MainLayout() {
   // İlk açılış rehberi: profil hiç onaylanmadıysa göster
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [needsConsent, setNeedsConsent] = useState(false);
+  // İçerik kayma yönü: önceki sekmeye göre sağdan mı soldan mı
+  const prevTabRef = useRef<string>(activeTab);
+  const slideDir = useMemo(() => {
+    const prev = prevTabRef.current;
+    prevTabRef.current = activeTab;
+    if (prev === activeTab) return 0;
+    return TAB_ORDER.indexOf(activeTab) >= TAB_ORDER.indexOf(prev) ? 1 : -1;
+  }, [activeTab]);
   const [goalUnset, setGoalUnset] = useState(false);
   useEffect(() => {
     const uid = currentUser?.uid;
@@ -1088,7 +1099,7 @@ export default function MainLayout() {
             <div className="w-10 h-10 border-4 border-emerald-500/30 border-t-emerald-500 rounded-full animate-spin"></div>
           </div>
         }>
-        <div key={activeTab} className="sage-tab">
+        <div key={activeTab} className={`sage-tab ${slideDir > 0 ? 'sage-slide-r' : slideDir < 0 ? 'sage-slide-l' : ''}`}>
           {/* TAB 1: DASHBOARD */}
         {activeTab === 'dashboard' && (
           <div className="space-y-6">
@@ -2105,55 +2116,19 @@ export default function MainLayout() {
         </Suspense>
       </main>
 
-      {/* MOBİL ALT MENÜ: yüzen hap, aktif sekme siyah daire */}
+      {/* MOBİL ALT MENÜ: yüzen hap, sıvı cam gösterge (kayar, esner, sürüklenir) */}
       <nav
-        className="md:hidden fixed left-0 right-0 z-40 flex justify-center px-4 pointer-events-none"
-        style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)' }}
+        className="md:hidden fixed left-0 right-0 z-40 flex justify-center px-3 pointer-events-none"
+        style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 10px)' }}
       >
-        <div className={`pointer-events-auto flex items-center gap-1 p-1.5 rounded-full backdrop-blur-xl ${
-          theme === 'light'
-            ? 'bg-[#FFFFFF]/95 shadow-[0_18px_40px_-16px_rgba(27,30,25,0.35)] border border-black/5'
-            : 'bg-[#15181F]/95 border border-white/10 shadow-[0_18px_40px_-16px_rgba(0,0,0,0.7)]'
-        }`}>
-          {MOBILE_NAV.map((item) => {
-            const active = item.id === 'more' ? moreOpen : (!moreOpen && activeTab === item.id);
-            return (
-              <button
-                key={item.id}
-                onClick={() => { if (item.id === 'more') { tap('light'); setMoreOpen(o => !o); } else goTab(item.id as ActiveTab); }}
-                aria-label={item.label}
-                className="relative h-12 rounded-full flex items-center justify-center cursor-pointer select-none"
-                style={{ minWidth: 48, WebkitTapHighlightColor: 'transparent' }}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="mobile-nav-pill"
-                    className={`absolute inset-0 rounded-full ${theme === 'light' ? 'bg-[#1B1E19]' : 'bg-emerald-500'}`}
-                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                  />
-                )}
-                <span className={`relative z-10 flex items-center gap-1.5 px-3.5 text-[12px] font-semibold transition-colors ${
-                  active ? (theme === 'light' ? 'text-[#FFFFFF]' : 'text-black') : (theme === 'light' ? 'text-[#4A4F47]' : 'text-gray-400')
-                }`}>
-                  <item.icon className="w-[19px] h-[19px] shrink-0" />
-                  <AnimatePresence initial={false}>
-                    {active && (
-                      <motion.span
-                        initial={{ width: 0, opacity: 0 }}
-                        animate={{ width: 'auto', opacity: 1 }}
-                        exit={{ width: 0, opacity: 0 }}
-                        transition={{ duration: 0.22 }}
-                        className="overflow-hidden whitespace-nowrap"
-                      >
-                        {item.label}
-                      </motion.span>
-                    )}
-                  </AnimatePresence>
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        <LiquidNav
+          items={MOBILE_NAV}
+          activeId={moreOpen || !MOBILE_NAV.some(n => n.id === activeTab) ? 'more' : activeTab}
+          onSelect={(id) => {
+            if (id === 'more') { tap('light'); setMoreOpen(o => !o); }
+            else { setMoreOpen(false); goTab(id as ActiveTab); }
+          }}
+        />
       </nav>
 
       {/* MOBİL "DAHA FAZLA" ALT SAYFASI */}

@@ -289,3 +289,58 @@ html.theme-sage [class*="to-[#1A1E29]"] {
   background-color: #ECE6F6 !important;
   border-color: #B9A5DA !important;
 }
+
+/* ─── Alt menü: Dark Neon Lens ───────────────────────────────── */
+.neon-nav {
+  background: linear-gradient(180deg, rgba(10, 46, 43, 0.95) 0%, rgba(5, 28, 27, 0.97) 100%);
+  border: 1px solid rgba(94, 234, 212, 0.38);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.25),
+    0 0 22px -4px rgba(45, 212, 191, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 20px 40px -16px rgba(0, 0, 0, 0.7);
+}
+.neon-pill, .neon-lens {
+  position: absolute; inset: 0; border-radius: 22px; will-change: opacity, transform;
+}
+/* Durunca: koyu dolgulu, kenarı neon parlayan hap */
+.neon-pill {
+  background: linear-gradient(180deg, rgba(13, 110, 98, 0.78) 0%, rgba(6, 66, 60, 0.85) 100%);
+  border: 1.5px solid rgba(110, 245, 220, 0.9);
+  box-shadow:
+    0 0 14px rgba(45, 212, 191, 0.55),
+    0 0 2px rgba(167, 255, 235, 0.9),
+    inset 0 0 12px rgba(45, 212, 191, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+/* Hareket halinde: buzlu, parlak mercek */
+.neon-lens {
+  background: radial-gradient(120% 120% at 50% 30%, rgba(214, 255, 244, 0.42) 0%, rgba(150, 230, 210, 0.22) 55%, rgba(120, 200, 185, 0.16) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  backdrop-filter: blur(4px) brightness(1.35) saturate(120%);
+  -webkit-backdrop-filter: blur(4px) brightness(1.35) saturate(120%);
+  box-shadow:
+    0 0 24px 2px rgba(190, 255, 236, 0.35),
+    inset 0 2px 6px rgba(255, 255, 255, 0.45),
+    inset 0 -6px 12px rgba(4, 60, 55, 0.35);
+}
+.neon-lens__sheen {
+  position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(90% 55% at 50% 0%, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 70%);
+}
+
+/* Sekme değişince içerik geçiş yönüne doğru kayar */
+@keyframes sageSlideR { from { opacity: 0; transform: translate3d(28px, 0, 0); } to { opacity: 1; transform: none; } }
+@keyframes sageSlideL { from { opacity: 0; transform: translate3d(-28px, 0, 0); } to { opacity: 1; transform: none; } }
+.sage-slide-r { animation: sageSlideR .42s cubic-bezier(.22, .9, .24, 1) both; }
+.sage-slide-l { animation: sageSlideL .42s cubic-bezier(.22, .9, .24, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .sage-slide-r, .sage-slide-l { animation: none !important; }
+}
+
+/* Neon menü yazıları: tema eşlemesinden bağımsız */
+.neon-nav .neon-on { color: #FFFFFF; text-shadow: 0 0 10px rgba(110, 245, 220, 0.55); }
+.neon-nav .neon-off { color: rgba(255, 255, 255, 0.74); }
+.neon-nav .neon-off--label { color: rgba(255, 255, 255, 0.6); }
