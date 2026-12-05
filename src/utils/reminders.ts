@@ -2,6 +2,7 @@
 // Mobil uygulamada telefonun yerel bildirimleri (uygulama kapalıyken de gelir),
 // web'de tarayıcı bildirimleri (yalnızca sayfa açıkken) kullanılır.
 import { Capacitor } from '@capacitor/core';
+import { LocalNotifications } from '@capacitor/local-notifications';
 
 export interface ReminderSettings {
   water: boolean;
@@ -32,14 +33,15 @@ export function getReminderSettings(): ReminderSettings {
 
 const isNative = () => Capacitor.isNativePlatform();
 
-async function plugin() {
-  return (await import('@capacitor/local-notifications')).LocalNotifications;
+// Eklenti Proxy'si Promise'ten döndürülmemeli (bkz. health.ts notu)
+function plugin() {
+  return LocalNotifications;
 }
 
 /** Bildirim izni ister. Verildiyse true. */
 export async function requestReminderPermission(): Promise<boolean> {
   if (isNative()) {
-    const LN = await plugin();
+    const LN = plugin();
     const r = await LN.requestPermissions();
     return r.display === 'granted';
   }
@@ -57,7 +59,7 @@ export async function saveReminderSettings(s: ReminderSettings) {
 
 /** Her pazartesi 09:00: haftalık rapor hazır bildirimi. */
 async function scheduleWeekly(enabled: boolean) {
-  const LN = await plugin();
+  const LN = plugin();
   await LN.cancel({ notifications: [{ id: ID_WEEKLY }] }).catch(() => {});
   if (!enabled) return;
   await LN.schedule({
@@ -65,13 +67,13 @@ async function scheduleWeekly(enabled: boolean) {
       id: ID_WEEKLY,
       title: 'Haftalık raporun hazır 📊',
       body: 'Geçen haftanın özetine ve koçunun bu haftaki önerisine bak.',
-      schedule: { on: { weekday: 2, hour: 9, minute: 0 }, allowWhileIdle: true },
+      schedule: { on: { weekday: 2, hour: 9, minute: 0 }, allowWhileIdle: true }, isExactNotification: false,
     }],
   });
 }
 
 async function scheduleWater(enabled: boolean) {
-  const LN = await plugin();
+  const LN = plugin();
   await LN.cancel({ notifications: WATER_HOURS.map((_, i) => ({ id: ID_WATER + i })) }).catch(() => {});
   if (!enabled) return;
   await LN.schedule({
@@ -79,7 +81,7 @@ async function scheduleWater(enabled: boolean) {
       id: ID_WATER + i,
       title: 'Su zamanı 💧',
       body: 'Bir bardak su iç ve uygulamadan kaydet.',
-      schedule: { on: { hour, minute: 0 }, allowWhileIdle: true },
+      schedule: { on: { hour, minute: 0 }, allowWhileIdle: true }, isExactNotification: false,
     })),
   });
 }
@@ -112,13 +114,13 @@ export async function updateSmartReminders(state: DayState) {
     : null;
 
   if (isNative()) {
-    const LN = await plugin();
+    const LN = plugin();
     await LN.cancel({ notifications: [{ id: ID_PROTEIN }, { id: ID_MOVE }] }).catch(() => {});
     const list: any[] = [];
     const pAt = todayAt(PROTEIN_HOUR);
-    if (proteinMsg && pAt) list.push({ id: ID_PROTEIN, title: 'Protein açığı 🥚', body: proteinMsg, schedule: { at: pAt, allowWhileIdle: true } });
+    if (proteinMsg && pAt) list.push({ id: ID_PROTEIN, title: 'Protein açığı 🥚', body: proteinMsg, schedule: { at: pAt, allowWhileIdle: true }, isExactNotification: false });
     const mAt = todayAt(MOVE_HOUR);
-    if (moveMsg && mAt) list.push({ id: ID_MOVE, title: 'Biraz hareket 🚶', body: moveMsg, schedule: { at: mAt, allowWhileIdle: true } });
+    if (moveMsg && mAt) list.push({ id: ID_MOVE, title: 'Biraz hareket 🚶', body: moveMsg, schedule: { at: mAt, allowWhileIdle: true }, isExactNotification: false });
     if (list.length) await LN.schedule({ notifications: list }).catch((e) => console.warn('[bildirim]', e));
     return;
   }

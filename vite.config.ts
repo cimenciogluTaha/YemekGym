@@ -11,6 +11,8 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
+        // Kayıt src/main.tsx'te elle yapılır: telefon uygulamasında service worker kullanılmaz
+        injectRegister: null,
         includeAssets: ['favicon.png', 'logo-apple.png', 'logo-192.png', 'logo-512.png'],
         manifest: {
           name: 'YemekGym',

@@ -2,6 +2,7 @@
 // Android: Health Connect (Samsung Health, Fitbit/Pixel, Xiaomi, Amazfit, Garmin... buraya senkronlar)
 // iOS:     HealthKit (Apple Watch)
 // Web/PWA: tarayıcılar sağlık verisine erişemez → yalnızca mobil uygulamada çalışır.
+import { Health as HealthNative } from '@capgo/capacitor-health';
 import { Capacitor } from '@capacitor/core';
 import type { HealthDataType, HealthPlugin } from '@capgo/capacitor-health';
 
@@ -44,11 +45,11 @@ const READ_TYPES: HealthDataType[] = [
   'steps', 'calories', 'distance', 'heartRate', 'restingHeartRate', 'sleep', 'weight', 'workouts',
 ];
 
-let pluginPromise: Promise<HealthPlugin | null> | null = null;
-function getPlugin(): Promise<HealthPlugin | null> {
-  if (!Capacitor.isNativePlatform()) return Promise.resolve(null);
-  pluginPromise ??= import('@capgo/capacitor-health').then((m) => m.Health).catch(() => null);
-  return pluginPromise;
+// Not: Capacitor eklentileri Proxy nesnesidir; bir Promise'ten doğrudan döndürülürse JS onu
+// "thenable" sanıp .then() çağırır ve Android'de "Health.then() is not implemented" hatasıyla takılır.
+// Bu yüzden eklenti statik içe aktarılır ve Promise'e sarılmadan kullanılır.
+function getPlugin(): HealthPlugin | null {
+  return Capacitor.isNativePlatform() ? (HealthNative as unknown as HealthPlugin) : null;
 }
 
 export function currentPlatform(): HealthPlatform {
@@ -64,7 +65,7 @@ export async function checkAvailability(): Promise<Availability> {
       message: 'Tarayıcılar sağlık verisine erişemez. Saat verileri için YemekGym mobil uygulamasını kullanın.',
     };
   }
-  const Health = await getPlugin();
+  const Health = getPlugin();
   if (!Health) return { ok: false, platform, reason: 'unsupported', message: 'Sağlık eklentisi yüklenemedi.' };
   try {
     const res = await Health.isAvailable();
@@ -82,14 +83,14 @@ export async function checkAvailability(): Promise<Availability> {
 
 /** İzin ekranını açar. En az bir veri türüne izin verildiyse true. */
 export async function requestPermissions(): Promise<{ granted: HealthDataType[]; denied: HealthDataType[] }> {
-  const Health = await getPlugin();
+  const Health = getPlugin();
   if (!Health) return { granted: [], denied: READ_TYPES };
   const res = await Health.requestAuthorization({ read: READ_TYPES, write: [] });
   return { granted: res.readAuthorized, denied: res.readDenied };
 }
 
 export async function openHealthSettings(): Promise<void> {
-  const Health = await getPlugin();
+  const Health = getPlugin();
   await Health?.openHealthConnectSettings();
 }
 
@@ -111,7 +112,7 @@ const startOfToday = () => {
 
 /** Bugünün (ve dün gecenin uykusunun) verilerini okur. */
 export async function fetchToday(): Promise<HealthSnapshot> {
-  const Health = await getPlugin();
+  const Health = getPlugin();
   if (!Health) throw new Error('Sağlık servisi kullanılamıyor.');
 
   const now = new Date();
@@ -248,7 +249,7 @@ const dayKey = (d: Date) => {
 
 /** Son `days` günün günlük özetini saatten okur ve beslenme günlüğüyle birleştirir. */
 export async function fetchHistory(days: number): Promise<HistoryDay[]> {
-  const Health = await getPlugin();
+  const Health = getPlugin();
   if (!Health) throw new Error('Sağlık servisi kullanılamıyor.');
 
   const end = new Date();
@@ -378,7 +379,7 @@ export interface SleepSession {
 
 /** Son günlerin uyku oturumları (gece başına birleştirilmiş). */
 export async function fetchSleepSessions(days: number): Promise<SleepSession[]> {
-  const Health = await getPlugin();
+  const Health = getPlugin();
   if (!Health) throw new Error('Sağlık servisi kullanılamıyor.');
   const end = new Date();
   const start = startOfToday();

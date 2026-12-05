@@ -486,13 +486,19 @@ export default function MainLayout() {
   useEffect(() => {
     const uid = currentUser?.uid;
     if (!uid) { setShowOnboarding(false); return; }
-    if (localStorage.getItem(onboardedKey(uid)) || sessionStorage.getItem('vitacore_onboarding_skipped')) return;
+    const skipped = !!localStorage.getItem(onboardedKey(uid)) || !!sessionStorage.getItem('vitacore_onboarding_skipped');
     let cancelled = false;
     fsGetDoc(fsDoc(db, 'users', uid))
       .then((snap) => {
         if (cancelled) return;
-        if (snap.exists() && snap.data()?.profileConfirmed) localStorage.setItem(onboardedKey(uid), '1');
-        else setShowOnboarding(true);
+        const data = snap.exists() ? snap.data() : null;
+        if (data?.profileConfirmed) {
+          localStorage.setItem(onboardedKey(uid), '1');
+          // Kayıtlı kalori hedefini ve makroları bu cihaza uygula
+          const goal = Number(data.calGoal || data.calorieGoal);
+          if (goal >= 1000 && goal <= 6000) setDailyLog(prev => (prev.calorieGoal === goal ? prev : { ...prev, calorieGoal: goal }));
+          if (data.macros) localStorage.setItem('vitacore_profile_macros', JSON.stringify(data.macros));
+        } else if (!skipped) setShowOnboarding(true);
       })
       .catch(() => { /* çevrimdışı: sonra tekrar denenir */ });
     return () => { cancelled = true; };
@@ -749,6 +755,15 @@ export default function MainLayout() {
     for (const e of dailyLog.exerciseLogs) burned += e.caloriesBurned;
     return { totalCaloriesEarned: cal, totalCaloriesBurned: burned, totalProtein: protein, totalCarbs: carbs, totalFat: fat };
   }, [dailyLog.foodLogs, dailyLog.exerciseLogs]);
+
+  // Profildeki makro hedefleri (yoksa genel varsayılan)
+  const macroGoal = useMemo(() => {
+    try {
+      const m = JSON.parse(localStorage.getItem('vitacore_profile_macros') || 'null');
+      if (m && Number(m.protein) > 0) return { protein: Number(m.protein), carbs: Number(m.carbs) || 250, fat: Number(m.fat) || 70 };
+    } catch { /* yok say */ }
+    return { protein: 140, carbs: 280, fat: 80 };
+  }, [dailyLog.calorieGoal, userName]);
 
   // Akıllı kalori hedefi: saatin ölçtüğü aktif kalori (yoksa elle girilen egzersiz) kadar hedef artar.
   // İkisi aynı hareketi ölçtüğü için toplanmaz, büyük olan alınır.
@@ -1110,11 +1125,11 @@ export default function MainLayout() {
                     <div className="absolute inset-0 bg-emerald-500/5 opacity-0 group-hover:opacity-100 transition-opacity"></div>
                     <svg className="w-[100px] h-[100px] transform -rotate-90">
                       <circle cx="50" cy="50" r="42" className="stroke-gray-900" strokeWidth="8" fill="none" />
-                      <circle cx="50" cy="50" r="42" className="stroke-emerald-500 transition-all duration-1000 ease-out" strokeWidth="8" fill="none" strokeDasharray="263.89" strokeDashoffset={263.89 - (Math.min(100, (totalProtein / 140) * 100) / 100) * 263.89} strokeLinecap="round" />
+                      <circle cx="50" cy="50" r="42" className="stroke-emerald-500 transition-all duration-1000 ease-out" strokeWidth="8" fill="none" strokeDasharray="263.89" strokeDashoffset={263.89 - (Math.min(100, (totalProtein / macroGoal.protein) * 100) / 100) * 263.89} strokeLinecap="round" />
                     </svg>
                     <div className="absolute flex flex-col items-center justify-center" style={{ top: '60px' }}>
                       <span className="text-white font-black text-2xl leading-none">{totalProtein}</span>
-                      <span className="text-[10px] text-gray-500 font-bold uppercase mt-1">/ 140g</span>
+                      <span className="text-[10px] text-gray-500 font-bold uppercase mt-1">/ {macroGoal.protein}g</span>
                     </div>
                     <div className="mt-5 text-center relative z-10 w-full pt-4 border-t border-white/5">
                       <span className="text-xs text-emerald-400 font-bold uppercase tracking-wider block">Protein</span>
@@ -1126,11 +1141,11 @@ export default function MainLayout() {
                     <div className="absolute inset-0 bg-amber-500/5 opacity-0 group-hover:opacity-100 transition-opacity"></div>
                     <svg className="w-[100px] h-[100px] transform -rotate-90">
                       <circle cx="50" cy="50" r="42" className="stroke-gray-900" strokeWidth="8" fill="none" />
-                      <circle cx="50" cy="50" r="42" className="stroke-amber-500 transition-all duration-1000 ease-out" strokeWidth="8" fill="none" strokeDasharray="263.89" strokeDashoffset={263.89 - (Math.min(100, (totalCarbs / 260) * 100) / 100) * 263.89} strokeLinecap="round" />
+                      <circle cx="50" cy="50" r="42" className="stroke-amber-500 transition-all duration-1000 ease-out" strokeWidth="8" fill="none" strokeDasharray="263.89" strokeDashoffset={263.89 - (Math.min(100, (totalCarbs / macroGoal.carbs) * 100) / 100) * 263.89} strokeLinecap="round" />
                     </svg>
                     <div className="absolute flex flex-col items-center justify-center" style={{ top: '60px' }}>
                       <span className="text-white font-black text-2xl leading-none">{totalCarbs}</span>
-                      <span className="text-[10px] text-gray-500 font-bold uppercase mt-1">/ 260g</span>
+                      <span className="text-[10px] text-gray-500 font-bold uppercase mt-1">/ {macroGoal.carbs}g</span>
                     </div>
                     <div className="mt-5 text-center relative z-10 w-full pt-4 border-t border-white/5">
                       <span className="text-xs text-amber-500 font-bold uppercase tracking-wider block">Karb</span>
@@ -1142,11 +1157,11 @@ export default function MainLayout() {
                     <div className="absolute inset-0 bg-rose-500/5 opacity-0 group-hover:opacity-100 transition-opacity"></div>
                     <svg className="w-[100px] h-[100px] transform -rotate-90">
                       <circle cx="50" cy="50" r="42" className="stroke-gray-900" strokeWidth="8" fill="none" />
-                      <circle cx="50" cy="50" r="42" className="stroke-rose-500 transition-all duration-1000 ease-out" strokeWidth="8" fill="none" strokeDasharray="263.89" strokeDashoffset={263.89 - (Math.min(100, (totalFat / 80) * 100) / 100) * 263.89} strokeLinecap="round" />
+                      <circle cx="50" cy="50" r="42" className="stroke-rose-500 transition-all duration-1000 ease-out" strokeWidth="8" fill="none" strokeDasharray="263.89" strokeDashoffset={263.89 - (Math.min(100, (totalFat / macroGoal.fat) * 100) / 100) * 263.89} strokeLinecap="round" />
                     </svg>
                     <div className="absolute flex flex-col items-center justify-center" style={{ top: '60px' }}>
                       <span className="text-white font-black text-2xl leading-none">{totalFat}</span>
-                      <span className="text-[10px] text-gray-500 font-bold uppercase mt-1">/ 80g</span>
+                      <span className="text-[10px] text-gray-500 font-bold uppercase mt-1">/ {macroGoal.fat}g</span>
                     </div>
                     <div className="mt-5 text-center relative z-10 w-full pt-4 border-t border-white/5">
                       <span className="text-xs text-rose-500 font-bold uppercase tracking-wider block">Yağ</span>
