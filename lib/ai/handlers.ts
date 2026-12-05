@@ -129,6 +129,12 @@ const MEAL_ANALYSIS_SCHEMA = S.obj({
 });
 
 const FOODS_SCHEMA = S.obj({
+  mealName: S.str(
+    "Metin TEK bir yemeğin/tarifin malzemelerini anlatıyorsa yemeğin kısa adı (örn. 'Muzlu Pankek'); ayrı ayrı yiyecekler ise boş string"
+  ),
+  assumptions: S.str(
+    "Hesapta yapılan varsayımlar, tek kısa cümle (örn. '1 ölçek cream of rice ≈ 25 g kabul edildi'); varsayım yoksa boş string"
+  ),
   foods: S.arr(
     S.obj({
       name: S.str("Porsiyonuyla besin adı, örn. '3 adet haşlanmış yumurta'"),
@@ -235,17 +241,38 @@ const parseFoodText: Handler = async (body) => {
   if (!input) return bad("İçerik boş olamaz.");
 
   const prompt =
-    `Aşağıdaki metindeki tüm yiyecekleri porsiyonlarıyla çıkar ve her biri için kalori ve makroları tahmin et. ` +
-    `Türk mutfağındaki standart porsiyonları kullan (1 dilim ekmek ≈ 25-30 g, 1 su bardağı ≈ 200 ml).\n"""${input}"""`;
+    `Aşağıdaki metindeki tüm yiyecekleri ve malzemeleri miktarlarıyla çıkar; her biri için kalori ve makroları hesapla.\n` +
+    `Kurallar:\n` +
+    `- Metin tek bir yemeğin/tarifin malzemelerini anlatıyorsa (örn. "muzlu pankek yaptım, içinde 3 yumurta...") mealName'e yemeğin adını yaz ve foods'a her malzemeyi ayrı satır olarak koy.\n` +
+    `- SADECE metinde miktarıyla birlikte açıkça sayılan malzemeleri ekle. Yemeğin adında geçen ama malzeme listesinde olmayan bir şeyi (örn. "muzlu" denip muz sayılmadıysa muz) EKLEME, uydurma; bunu assumptions'ta belirt.\n` +
+    `- Kişi yemeğin bir kısmını yediğini söylüyorsa (örn. "yarısını yedim") tüm malzemeleri o oranla ölçekle ve bunu assumptions'ta belirt.\n` +
+    `- Su, sade çay, sade kahve gibi kalorisizleri 0 kcal olarak yaz.\n` +
+    `- "ölçek/scoop" gibi markaya göre değişen birimlerde yaygın değeri kullan (protein tozu 1 ölçek ≈ 30 g, cream of rice 1 ölçek ≈ 25 g) ve assumptions'ta belirt.\n` +
+    `- Türk mutfağı standart porsiyonları: 1 dilim ekmek ≈ 25-30 g, 1 su bardağı ≈ 200 ml, 1 çay bardağı ≈ 100 ml, 1 yemek kaşığı ≈ 15 g.\n` +
+    `- Malzeme adlarını miktarıyla yaz (örn. "3 adet yumurta", "2.5 ölçek (≈62 g) cream of rice").\n` +
+    `Metin: """${input}"""`;
 
   const r = await withFallback(
     "metin ayrıştırma",
-    () => generateJSON<{ foods: any[] }>({ system: system("Görevin: doğal dildeki öğünleri besin değerlerine çevirmek."), prompt, schema: FOODS_SCHEMA, temperature: 0.1 }),
-    () => ({ foods: offlineParseFood(input) })
+    () =>
+      generateJSON<{ foods: any[]; mealName?: string; assumptions?: string }>({
+        system: system("Görevin: doğal dildeki öğünleri ve tarifleri besin değerlerine çevirmek."),
+        prompt,
+        schema: FOODS_SCHEMA,
+        temperature: 0.1,
+      }),
+    () => ({ foods: offlineParseFood(input), mealName: "", assumptions: "" })
   );
   const time = nowTime();
   const foods = (r.data.foods ?? []).map((f: any, i: number) => ({ ...f, id: f.id ?? `ai-${Date.now()}-${i}`, time: f.time ?? time }));
-  return ok({ foods, isAI: r.isAI, provider: r.provider, error: r.error });
+  return ok({
+    foods,
+    mealName: (r.data.mealName ?? "").trim(),
+    assumptions: (r.data.assumptions ?? "").trim(),
+    isAI: r.isAI,
+    provider: r.provider,
+    error: r.error,
+  });
 };
 
 const generateFitnessPlan: Handler = async (body, ctx) => {

@@ -19,8 +19,31 @@ interface ParsedFood {
 
 interface VoiceCoachProps {
   onAddParsedFoods?: (foods: ParsedFood[]) => void;
+  onRemoveFoods?: (ids: string[]) => void;
   triggerNotification?: (msg: string) => void;
 }
+
+interface AddedSummary {
+  ids: string[];
+  label: string;
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+}
+
+const AUTO_ADD_KEY = 'vitacore_voice_autoadd';
+
+const sumMacros = (foods: ParsedFood[]) =>
+  foods.reduce(
+    (a, f) => ({
+      calories: a.calories + (Number(f.calories) || 0),
+      protein: a.protein + (Number(f.protein) || 0),
+      carbs: a.carbs + (Number(f.carbs) || 0),
+      fat: a.fat + (Number(f.fat) || 0),
+    }),
+    { calories: 0, protein: 0, carbs: 0, fat: 0 }
+  );
 
 const PRESET_QUESTIONS = [
   "Su içmek kilo vermeye yardımcı olur mu?",
@@ -29,7 +52,7 @@ const PRESET_QUESTIONS = [
   "Spordan hemen sonra protein tozu almak şart mı?"
 ];
 
-export default function VoiceCoach({ onAddParsedFoods, triggerNotification }: VoiceCoachProps) {
+export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNotification }: VoiceCoachProps) {
   // Master Tab Switch: 'chat' (AI Coach) or 'parser' (Sesle Logla)
   const [activeSubTab, setActiveSubTab] = useState<'chat' | 'parser'>('chat');
 
@@ -48,6 +71,15 @@ export default function VoiceCoach({ onAddParsedFoods, triggerNotification }: Vo
   const [parsing, setParsing] = useState(false);
   const [results, setResults] = useState<ParsedFood[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  // Tek bir yemeğin malzemeleri söylendiyse (örn. "muzlu pankek: 3 yumurta...") AI yemeğin adını döndürür
+  const [mealName, setMealName] = useState('');
+  const [assumptions, setAssumptions] = useState('');
+  const [combineAsMeal, setCombineAsMeal] = useState(true);
+  // Konuşma bitince otomatik hesapla + günlüğe ekle
+  const [autoAdd, setAutoAdd] = useState<boolean>(() => localStorage.getItem(AUTO_ADD_KEY) !== 'false');
+  const [lastAdded, setLastAdded] = useState<AddedSummary | null>(null);
+  const transcriptRef = useRef('');
+  const heardRef = useRef(false);
   const [parserError, setParserError] = useState('');
 
   // Audio References
@@ -109,6 +141,7 @@ export default function VoiceCoach({ onAddParsedFoods, triggerNotification }: Vo
     if (isListeningCoach) {
       recognitionRef.current.stop();
     } else {
+      recognitionRef.current.continuous = false;
       stopSpeaking();
       recognitionRef.current.onstart = () => {
         setIsListeningCoach(true);
@@ -182,9 +215,14 @@ export default function VoiceCoach({ onAddParsedFoods, triggerNotification }: Vo
     if (isListeningParser) {
       recognitionRef.current.stop();
     } else {
+      // Uzun malzeme listeleri için kısa duraklamalarda kesilmesin; kullanıcı mikrofona tekrar basınca biter
+      recognitionRef.current.continuous = true;
+      transcriptRef.current = description;
+      heardRef.current = false;
+      setLastAdded(null);
       recognitionRef.current.onstart = () => {
         setIsListeningParser(true);
-        if (triggerNotification) triggerNotification('🎙️ Mikrofon dinliyor, ne yediğinizi söyleyebilirsiniz...');
+        if (triggerNotification) triggerNotification('🎙️ Dinliyorum... Bitince mikrofona tekrar dokunun.');
       };
       recognitionRef.current.onerror = (e: any) => {
         console.error('Speech recognition error:', e.error);
@@ -193,30 +231,95 @@ export default function VoiceCoach({ onAddParsedFoods, triggerNotification }: Vo
       };
       recognitionRef.current.onend = () => {
         setIsListeningParser(false);
+        if (heardRef.current && transcriptRef.current.trim()) {
+          parseDescriptionText(transcriptRef.current, true);
+        }
       };
       recognitionRef.current.onresult = (event: any) => {
-        const text = event.results[0][0].transcript;
-        if (text) {
-          setDescription(prev => prev ? `${prev} ${text}` : text);
-          if (triggerNotification) triggerNotification(`🎙️ Söylenen: "${text}" algılandı!`);
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          if (!event.results[i].isFinal) continue;
+          const text = event.results[i][0].transcript.trim();
+          if (!text) continue;
+          transcriptRef.current = transcriptRef.current ? `${transcriptRef.current} ${text}` : text;
+          heardRef.current = true;
         }
+        setDescription(transcriptRef.current);
       };
       recognitionRef.current.start();
     }
   };
 
-  const parseDescriptionText = async () => {
-    if (!description.trim()) return;
+  /** Seçilen besinleri günlüğe ekler; yemek adı varsa tek öğün olarak toplar. */
+  const addFoods = (foods: ParsedFood[], name: string, combine: boolean) => {
+    if (foods.length === 0 || !onAddParsedFoods) return;
+    const totals = sumMacros(foods);
+    let toAdd: ParsedFood[];
+    let label: string;
+    if (combine && name) {
+      label = name;
+      toAdd = [{
+        id: `meal-${Date.now()}`,
+        name: `${name} (${foods.map(f => f.name).join(', ')})`.slice(0, 160),
+        ...totals,
+        time: foods[0].time || new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
+      }];
+    } else {
+      label = foods.length === 1 ? foods[0].name : `${foods.length} besin`;
+      toAdd = foods;
+    }
+    onAddParsedFoods(toAdd);
+    setLastAdded({ ids: toAdd.map(f => f.id), label, ...totals });
+    setDescription('');
+    transcriptRef.current = '';
+    setResults([]);
+    setSelectedIds([]);
+    setMealName('');
+    setAssumptions('');
+    if (triggerNotification) triggerNotification(`🍳 ${label} günlüğe eklendi (${totals.calories} kcal)`);
+  };
+
+  const undoLastAdded = () => {
+    if (!lastAdded) return;
+    onRemoveFoods?.(lastAdded.ids);
+    if (triggerNotification) triggerNotification(`↩️ ${lastAdded.label} günlükten kaldırıldı.`);
+    setLastAdded(null);
+  };
+
+  const toggleAutoAdd = () => {
+    setAutoAdd(prev => {
+      localStorage.setItem(AUTO_ADD_KEY, String(!prev));
+      return !prev;
+    });
+  };
+
+  /** fromVoice: konuşma bittiğinde çağrıldıysa ve otomatik ekleme açıksa sonucu direkt günlüğe yazar. */
+  const parseDescriptionText = async (textArg?: string, fromVoice = false) => {
+    const input = (textArg ?? description).trim();
+    if (!input) return;
     setParsing(true);
     setResults([]);
     setParserError('');
+    setLastAdded(null);
 
     try {
-      const data = await callAI('parse-food-text', { text: description });
-      if (data.foods) {
+      const data = await callAI('parse-food-text', { text: input });
+      if (data.foods?.length) {
+        const name: string = data.mealName || '';
+        if (fromVoice && autoAdd && data.isAI) {
+          addFoods(data.foods, name, true);
+          if (data.assumptions && triggerNotification) triggerNotification(`ℹ️ ${data.assumptions}`);
+          return;
+        }
         setResults(data.foods);
         setSelectedIds(data.foods.map((f: any) => f.id));
-        if (triggerNotification) triggerNotification('✨ Öğünleriniz başarıyla ayrıştırıldı!');
+        setMealName(name);
+        setAssumptions(data.assumptions || '');
+        setCombineAsMeal(!!name);
+        if (fromVoice && autoAdd && !data.isAI) {
+          setParserError('Yapay zekâ şu an yanıt veremedi; değerler tahmini. Kontrol edip elle ekleyin.');
+        } else if (triggerNotification) {
+          triggerNotification('✨ Öğünleriniz başarıyla ayrıştırıldı!');
+        }
       } else {
         setParserError(data.error || 'Ayrıştırma yapılamadı. Manuel değerleri ekleyebilirsiniz.');
       }
@@ -244,16 +347,7 @@ export default function VoiceCoach({ onAddParsedFoods, triggerNotification }: Vo
   };
 
   const addSelectedFoods = () => {
-    const toAdd = results.filter(r => selectedIds.includes(r.id));
-    if (toAdd.length === 0) return;
-    
-    if (onAddParsedFoods) {
-      onAddParsedFoods(toAdd);
-    }
-    setDescription('');
-    setResults([]);
-    setSelectedIds([]);
-    if (triggerNotification) triggerNotification(`🍳 ${toAdd.length} adet besin başarıyla günlüğünüze eklendi!`);
+    addFoods(results.filter(r => selectedIds.includes(r.id)), mealName, combineAsMeal);
   };
 
   return (
@@ -417,12 +511,23 @@ export default function VoiceCoach({ onAddParsedFoods, triggerNotification }: Vo
             {/* Input card */}
             <div className="space-y-2 flex flex-col justify-between">
               <div>
-                <label className="text-[10px] text-gray-400 font-extrabold uppercase tracking-wide block mb-1.5 font-mono">NE YEDİĞİNİZİ SÖYLEYİN VEYA YAZIN:</label>
+                <div className="flex items-center justify-between mb-1.5 gap-2">
+                  <label className="text-[10px] text-gray-400 font-extrabold uppercase tracking-wide block font-mono">NE YEDİĞİNİZİ SÖYLEYİN VEYA YAZIN:</label>
+                  <label className="flex items-center gap-1.5 text-[10px] text-gray-400 font-bold cursor-pointer select-none" title="Mikrofonla konuşma bitince kalorileri hesaplayıp günlüğe direkt ekler">
+                    <input
+                      type="checkbox"
+                      checked={autoAdd}
+                      onChange={toggleAutoAdd}
+                      className="w-3.5 h-3.5 rounded text-emerald-500 bg-[#15181F] border-white/10 cursor-pointer focus:ring-0"
+                    />
+                    Sesle söyleyince otomatik ekle
+                  </label>
+                </div>
                 <div className="relative">
                   <textarea
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Örn: sabah 2 haşlanmış yumurta, bir avuç süzme peynir, 5 zeytin yedim. Akşam da zeytinyağlı taze fasulye..."
+                    placeholder="Örn: muzlu pankek yaptım; içinde 3 yumurta, 100 ml su, 2.5 ölçek cream of rice, 1 muz var. — ya da: sabah 2 haşlanmış yumurta ve 5 zeytin yedim."
                     className="w-full bg-[#0F1117] border border-white/10 rounded-2xl p-3.5 text-xs text-white placeholder-gray-550 focus:outline-none focus:border-emerald-500 min-h-[140px] font-medium leading-relaxed resize-none"
                   />
                   
@@ -451,7 +556,7 @@ export default function VoiceCoach({ onAddParsedFoods, triggerNotification }: Vo
 
                 <button
                   type="button"
-                  onClick={parseDescriptionText}
+                  onClick={() => parseDescriptionText()}
                   disabled={parsing || !description.trim()}
                   className="py-2 px-3 bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs rounded-xl shadow transition-all flex items-center justify-center gap-1 cursor-pointer disabled:opacity-40"
                 >
@@ -468,6 +573,24 @@ export default function VoiceCoach({ onAddParsedFoods, triggerNotification }: Vo
                   )}
                 </button>
               </div>
+
+              {lastAdded && (
+                <div className="p-2.5 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-emerald-300 text-[11px] flex items-center justify-between gap-2 mt-2">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <Check className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">
+                      <b>{lastAdded.label}</b> eklendi: {lastAdded.calories} kcal • P {lastAdded.protein}g • K {lastAdded.carbs}g • Y {lastAdded.fat}g
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={undoLastAdded}
+                    className="shrink-0 px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-white text-[10px] font-bold"
+                  >
+                    Geri al
+                  </button>
+                </div>
+              )}
 
               {parserError && (
                 <div className="p-2.5 bg-rose-500/10 border border-rose-500/20 rounded-xl text-rose-400 text-[10px] flex items-center gap-1.5 animate-pulse mt-2">
@@ -489,7 +612,7 @@ export default function VoiceCoach({ onAddParsedFoods, triggerNotification }: Vo
                         onChange={toggleSelectAll}
                         className="w-3.5 h-3.5 rounded text-emerald-500 bg-[#15181F] border-white/10 cursor-pointer focus:ring-0"
                       />
-                      <span className="text-[10px] font-black text-gray-300 uppercase font-mono">Ayrıştırılan Öğünler</span>
+                      <span className="text-[10px] font-black text-gray-300 uppercase font-mono">{mealName || 'Ayrıştırılan Öğünler'}</span>
                     </div>
 
                     <button
@@ -501,6 +624,29 @@ export default function VoiceCoach({ onAddParsedFoods, triggerNotification }: Vo
                       Ekle ({selectedIds.length})
                     </button>
                   </div>
+
+                  {(() => {
+                    const t = sumMacros(results.filter(r => selectedIds.includes(r.id)));
+                    return (
+                      <div className="space-y-1">
+                        <p className="text-[10px] text-gray-300 font-mono">
+                          Toplam: <b className="text-emerald-400">{t.calories} kcal</b> • P {t.protein}g • K {t.carbs}g • Y {t.fat}g
+                        </p>
+                        {mealName && (
+                          <label className="flex items-center gap-1.5 text-[10px] text-gray-400 cursor-pointer select-none">
+                            <input
+                              type="checkbox"
+                              checked={combineAsMeal}
+                              onChange={() => setCombineAsMeal(v => !v)}
+                              className="w-3 h-3 rounded text-emerald-500 bg-[#15181F] border-white/10 cursor-pointer focus:ring-0"
+                            />
+                            "{mealName}" olarak tek öğün kaydet
+                          </label>
+                        )}
+                        {assumptions && <p className="text-[9px] text-amber-300/80 leading-snug">ℹ️ {assumptions}</p>}
+                      </div>
+                    );
+                  })()}
 
                   <div className="space-y-1.5 max-h-[140px] overflow-y-auto pr-0.5 scrollbar-thin scrollbar-thumb-white/5">
                     {results.map((food) => {

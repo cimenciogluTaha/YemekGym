@@ -415,6 +415,13 @@ export default function MainLayout() {
     }));
   };
 
+  const handleRemoveFoods = (ids: string[]) => {
+    setDailyLog(prev => ({
+      ...prev,
+      foodLogs: prev.foodLogs.filter(f => !ids.includes(f.id))
+    }));
+  };
+
   const handleLogWorkout = (workoutName: string, durationMin: number, caloriesBurn: number) => {
     const timeNow = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
     const logItem: ExerciseLogItem = {
@@ -1722,6 +1729,7 @@ export default function MainLayout() {
           <div className="space-y-6">
             <VoiceCoach 
               onAddParsedFoods={handleAddParsedFoods}
+              onRemoveFoods={handleRemoveFoods}
               triggerNotification={triggerNotification}
             />
           </div>
