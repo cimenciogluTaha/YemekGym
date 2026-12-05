@@ -558,7 +558,7 @@ export default function SmartFridgePlanner({ onAddRecipeToSuggested }: SmartFrid
               </div>
               <h3 className="font-bold text-white text-sm">Yemek Tarifi Bulunamadı</h3>
               <p className="text-xs text-gray-400 max-w-[240px] leading-relaxed">
-                Soldaki buzdolabından elinizdeki malzemeleri seçin ve diyetinize uygun yapay zeka tarifini anında hazırlayın!
+                Buzdolabı listesinden elinizdeki malzemeleri seçin ve diyetinize uygun yapay zeka tarifini anında hazırlayın!
               </p>
             </div>
           )}
