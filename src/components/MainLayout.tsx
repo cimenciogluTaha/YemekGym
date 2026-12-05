@@ -916,7 +916,7 @@ export default function MainLayout() {
       <aside
         style={{ left: 'max(20px, calc(50% - 680px))' }}
         className={`hidden md:flex fixed top-1/2 -translate-y-1/2 z-50 flex-col items-center gap-1.5 p-2 rounded-full border ${
-          theme === 'light' ? 'bg-[#FBFAF7]/95 border-black/5 shadow-[0_18px_50px_-24px_rgba(27,30,25,0.35)]' : 'bg-[#0F1117]/95 border-white/5'
+          theme === 'light' ? 'bg-[#FFFFFF]/95 border-black/5 shadow-[0_18px_50px_-24px_rgba(27,30,25,0.35)]' : 'bg-[#0F1117]/95 border-white/5'
         }`}
       >
         <button onClick={() => setActiveTab('dashboard')} className="w-10 h-10 mb-1 rounded-full overflow-hidden cursor-pointer" title="YemekGym">
@@ -984,7 +984,7 @@ export default function MainLayout() {
       <header
         style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 16px)' }}
         className={`sticky top-0 z-40 shrink-0 pb-3 backdrop-blur-xl transition-colors duration-200 ${
-          theme === 'light' ? 'bg-[#E7E5DF]/80' : 'bg-[#0A0B0E]/80 border-b border-white/5'
+          theme === 'light' ? 'bg-[#EDF0EE]/80' : 'bg-[#0A0B0E]/80 border-b border-white/5'
         }`}
       >
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 md:pl-28 md:pr-8 flex items-center justify-between gap-3">
@@ -1010,7 +1010,7 @@ export default function MainLayout() {
                 else if (q) triggerNotification('Aradığın bölüm bulunamadı. Örn: program, tarif, koç, antrenman, barkod.');
               }}
               className={`hidden lg:flex items-center gap-2 pl-4 pr-1.5 py-1.5 rounded-full w-[300px] ${
-                theme === 'light' ? 'bg-[#FBFAF7] shadow-[0_1px_2px_rgba(27,30,25,0.05)]' : 'bg-[#15181F] border border-white/5'
+                theme === 'light' ? 'bg-[#FFFFFF] shadow-[0_1px_2px_rgba(27,30,25,0.05)]' : 'bg-[#15181F] border border-white/5'
               }`}
             >
               <input
@@ -1029,7 +1029,7 @@ export default function MainLayout() {
               aria-label="Koça yaz"
               title="Koça yaz"
               className={`w-10 h-10 rounded-full flex items-center justify-center cursor-pointer transition-all ${
-                theme === 'light' ? 'bg-[#FBFAF7] text-[#2E322C] hover:shadow-md' : 'bg-[#15181F] text-gray-300 border border-white/5'
+                theme === 'light' ? 'bg-[#FFFFFF] text-[#2E322C] hover:shadow-md' : 'bg-[#15181F] text-gray-300 border border-white/5'
               }`}
             >
               <MessageCircle className="w-[18px] h-[18px]" />
@@ -1039,7 +1039,7 @@ export default function MainLayout() {
               aria-label="Ekstralar"
               title="Ekstralar"
               className={`hidden md:flex w-10 h-10 rounded-full items-center justify-center cursor-pointer transition-all ${
-                theme === 'light' ? 'bg-[#FBFAF7] text-[#9A6A0F] hover:shadow-md' : 'bg-[#15181F] text-amber-400 border border-white/5'
+                theme === 'light' ? 'bg-[#FFFFFF] text-[#9A6A0F] hover:shadow-md' : 'bg-[#15181F] text-amber-400 border border-white/5'
               }`}
             >
               <Crown className="w-[18px] h-[18px]" />
@@ -1060,7 +1060,7 @@ export default function MainLayout() {
       {/* Aşağı çekip yenileme göstergesi (telefon) */}
       {(pull > 0 || refreshing) && (
         <div className="md:hidden fixed left-1/2 z-50 -translate-x-1/2 pointer-events-none" style={{ top: `calc(env(safe-area-inset-top, 0px) + ${12 + (refreshing ? 1 : pull) * 56}px)` }}>
-          <div className={`w-10 h-10 rounded-full flex items-center justify-center shadow-lg ${theme === 'light' ? 'bg-[#FBFAF7] text-[#2E5B43]' : 'bg-[#15181F] text-emerald-400'}`}>
+          <div className={`w-10 h-10 rounded-full flex items-center justify-center shadow-lg ${theme === 'light' ? 'bg-[#FFFFFF] text-[#2E5B43]' : 'bg-[#15181F] text-emerald-400'}`}>
             <RotateCw className={`w-5 h-5 ${refreshing ? 'animate-spin' : ''}`} style={refreshing ? undefined : { transform: `rotate(${pull * 270}deg)`, opacity: 0.4 + pull * 0.6 }} />
           </div>
         </div>
@@ -2105,7 +2105,7 @@ export default function MainLayout() {
       >
         <div className={`pointer-events-auto flex items-center gap-1 p-1.5 rounded-full backdrop-blur-xl ${
           theme === 'light'
-            ? 'bg-[#FBFAF7]/95 shadow-[0_18px_40px_-16px_rgba(27,30,25,0.35)] border border-black/5'
+            ? 'bg-[#FFFFFF]/95 shadow-[0_18px_40px_-16px_rgba(27,30,25,0.35)] border border-black/5'
             : 'bg-[#15181F]/95 border border-white/10 shadow-[0_18px_40px_-16px_rgba(0,0,0,0.7)]'
         }`}>
           {MOBILE_NAV.map((item) => {
@@ -2162,7 +2162,7 @@ export default function MainLayout() {
             <motion.div
               key="more-sheet"
               className={`md:hidden fixed left-3 right-3 z-30 rounded-[28px] p-4 ${
-                theme === 'light' ? 'bg-[#FBFAF7] shadow-[0_24px_60px_-20px_rgba(27,30,25,0.45)]' : 'bg-[#15181F] border border-white/10'
+                theme === 'light' ? 'bg-[#FFFFFF] shadow-[0_24px_60px_-20px_rgba(27,30,25,0.45)]' : 'bg-[#15181F] border border-white/10'
               }`}
               style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 84px)' }}
               initial={{ y: 40, opacity: 0, scale: 0.97 }}
@@ -2196,7 +2196,7 @@ export default function MainLayout() {
                     className={`flex flex-col items-center gap-2 py-3.5 rounded-2xl cursor-pointer active:scale-95 transition-transform ${
                       activeTab === it.id
                         ? theme === 'light' ? 'bg-[#DCE8DE]' : 'bg-emerald-500/15'
-                        : theme === 'light' ? 'bg-[#F1EFEA]' : 'bg-white/5'
+                        : theme === 'light' ? 'bg-[#F4F6F5]' : 'bg-white/5'
                     }`}
                   >
                     <span className={`w-10 h-10 rounded-full flex items-center justify-center ${it.tint}`}>
@@ -2209,13 +2209,13 @@ export default function MainLayout() {
               <div className="grid grid-cols-3 gap-2 mt-2">
                 <button
                   onClick={() => { setMoreOpen(false); setSettingsForm({ calorieGoal: dailyLog.calorieGoal, waterLimit: dailyLog.waterLimit, stepsGoal: dailyLog.stepsGoal, userName: userName }); setShowSettings(true); }}
-                  className={`flex items-center justify-center gap-1.5 py-3 rounded-2xl text-[11px] font-semibold cursor-pointer ${theme === 'light' ? 'bg-[#F1EFEA] text-[#2E322C]' : 'bg-white/5 text-gray-200'}`}
+                  className={`flex items-center justify-center gap-1.5 py-3 rounded-2xl text-[11px] font-semibold cursor-pointer ${theme === 'light' ? 'bg-[#F4F6F5] text-[#2E322C]' : 'bg-white/5 text-gray-200'}`}
                 >
                   <Settings className="w-4 h-4" /> Hedefler
                 </button>
                 <button
                   onClick={() => handleThemeChange(theme === 'light' ? 'dark' : 'light')}
-                  className={`flex items-center justify-center gap-1.5 py-3 rounded-2xl text-[11px] font-semibold cursor-pointer ${theme === 'light' ? 'bg-[#F1EFEA] text-[#2E322C]' : 'bg-white/5 text-gray-200'}`}
+                  className={`flex items-center justify-center gap-1.5 py-3 rounded-2xl text-[11px] font-semibold cursor-pointer ${theme === 'light' ? 'bg-[#F4F6F5] text-[#2E322C]' : 'bg-white/5 text-gray-200'}`}
                 >
                   {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />} {theme === 'light' ? 'Koyu' : 'Açık'}
                 </button>

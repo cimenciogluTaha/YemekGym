@@ -1,16 +1,16 @@
 /* ─────────────────────────────────────────────────────────────────
    "Adaçayı" açık tema
-   Sıcak taş rengi zemin, yumuşak gölgeli kartlar, koyu adaçayı yeşili vurgu,
+   Nötr açık gri-yeşil zemin, beyaz kartlar, yumuşak gölgeli kartlar, koyu adaçayı yeşili vurgu,
    siyah "hap" aktif durumlar ve kartların sırayla yükseldiği geçişler.
    Bileşenlerin çoğu koyu renkleri doğrudan sınıf olarak yazdığı için,
    açık temada bu sınıflar burada tek yerden yeni paletle eşlenir.
    ───────────────────────────────────────────────────────────────── */
 
 html.theme-sage {
-  --sage-page: #E7E5DF;
-  --sage-card: #FBFAF7;
-  --sage-well: #F1EFEA;
-  --sage-well-2: #ECEAE3;
+  --sage-page: #EDF0EE;
+  --sage-card: #FFFFFF;
+  --sage-well: #F4F6F5;
+  --sage-well-2: #EBEEEC;
   --sage-ink: #1B1E19;
   --sage-ink-2: #2E322C;
   --sage-ink-3: #4A4F47;
@@ -64,13 +64,13 @@ html.theme-sage :is([class*="bg-[#1A1E29]"], [class*="bg-[#202735]"], [class*="b
 }
 
 /* Yarı saydam koyu katmanlar */
-html.theme-sage :is([class~="bg-black/20"], [class~="bg-black/30"], [class~="bg-black/40"], [class~="bg-black/50"], [class*="bg-black/2"]) {
+html.theme-sage :is([class~="bg-black/5"], [class~="bg-black/10"], [class~="bg-black/15"], [class~="bg-black/20"], [class~="bg-black/30"], [class~="bg-black/40"], [class~="bg-black/50"], [class*="bg-black/2"]) {
   background-color: rgba(27, 30, 25, 0.035) !important;
 }
 html.theme-sage :is([class~="bg-white/5"], [class~="bg-white/[0.02]"], [class~="bg-white/10"]) {
   background-color: rgba(27, 30, 25, 0.045) !important;
 }
-html.theme-sage :is([class~="hover:bg-white/5"], [class~="hover:bg-white/10"]):hover {
+html.theme-sage :is([class~="hover:bg-white/5"], [class~="hover:bg-white/10"], [class~="hover:bg-black/45"]):hover {
   background-color: rgba(27, 30, 25, 0.06) !important;
 }
 html.theme-sage [class~="bg-gray-800"],
@@ -154,7 +154,7 @@ html.theme-sage ::placeholder { color: var(--sage-faint) !important; }
 html.theme-sage select option { background: var(--sage-card); color: var(--sage-ink); }
 
 /* Kaydırma çubuğu */
-html.theme-sage ::-webkit-scrollbar-thumb { background: #C9C6BE; }
+html.theme-sage ::-webkit-scrollbar-thumb { background: #CDD3CF; }
 
 /* Mobil alt menü */
 html.theme-sage .sage-bottom-nav {
@@ -255,11 +255,11 @@ html.theme-sage :is([class~="bg-[#15181F]"], [class~="bg-[#121620]"]):is([class*
 }
 
 /* SVG halka izleri ve koyu dolgu alanları */
-html.theme-sage [class~="text-gray-800"], html.theme-sage [class~="text-gray-700"] { color: #E2DFD7 !important; }
+html.theme-sage [class~="text-gray-800"], html.theme-sage [class~="text-gray-700"] { color: #E1E6E3 !important; }
 html.theme-sage [class~="text-gray-800"][class*="text-"]:is(span, p, h1, h2, h3, h4) { color: var(--sage-ink-2) !important; }
 
 /* Makro halkaları ve su göstergesi: açık temaya uyarla */
-html.theme-sage [class~="stroke-gray-900"], html.theme-sage [class~="stroke-gray-800"] { stroke: #E2DFD7 !important; }
+html.theme-sage [class~="stroke-gray-900"], html.theme-sage [class~="stroke-gray-800"] { stroke: #E1E6E3 !important; }
 html.theme-sage [class~="bg-gray-900"] { background-color: var(--sage-well-2) !important; color: var(--sage-muted) !important; }
 html.theme-sage #water-tracker-card {
   background-image: none !important;
@@ -275,11 +275,11 @@ html.theme-sage #water-tracker-card [class*="from-blue-600"], html.theme-sage #w
 html.theme-sage #water-tracker-card [class*="bg-blue-500/25"] { background-color: #E6EEF2 !important; color: #1F6E96 !important; }
 
 /* Kapalı anahtarlar */
-html.theme-sage [class~="bg-gray-700"] { background-color: #C9C6BE !important; }
+html.theme-sage [class~="bg-gray-700"] { background-color: #CDD3CF !important; }
 
 /* ─── Ekstralar (Premium) başlığı ve seçili modül kartı ─────────── */
 html.theme-sage [class*="from-purple-900/35"] {
-  background-image: linear-gradient(to right, #ECE6F6, #F4F1EA) !important;
+  background-image: linear-gradient(to right, #ECE6F6, #F7F5FB) !important;
   border-color: #D9CFEA !important;
 }
 html.theme-sage [class*="text-violet-200/70"] { color: #5B5466 !important; }

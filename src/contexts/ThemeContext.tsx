@@ -23,7 +23,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     localStorage.setItem('vitacore_theme_v2', theme);
     document.documentElement.classList.toggle('theme-sage', theme === 'light');
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#E7E5DF' : '#0A0B0E');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#EDF0EE' : '#0A0B0E');
     // Apply theme to body/html if needed globally
     if (theme === 'dark') {
       document.documentElement.classList.add('dark');

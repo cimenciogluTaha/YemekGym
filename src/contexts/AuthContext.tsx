@@ -22,7 +22,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       setCurrentUser(user);
       if (user) {
-        const name = user.displayName || user.email?.split('@')[0] || 'Sporcu';
+        const pending = sessionStorage.getItem('vitacore_pending_name');
+        if (pending) sessionStorage.removeItem('vitacore_pending_name');
+        const name = user.displayName || pending || user.email?.split('@')[0] || 'Sporcu';
         setUserName(name);
         // Liderlik tablosunda görünmek için yalnızca isim içeren herkese açık profil (sağlık verisi yok)
         setDoc(doc(db, 'publicProfiles', user.uid), { displayName: name.slice(0, 100), updatedAt: new Date().toISOString() }, { merge: true })
