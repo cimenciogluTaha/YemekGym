@@ -30,7 +30,14 @@ import {
   Camera,
   LogOut,
   Sun,
-  Moon
+  Moon,
+  LayoutGrid,
+  CalendarDays,
+  ChefHat,
+  Trophy,
+  Bell,
+  MessageCircle,
+  Search
 } from 'lucide-react';
 import { PRELOADED_RECIPES, PRELOADED_WORKOUTS_LIST } from '../data';
 import { Recipe, Workout, DailyLog, ActiveTab, MuscleGroup, FoodLogItem, ExerciseLogItem } from '../types';
@@ -71,6 +78,40 @@ import { callAI } from '../utils/aiClient';
 
 const VITACORE_LOGO = "/logo-192.png";
 
+const NAV_ITEMS: { id: ActiveTab; label: string; icon: any }[] = [
+  { id: 'dashboard', label: 'Özet', icon: LayoutGrid },
+  { id: 'plan', label: 'Haftalık program', icon: CalendarDays },
+  { id: 'recipes', label: 'Yemek & Dolap', icon: ChefHat },
+  { id: 'voice', label: 'Koç & Sesli kayıt', icon: Mic },
+  { id: 'workouts', label: 'Antrenman', icon: Dumbbell },
+  { id: 'social', label: 'Liderlik tablosu', icon: Trophy },
+  { id: 'premium', label: 'Ekstralar', icon: Crown },
+];
+
+const TAB_TITLES: Partial<Record<ActiveTab, { title: string; subtitle: string }>> = {
+  dashboard: { title: 'Özet', subtitle: 'Bugünkü beslenme, aktivite ve saat verilerine göz at' },
+  plan: { title: 'Haftalık Program', subtitle: 'Sana özel diyet ve antrenman planı' },
+  recipes: { title: 'Yemek & Dolap', subtitle: 'Tarifler, akıllı dolap ve topluluk' },
+  voice: { title: 'Koç & Sesli Kayıt', subtitle: 'Koçunla konuş ya da yediklerini söyleyerek kaydet' },
+  workouts: { title: 'Antrenman', subtitle: 'Bölgesel antrenmanlar ve kişisel plan' },
+  profile: { title: 'Profil & Makro', subtitle: 'Vücut bilgilerin ve günlük hedeflerin' },
+  social: { title: 'Liderlik Tablosu', subtitle: 'Arkadaşların ve haftalık sıralama' },
+  premium: { title: 'Ekstralar', subtitle: 'Uyku, barkod, ilerleme, rapor ve daha fazlası' },
+  photos: { title: 'Fotoğraf Analizi', subtitle: 'Tabağının fotoğrafından kalori' },
+  fridge: { title: 'Akıllı Dolap', subtitle: 'Elindeki malzemelerle tarif' },
+};
+
+const SEARCH_TARGETS: { tab: ActiveTab; keys: string[] }[] = [
+  { tab: 'plan', keys: ['program', 'plan', 'haftalık', 'diyet'] },
+  { tab: 'recipes', keys: ['tarif', 'yemek', 'dolap', 'buzdolabı'] },
+  { tab: 'voice', keys: ['koç', 'ses', 'sesli', 'kayıt', 'log', 'öğün'] },
+  { tab: 'workouts', keys: ['antrenman', 'spor', 'fitness', 'egzersiz'] },
+  { tab: 'profile', keys: ['profil', 'makro', 'kilo', 'boy'] },
+  { tab: 'social', keys: ['lider', 'arkadaş', 'sıralama', 'düello'] },
+  { tab: 'premium', keys: ['barkod', 'uyku', 'rapor', 'ilerleme', 'alışveriş', 'ekstra'] },
+  { tab: 'dashboard', keys: ['özet', 'saat', 'adım', 'nabız', 'eğilim', 'hatırlat'] },
+];
+
 export default function MainLayout() {
   const { theme, setTheme } = useTheme();
   const { currentUser, checkingAuth, userName, setUserName, logout } = useAuth();
@@ -93,6 +134,17 @@ export default function MainLayout() {
   };
 
   const [logoError, setLogoError] = useState(false);
+  // Oturum başına bir kez gösterilen açılış animasyonu
+  const [showSplash, setShowSplash] = useState(() => {
+    try { return !sessionStorage.getItem('vitacore_splash_seen'); } catch { return false; }
+  });
+  useEffect(() => {
+    if (!showSplash) return;
+    try { sessionStorage.setItem('vitacore_splash_seen', '1'); } catch { /* yok say */ }
+    const t = setTimeout(() => setShowSplash(false), 1900);
+    return () => clearTimeout(t);
+  }, [showSplash]);
+  const [navQuery, setNavQuery] = useState('');
 
   // Track user-added custom workouts
   const [customWorkouts, setCustomWorkouts] = useState<Workout[]>([]);
@@ -695,137 +747,174 @@ export default function MainLayout() {
         isFixed={false} 
       />
 
-      {/* HEADER / NAVIGATION */}
-      <header className={`h-20 border-b flex items-center justify-between px-6 sm:px-10 shrink-0 sticky top-0 z-40 transition-colors duration-200 ${
-        theme === 'light' ? 'bg-white border-zinc-200 shadow-sm' : 'bg-[#0F1117] border-white/5'
-      }`}>
-        <div className="flex items-center gap-3">
-          {!logoError ? (
-            <img 
-              src={VITACORE_LOGO} 
-              onError={() => setLogoError(true)} 
-              alt="YemekGym Logo" 
-              className="w-9 h-9 object-contain rounded-xl shadow-lg border border-white/10"
-            />
-          ) : (
-            <div className="w-9 h-9 bg-emerald-500 rounded-xl flex items-center justify-center shadow-lg shadow-emerald-500/10">
-              <div className="w-4 h-4 border-[3px] border-black rounded-lg"></div>
-            </div>
-          )}
-          <span className={`text-xl font-bold tracking-tight font-display transition-colors duration-200 ${
-            theme === 'light' ? 'text-zinc-900' : 'text-white'
-          }`}>
-            Yemek<span className="text-emerald-500 font-extrabold tracking-tight">Gym</span>
-          </span>
-          <span className={`text-[10px] px-2 py-0.5 rounded font-mono uppercase ml-2 hidden sm:inline-block ${
-            theme === 'light' ? 'bg-zinc-100 text-emerald-600 border border-zinc-200 font-bold' : 'bg-white/5 text-emerald-400'
-          }`}>
-            Yemek & Yaşam
-          </span>
+      {showSplash && (
+        <div className="sage-splash" aria-hidden="true">
+          <img src={VITACORE_LOGO} alt="" />
         </div>
+      )}
 
-        {/* Navigation Tabs */}
-        <nav className="hidden md:flex gap-1 sm:gap-4 text-xs sm:text-sm font-medium overflow-x-auto max-w-full scrollbar-hidden">
-          <button id="nav-tab-dashboard" onClick={() => setActiveTab('dashboard')} className={getNavTabClass('dashboard')}>
-            Özet Ekranı
-          </button>
-          <button id="nav-tab-plan" onClick={() => setActiveTab('plan')} className={getNavTabClass('plan')}>
-            📅 Haftalık Program
-          </button>
-          <button id="nav-tab-recipes" onClick={() => setActiveTab('recipes')} className={getNavTabClass('recipes')}>
-            🍳 Yemek & Dolap
-          </button>
-
-          <button id="nav-tab-voice" onClick={() => setActiveTab('voice')} className={getNavTabClass('voice')}>
-            🎙️ AI Sesli Koç & Log
-          </button>
-          <button id="nav-tab-workouts" onClick={() => setActiveTab('workouts')} className={getNavTabClass('workouts')}>
-            Kişisel Fitness
-          </button>
-          <button id="nav-tab-profile" onClick={() => setActiveTab('profile')} className={getNavTabClass('profile')}>
-            👤 Profil & Makro
-          </button>
-          <button id="nav-tab-social" onClick={() => setActiveTab('social')} className={getNavTabClass('social')}>
-            🏆 Liderlik Tablosu
-          </button>
-        </nav>
-
-        {/* User Info & Settings triggers */}
-        <div className="flex items-center gap-3 sm:gap-4 shrink-0">
-          {currentUser && (
-            <button 
-              onClick={handleSignOut}
-              className="w-9 h-9 items-center justify-center bg-rose-500/10 hover:bg-rose-500/20 rounded-lg text-rose-400 transition-colors flex cursor-pointer"
-              title="Çıkış Yap"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
+      {/* SOL İKON MENÜSÜ (masaüstü) */}
+      <aside
+        style={{ left: 'max(20px, calc(50% - 680px))' }}
+        className={`hidden md:flex fixed top-1/2 -translate-y-1/2 z-50 flex-col items-center gap-1.5 p-2 rounded-full border ${
+          theme === 'light' ? 'bg-[#FBFAF7]/95 border-black/5 shadow-[0_18px_50px_-24px_rgba(27,30,25,0.35)]' : 'bg-[#0F1117]/95 border-white/5'
+        }`}
+      >
+        <button onClick={() => setActiveTab('dashboard')} className="w-10 h-10 mb-1 rounded-full overflow-hidden cursor-pointer" title="YemekGym">
+          {!logoError ? (
+            <img src={VITACORE_LOGO} onError={() => setLogoError(true)} alt="YemekGym" className="w-full h-full object-contain" />
+          ) : (
+            <div className="w-full h-full bg-emerald-500" />
           )}
+        </button>
+        {NAV_ITEMS.map((item) => {
+          const active = activeTab === item.id || (item.id === 'profile' && activeTab === 'premium' && false);
+          return (
+            <button
+              key={item.id}
+              onClick={() => setActiveTab(item.id)}
+              aria-label={item.label}
+              className={`sage-rail-btn cursor-pointer ${
+                active
+                  ? theme === 'light' ? 'bg-[#1B1E19] text-[#FFFFFF] shadow-md' : 'bg-emerald-500 text-black'
+                  : theme === 'light' ? 'text-[#4A4F47] hover:bg-black/5' : 'text-gray-400 hover:bg-white/5'
+              }`}
+            >
+              <item.icon className="w-[18px] h-[18px]" />
+              <span className="sage-tip">{item.label}</span>
+            </button>
+          );
+        })}
+        <div className={`w-6 h-px my-1 ${theme === 'light' ? 'bg-black/10' : 'bg-white/10'}`} />
+        <button
+          onClick={() => {
+            setSettingsForm({ calorieGoal: dailyLog.calorieGoal, waterLimit: dailyLog.waterLimit, stepsGoal: dailyLog.stepsGoal, userName: userName });
+            setShowSettings(true);
+          }}
+          aria-label="Hedef ayarları"
+          className={`sage-rail-btn cursor-pointer ${theme === 'light' ? 'text-[#4A4F47] hover:bg-black/5' : 'text-gray-400 hover:bg-white/5'}`}
+        >
+          <Settings className="w-[18px] h-[18px]" />
+          <span className="sage-tip">Hedef ayarları</span>
+        </button>
+        <button
+          onClick={() => handleThemeChange(theme === 'light' ? 'dark' : 'light')}
+          aria-label="Tema"
+          className={`sage-rail-btn cursor-pointer ${theme === 'light' ? 'text-[#4A4F47] hover:bg-black/5' : 'text-gray-400 hover:bg-white/5'}`}
+        >
+          {theme === 'light' ? <Moon className="w-[18px] h-[18px]" /> : <Sun className="w-[18px] h-[18px]" />}
+          <span className="sage-tip">{theme === 'light' ? 'Koyu tema' : 'Açık tema'}</span>
+        </button>
+        <button
+          onClick={handleSignOut}
+          aria-label="Çıkış yap"
+          className={`sage-rail-btn cursor-pointer ${theme === 'light' ? 'text-[#4A4F47] hover:bg-black/5' : 'text-gray-400 hover:bg-white/5'}`}
+        >
+          <LogOut className="w-[18px] h-[18px]" />
+          <span className="sage-tip">Çıkış yap</span>
+        </button>
+        <button onClick={() => setActiveTab('profile')} aria-label="Profil" className="sage-rail-btn cursor-pointer mt-1">
+          <span className={`w-9 h-9 rounded-full flex items-center justify-center text-[11px] font-bold ${theme === 'light' ? 'bg-[#DCE8DE] text-[#2E5B43]' : 'bg-emerald-500/20 text-emerald-300'}`}>
+            {userName.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
+          </span>
+          <span className="sage-tip">Profil & Makro</span>
+        </button>
+      </aside>
 
-          {/* Top header theme toggle */}
-          <button 
-            onClick={() => handleThemeChange(theme === 'light' ? 'dark' : 'light')}
-            className={`w-9 h-9 items-center justify-center rounded-lg transition-colors flex cursor-pointer ${
-              theme === 'light' 
-                ? 'bg-zinc-100 hover:bg-zinc-200 text-zinc-700' 
-                : 'bg-white/5 hover:bg-white/10 text-gray-300'
-            }`}
-            title={theme === 'light' ? 'Koyu Temaya Geç' : 'Açık Temaya Geç'}
-          >
-            {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
-          </button>
-
-          <button 
-            onClick={() => setActiveTab('premium')}
-            className={`w-9 h-9 flex items-center justify-center rounded-lg transition-colors cursor-pointer ${
-              theme === 'light' ? 'bg-amber-100 hover:bg-amber-200 text-amber-700' : 'bg-amber-500/10 hover:bg-amber-500/20 text-amber-500'
-            }`}
-            title="VIP Hub"
-          >
-            <Crown className="w-5 h-5" />
-          </button>
-
-          <button 
-            onClick={() => {
-              setSettingsForm({
-                calorieGoal: dailyLog.calorieGoal,
-                waterLimit: dailyLog.waterLimit,
-                stepsGoal: dailyLog.stepsGoal,
-                userName: userName
-              });
-              setShowSettings(true);
-            }}
-            className={`w-9 h-9 items-center justify-center rounded-lg transition-colors cursor-pointer hidden sm:flex ${
-              theme === 'light' ? 'bg-zinc-100 hover:bg-zinc-200 text-zinc-700' : 'bg-white/5 hover:bg-white/10 text-gray-300'
-            }`}
-            title="Hedef Ayarları"
-          >
-            <Settings className="w-4 h-4" />
-          </button>
-
-          <div className="text-right hidden md:block">
-            <p className="text-[10px] text-gray-500 font-bold uppercase font-mono">{currentUser ? "YemekGym Üye" : "Misafir"}</p>
-            <p className={`text-xs font-semibold leading-tight ${theme === 'light' ? 'text-zinc-800' : 'text-white'}`}>{userName}</p>
+      {/* ÜST BAŞLIK */}
+      <header
+        className={`sticky top-0 z-40 shrink-0 pt-4 pb-3 backdrop-blur-xl transition-colors duration-200 ${
+          theme === 'light' ? 'bg-[#E7E5DF]/80' : 'bg-[#0A0B0E]/80 border-b border-white/5'
+        }`}
+      >
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 md:pl-28 md:pr-8 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <img src={VITACORE_LOGO} alt="YemekGym" className="w-9 h-9 rounded-xl md:hidden shrink-0" />
+            <div key={activeTab} className="min-w-0 sage-title">
+              <h1 className={`text-lg sm:text-2xl md:text-[28px] font-bold tracking-tight font-display truncate ${theme === 'light' ? 'text-[#1B1E19]' : 'text-[#F3F4F6]'}`}>
+                {activeTab === 'dashboard' ? `Merhaba, ${userName.split(' ')[0]}!` : TAB_TITLES[activeTab]?.title}
+              </h1>
+              <p className={`text-xs sm:text-sm truncate ${theme === 'light' ? 'text-[#737870]' : 'text-[#9CA3AF]'}`}>
+                {TAB_TITLES[activeTab]?.subtitle}
+              </p>
+            </div>
           </div>
 
-          <div 
-            className="w-10 h-10 rounded-full bg-gradient-to-tr from-emerald-500 to-teal-700 p-[2px] cursor-pointer" 
-            onClick={() => setActiveTab('profile')}
-          >
-            <div className="w-full h-full rounded-full bg-[#0A0B0E] flex items-center justify-center text-xs font-bold text-white uppercase tracking-wider font-mono">
-              {userName.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
-            </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const q = navQuery.toLocaleLowerCase('tr-TR').trim();
+                const hit = SEARCH_TARGETS.find(t => t.keys.some(k => q && (k.includes(q) || q.includes(k))));
+                if (hit) { setActiveTab(hit.tab); setNavQuery(''); }
+                else if (q) triggerNotification('Aradığın bölüm bulunamadı. Örn: program, tarif, koç, antrenman, barkod.');
+              }}
+              className={`hidden lg:flex items-center gap-2 pl-4 pr-1.5 py-1.5 rounded-full w-[300px] ${
+                theme === 'light' ? 'bg-[#FBFAF7] shadow-[0_1px_2px_rgba(27,30,25,0.05)]' : 'bg-[#15181F] border border-white/5'
+              }`}
+            >
+              <input
+                value={navQuery}
+                onChange={(e) => setNavQuery(e.target.value)}
+                placeholder="Ara: program, tarif, koç…"
+                className={`flex-1 bg-transparent text-sm outline-none ${theme === 'light' ? 'text-[#1B1E19]' : 'text-[#E5E7EB]'}`}
+              />
+              <button type="submit" aria-label="Ara" className={`w-8 h-8 rounded-full flex items-center justify-center cursor-pointer ${theme === 'light' ? 'bg-[#1B1E19] text-[#FFFFFF]' : 'bg-emerald-500 text-black'}`}>
+                <Search className="w-4 h-4" />
+              </button>
+            </form>
+
+            <button
+              onClick={() => setActiveTab('voice')}
+              aria-label="Koça yaz"
+              title="Koça yaz"
+              className={`w-10 h-10 rounded-full flex items-center justify-center cursor-pointer transition-all ${
+                theme === 'light' ? 'bg-[#FBFAF7] text-[#2E322C] hover:shadow-md' : 'bg-[#15181F] text-gray-300 border border-white/5'
+              }`}
+            >
+              <MessageCircle className="w-[18px] h-[18px]" />
+            </button>
+            <button
+              onClick={() => setActiveTab('premium')}
+              aria-label="Ekstralar"
+              title="Ekstralar"
+              className={`w-10 h-10 rounded-full flex items-center justify-center cursor-pointer transition-all ${
+                theme === 'light' ? 'bg-[#FBFAF7] text-[#9A6A0F] hover:shadow-md' : 'bg-[#15181F] text-amber-400 border border-white/5'
+              }`}
+            >
+              <Crown className="w-[18px] h-[18px]" />
+            </button>
+            {/* Mobil: tema ve çıkış (masaüstünde sol menüde) */}
+            <button
+              onClick={() => handleThemeChange(theme === 'light' ? 'dark' : 'light')}
+              aria-label="Tema"
+              className={`md:hidden w-10 h-10 rounded-full flex items-center justify-center cursor-pointer ${
+                theme === 'light' ? 'bg-[#FBFAF7] text-[#2E322C]' : 'bg-[#15181F] text-gray-300 border border-white/5'
+              }`}
+            >
+              {theme === 'light' ? <Moon className="w-[18px] h-[18px]" /> : <Sun className="w-[18px] h-[18px]" />}
+            </button>
+            <button
+              onClick={handleSignOut}
+              aria-label="Çıkış yap"
+              className={`md:hidden w-10 h-10 rounded-full flex items-center justify-center cursor-pointer ${
+                theme === 'light' ? 'bg-[#FBFAF7] text-[#C23A50]' : 'bg-[#15181F] text-rose-400 border border-white/5'
+              }`}
+            >
+              <LogOut className="w-[18px] h-[18px]" />
+            </button>
           </div>
         </div>
       </header>
 
       {/* MAIN CONTAINER */}
-      <main className="flex-1 max-w-7xl w-full mx-auto p-4 pb-24 md:pb-8 sm:p-6 md:p-8 flex flex-col gap-6 overflow-x-hidden">
+      <main className="flex-1 max-w-[1400px] w-full mx-auto p-4 pb-28 md:pb-10 sm:px-6 md:pl-28 md:pr-8 md:pt-4 flex flex-col gap-6 overflow-x-hidden">
         <Suspense fallback={
           <div className="flex-1 flex items-center justify-center p-24">
             <div className="w-10 h-10 border-4 border-emerald-500/30 border-t-emerald-500 rounded-full animate-spin"></div>
           </div>
         }>
+        <div key={activeTab} className="sage-tab">
           {/* TAB 1: DASHBOARD */}
         {activeTab === 'dashboard' && (
           <div className="space-y-6">
@@ -1837,11 +1926,12 @@ export default function MainLayout() {
           </div>
         )}
 
+        </div>
         </Suspense>
       </main>
 
       {/* MOBILE BOTTOM NAVIGATION */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0E1015]/90 backdrop-blur-xl border-t border-white/5 pb-safe rounded-t-3xl shadow-[0_-10px_40px_-10px_rgba(0,0,0,0.5)]">
+      <div className="sage-bottom-nav md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0E1015]/90 backdrop-blur-xl border-t border-white/5 pb-safe rounded-t-3xl shadow-[0_-10px_40px_-10px_rgba(0,0,0,0.5)]">
         <div className="flex justify-around items-center h-20 px-4">
           <button 
             onClick={() => setActiveTab('dashboard')} 
