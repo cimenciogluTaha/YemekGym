@@ -6,7 +6,7 @@ import {
   signInWithPopup, 
   User as FirebaseUser 
 } from 'firebase/auth';
-import { doc, setDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { auth, db, googleProvider, handleFirestoreError, OperationType } from '../firebase';
 import { Mail, Lock, User as UserIcon, Sparkles, LogIn, ChevronRight, AlertCircle, Info } from 'lucide-react';
 
@@ -54,15 +54,7 @@ export default function Auth({ onAuthSuccess, triggerNotification }: AuthProps) 
           email: user.email,
           displayName: name || user.email?.split('@')[0] || 'Kullanıcı',
           createdAt: new Date().toISOString(),
-          age: 25,
-          gender: 'Erkek',
-          height: 175,
-          weight: 75,
-          targetWeight: 70,
-          activityLevel: 'Orta',
-          bmi: 24.5,
-          tdee: 2500,
-          macros: { protein: 150, carbs: 280, fat: 75, fiber: 30 }
+          // Vücut ölçüleri kullanıcı Profil sekmesinde girene kadar boş kalır (AI uydurma değerlerle kişiselleştirmesin)
         };
 
         try {
@@ -109,27 +101,22 @@ export default function Auth({ onAuthSuccess, triggerNotification }: AuthProps) 
       const credential = await signInWithPopup(auth, googleProvider);
       const user = credential.user;
 
-      // Check / construct initial profile sync
+      // Profil yalnızca ilk girişte oluşturulur; sonraki girişlerde kullanıcının kendi bilgileri EZİLMEZ.
       const profileData = {
         uid: user.uid,
-        email: user.email,
+        email: user.email || '',
         displayName: user.displayName || user.email?.split('@')[0] || 'Kullanıcı',
         createdAt: new Date().toISOString(),
-        age: 26,
-        gender: 'Erkek',
-        height: 175,
-        weight: 76,
-        targetWeight: 70,
-        activityLevel: 'Orta',
-        bmi: 24.8,
-        tdee: 2550,
-        macros: { protein: 155, carbs: 285, fat: 76, fiber: 31 }
       };
 
       try {
-        await setDoc(doc(db, 'users', user.uid), profileData, { merge: true });
+        const existing = await getDoc(doc(db, 'users', user.uid));
+        if (!existing.exists()) {
+          await setDoc(doc(db, 'users', user.uid), profileData);
+        }
       } catch (fErr) {
-        handleFirestoreError(fErr, OperationType.CREATE, `/users/${user.uid}`);
+        // Profil yazılamazsa giriş yine de tamamlanır; hata konsola yazılır.
+        console.error('Profil oluşturulamadı:', fErr);
       }
 
       localStorage.setItem('vitacore_username', profileData.displayName);

@@ -36,7 +36,8 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
     const fetchUsers = async () => {
       try {
         setLoading(true);
-        const usersRef = collection(db, 'users');
+        // Sağlık verisi içeren 'users' yerine yalnızca isim/puan tutan herkese açık profiller
+        const usersRef = collection(db, 'publicProfiles');
         const snapshot = await getDocs(usersRef);
         
         let usersData: LeaderboardUser[] = [];

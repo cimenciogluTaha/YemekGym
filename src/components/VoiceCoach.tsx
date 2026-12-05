@@ -323,8 +323,8 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
       } else {
         setParserError(data.error || 'Ayrıştırma yapılamadı. Manuel değerleri ekleyebilirsiniz.');
       }
-    } catch {
-      setParserError('Bir bağlantı hatası oluştu. Çevrimdışı yerel kalorici çalıştırılıyor.');
+    } catch (err: any) {
+      setParserError(err?.message || 'Bir bağlantı hatası oluştu. Lütfen tekrar deneyin.');
     } finally {
       setParsing(false);
     }

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from '../firebase';
+import { db, auth, handleFirestoreError, OperationType } from '../firebase';
 import { Scale, Heart, Shield, Award, Sparkles, Save, Calculator, AlertTriangle, ArrowRightLeft, Sun, Moon } from 'lucide-react';
 import LoginCalendar from './LoginCalendar';
 import Badges from './Badges';
@@ -177,6 +177,7 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
     setSavingProfile(true);
     const profileObject = {
       uid: userId || 'local_user',
+      email: auth.currentUser?.email || '',
       displayName: name || 'Taha Çimencioğlu',
       age: typeof age === 'number' ? age : 25,
       gender,

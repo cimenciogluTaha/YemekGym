@@ -1,70 +1,139 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // 1. Global Safety Net - catch-all default deny
+    // 1. Varsayılan: her şey kapalı
     match /{document=**} {
       allow read, write: if false;
     }
 
-    // Helper: Auth Check
+    // ─── Yardımcılar ───────────────────────────────────────────────
     function isSignedIn() {
       return request.auth != null;
     }
 
-    // Helper: Ownership Check
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    // Helper: Valid Document ID
     function isValidId(id) {
       return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
-    // Validation for user settings profile
+    // Güncellemede yalnızca bu alanlar değişiyor mu?
+    function onlyChanges(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+
+    function isShortString(v, max) {
+      return v is string && v.size() <= max;
+    }
+
+    // ─── Özel profil (sağlık verileri): yalnızca sahibi okur/yazar ───
     function isValidUserProfile(data) {
       return data.uid == request.auth.uid
         && data.email is string && data.email.size() <= 200
-        && (data.displayName == null || (data.displayName is string && data.displayName.size() <= 100))
-        && (data.age == null || data.age is int)
-        && (data.gender == null || (data.gender is string && data.gender.size() <= 20))
-        && (data.height == null || data.height is number)
-        && (data.weight == null || data.weight is number)
-        && (data.targetWeight == null || data.targetWeight is number)
-        && (data.activityLevel == null || (data.activityLevel is string && data.activityLevel.size() <= 50))
-        && (data.calorieGoal == null || data.calorieGoal is number)
-        && (data.macroProtein == null || data.macroProtein is number)
-        && (data.macroCarbs == null || data.macroCarbs is number)
-        && (data.macroFat == null || data.macroFat is number)
-        && (data.macroFiber == null || data.macroFiber is number)
-        && (data.goal == null || (data.goal is string && data.goal.size() <= 50));
+        && (data.get('displayName', null) == null || isShortString(data.displayName, 100))
+        && (data.get('age', null) == null || data.age is number)
+        && (data.get('gender', null) == null || isShortString(data.gender, 20))
+        && (data.get('height', null) == null || data.height is number)
+        && (data.get('weight', null) == null || data.weight is number)
+        && (data.get('targetWeight', null) == null || data.targetWeight is number)
+        && (data.get('activityLevel', null) == null || isShortString(data.activityLevel, 50))
+        && (data.get('calorieGoal', null) == null || data.calorieGoal is number)
+        && (data.get('goal', null) == null || isShortString(data.goal, 50));
     }
 
-    // Validation for tracking logs
     function isValidDailyLog(data) {
       return data.date is string && data.date.size() <= 20
-        && (data.waterLimit == null || data.waterLimit is number)
-        && (data.waterConsumed == null || data.waterConsumed is number)
-        && (data.calorieGoal == null || data.calorieGoal is number)
-        && (data.stepsGoal == null || data.stepsGoal is number)
-        && (data.stepsCount == null || data.stepsCount is number)
-        && (data.foodLogs == null || data.foodLogs is list)
-        && (data.exerciseLogs == null || data.exerciseLogs is list);
+        && (data.get('waterLimit', null) == null || data.waterLimit is number)
+        && (data.get('waterConsumed', null) == null || data.waterConsumed is number)
+        && (data.get('calorieGoal', null) == null || data.calorieGoal is number)
+        && (data.get('stepsGoal', null) == null || data.stepsGoal is number)
+        && (data.get('stepsCount', null) == null || data.stepsCount is number)
+        && (data.get('foodLogs', null) == null || data.foodLogs is list)
+        && (data.get('exerciseLogs', null) == null || data.exerciseLogs is list);
     }
 
-    // 2. User Specific Documents matching rule
     match /users/{userId} {
       allow get: if isOwner(userId) && isValidId(userId);
-      allow create: if isOwner(userId) && isValidId(userId) && isValidUserProfile(request.resource.data);
-      allow update: if isOwner(userId) && isValidId(userId) && isValidUserProfile(request.resource.data);
+      allow create, update: if isOwner(userId) && isValidId(userId) && isValidUserProfile(request.resource.data);
       allow delete: if isOwner(userId) && isValidId(userId);
 
-      // 3. User subcollection logs for tracker data
       match /logs/{logId} {
         allow get, list: if isOwner(userId) && isValidId(userId);
         allow create, update: if isOwner(userId) && isValidId(userId) && isValidId(logId) && isValidDailyLog(request.resource.data);
         allow delete: if isOwner(userId) && isValidId(userId) && isValidId(logId);
       }
+    }
+
+    // ─── Liderlik tablosu için herkese açık profil (sağlık verisi YOK) ───
+    match /publicProfiles/{userId} {
+      allow read: if isSignedIn();
+      allow create, update: if isOwner(userId) && isValidId(userId)
+        && request.resource.data.keys().hasOnly(['displayName', 'score', 'streak', 'stepsCount', 'updatedAt'])
+        && isShortString(request.resource.data.displayName, 100)
+        && request.resource.data.get('score', 0) is number
+        && request.resource.data.get('streak', 0) is number
+        && request.resource.data.get('stepsCount', 0) is number;
+      allow delete: if isOwner(userId);
+    }
+
+    // ─── Topluluk tarifleri ────────────────────────────────────────
+    match /recipes/{recipeId} {
+      allow read: if isSignedIn();
+
+      allow create: if isSignedIn()
+        && request.resource.data.authorId == request.auth.uid
+        && isShortString(request.resource.data.title, 200)
+        && isShortString(request.resource.data.description, 5000)
+        && request.resource.data.likes == 0
+        && request.resource.data.comments == 0;
+
+      allow update: if isSignedIn() && (
+        // Yazar: başlık ve açıklamayı düzenler
+        (resource.data.authorId == request.auth.uid
+          && onlyChanges(['title', 'description'])
+          && isShortString(request.resource.data.title, 200)
+          && isShortString(request.resource.data.description, 5000))
+        // Herkes: yalnızca kendi beğenisini ekler/kaldırır
+        || (onlyChanges(['likes', 'likedBy'])
+          && (request.resource.data.likedBy.toSet().difference(resource.data.likedBy.toSet()) == [request.auth.uid].toSet()
+              || resource.data.likedBy.toSet().difference(request.resource.data.likedBy.toSet()) == [request.auth.uid].toSet()))
+        // Herkes: yorum ekler/siler (en fazla 500 yorum)
+        || (onlyChanges(['commentsList', 'comments'])
+          && request.resource.data.commentsList.size() <= 500)
+      );
+
+      allow delete: if isSignedIn() && resource.data.authorId == request.auth.uid;
+    }
+
+    // ─── Arkadaşlık istekleri: yalnızca taraflar görür ───────────────
+    match /friendRequests/{requestId} {
+      allow read: if isSignedIn()
+        && (resource.data.senderId == request.auth.uid || resource.data.receiverId == request.auth.uid);
+      allow create: if isSignedIn()
+        && request.resource.data.senderId == request.auth.uid
+        && request.resource.data.receiverId is string
+        && request.resource.data.receiverId != request.auth.uid
+        && request.resource.data.status == 'pending';
+      allow update: if isSignedIn()
+        && resource.data.receiverId == request.auth.uid
+        && onlyChanges(['status', 'updatedAt'])
+        && request.resource.data.status in ['accepted', 'pending'];
+      allow delete: if isSignedIn()
+        && (resource.data.senderId == request.auth.uid || resource.data.receiverId == request.auth.uid);
+    }
+
+    // ─── Düellolar: yalnızca taraflar görür ─────────────────────────
+    match /duels/{duelId} {
+      allow read: if isSignedIn()
+        && (resource.data.challengerId == request.auth.uid || resource.data.challengedId == request.auth.uid);
+      allow create: if isSignedIn()
+        && request.resource.data.challengerId == request.auth.uid
+        && request.resource.data.challengedId is string
+        && request.resource.data.challengedId != request.auth.uid;
+      allow update, delete: if isSignedIn()
+        && (resource.data.challengerId == request.auth.uid || resource.data.challengedId == request.auth.uid);
     }
   }
 }

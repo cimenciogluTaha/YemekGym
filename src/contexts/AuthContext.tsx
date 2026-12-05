@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { User, onAuthStateChanged, signOut } from 'firebase/auth';
-import { auth } from '../firebase';
+import { doc, setDoc } from 'firebase/firestore';
+import { auth, db } from '../firebase';
 
 interface AuthContextType {
   currentUser: User | null;
@@ -21,7 +22,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       setCurrentUser(user);
       if (user) {
-        setUserName(user.displayName || user.email?.split('@')[0] || 'Sporcu');
+        const name = user.displayName || user.email?.split('@')[0] || 'Sporcu';
+        setUserName(name);
+        // Liderlik tablosunda görünmek için yalnızca isim içeren herkese açık profil (sağlık verisi yok)
+        setDoc(doc(db, 'publicProfiles', user.uid), { displayName: name.slice(0, 100), updatedAt: new Date().toISOString() }, { merge: true })
+          .catch(err => console.warn('Herkese açık profil yazılamadı:', err?.message));
       }
       setCheckingAuth(false);
     });

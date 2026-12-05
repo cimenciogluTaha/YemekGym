@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { runAction } from '../../lib/ai/handlers.js';
+import { handleAIRequest } from '../../lib/ai/gateway.js';
 
 // Android (Capacitor) uygulaması API'yi farklı bir origin'den çağırır; yalnızca onlara izin ver.
 const ALLOWED_ORIGINS = new Set(['capacitor://localhost', 'https://localhost', 'http://localhost']);
@@ -18,6 +18,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
   const action = Array.isArray(req.query.action) ? req.query.action[0] : req.query.action;
-  const result = await runAction(action ?? '', req.body);
+  const result = await handleAIRequest(action ?? '', req.body, req.headers.authorization);
+  for (const [k, v] of Object.entries(result.headers ?? {})) res.setHeader(k, v);
   return res.status(result.status).json(result.body);
 }
