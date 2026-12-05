@@ -55,5 +55,5 @@ export interface DailyLog {
   exerciseLogs: ExerciseLogItem[];
 }
 
-export type ActiveTab = 'dashboard' | 'recipes' | 'workouts' | 'profile' | 'photos' | 'fridge' | 'voice' | 'premium' | 'social';
+export type ActiveTab = 'dashboard' | 'plan' | 'recipes' | 'workouts' | 'profile' | 'photos' | 'fridge' | 'voice' | 'premium' | 'social';
 export type MuscleGroup = 'gogus' | 'sirt' | 'bacak' | 'omuz' | 'karin';

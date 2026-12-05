@@ -8,6 +8,7 @@ import {
 } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { auth, db, googleProvider, handleFirestoreError, OperationType } from '../firebase';
+import { isNativeApp, nativeGoogleSignIn } from '../utils/nativeGoogleSignIn';
 import { Mail, Lock, User as UserIcon, Sparkles, LogIn, ChevronRight, AlertCircle, Info } from 'lucide-react';
 
 interface AuthProps {
@@ -98,7 +99,8 @@ export default function Auth({ onAuthSuccess, triggerNotification }: AuthProps) 
     setLoading(true);
 
     try {
-      const credential = await signInWithPopup(auth, googleProvider);
+      // Uygulama içinde açılır pencere çalışmaz: telefonun kendi Google hesap seçicisini kullan
+      const credential = isNativeApp() ? await nativeGoogleSignIn() : await signInWithPopup(auth, googleProvider);
       const user = credential.user;
 
       // Profil yalnızca ilk girişte oluşturulur; sonraki girişlerde kullanıcının kendi bilgileri EZİLMEZ.

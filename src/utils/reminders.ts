@@ -1,0 +1,123 @@
+// Akıllı hatırlatmalar: su, protein açığı, hareketsizlik.
+// Mobil uygulamada telefonun yerel bildirimleri (uygulama kapalıyken de gelir),
+// web'de tarayıcı bildirimleri (yalnızca sayfa açıkken) kullanılır.
+import { Capacitor } from '@capacitor/core';
+
+export interface ReminderSettings {
+  water: boolean;
+  protein: boolean;
+  move: boolean;
+}
+
+const SETTINGS_KEY = 'vitacore_reminders';
+const FIRED_KEY = 'vitacore_reminders_fired'; // web: aynı gün tekrar göstermemek için
+
+const WATER_HOURS = [10, 12, 14, 16, 18, 20];
+const ID_WATER = 1000; // 1000-1005
+const ID_PROTEIN = 2001;
+const ID_MOVE = 2002;
+const PROTEIN_HOUR = 19;
+const MOVE_HOUR = 16;
+const MOVE_MIN_STEPS = 4000;
+
+export function getReminderSettings(): ReminderSettings {
+  try {
+    return { water: false, protein: false, move: false, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') };
+  } catch {
+    return { water: false, protein: false, move: false };
+  }
+}
+
+const isNative = () => Capacitor.isNativePlatform();
+
+async function plugin() {
+  return (await import('@capacitor/local-notifications')).LocalNotifications;
+}
+
+/** Bildirim izni ister. Verildiyse true. */
+export async function requestReminderPermission(): Promise<boolean> {
+  if (isNative()) {
+    const LN = await plugin();
+    const r = await LN.requestPermissions();
+    return r.display === 'granted';
+  }
+  if (!('Notification' in window)) return false;
+  return (await Notification.requestPermission()) === 'granted';
+}
+
+export async function saveReminderSettings(s: ReminderSettings) {
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
+  if (isNative()) await scheduleWater(s.water);
+}
+
+async function scheduleWater(enabled: boolean) {
+  const LN = await plugin();
+  await LN.cancel({ notifications: WATER_HOURS.map((_, i) => ({ id: ID_WATER + i })) }).catch(() => {});
+  if (!enabled) return;
+  await LN.schedule({
+    notifications: WATER_HOURS.map((hour, i) => ({
+      id: ID_WATER + i,
+      title: 'Su zamanı 💧',
+      body: 'Bir bardak su iç ve uygulamadan kaydet.',
+      schedule: { on: { hour, minute: 0 }, allowWhileIdle: true },
+    })),
+  });
+}
+
+/** Bugünün belirli saatine ait Date; geçtiyse null. */
+function todayAt(hour: number): Date | null {
+  const d = new Date();
+  d.setHours(hour, 0, 0, 0);
+  return d.getTime() > Date.now() + 60_000 ? d : null;
+}
+
+export interface DayState {
+  protein: number;
+  proteinGoal: number;
+  steps: number;
+}
+
+/**
+ * Günlük durum değiştikçe çağrılır. Mobilde akşam bildirimlerini güncel rakamlarla yeniden planlar
+ * (hedef tutturulduysa iptal eder); web'de saati geldiyse bir kez gösterir.
+ */
+export async function updateSmartReminders(state: DayState) {
+  const s = getReminderSettings();
+  const proteinGap = Math.round(state.proteinGoal - state.protein);
+  const proteinMsg = s.protein && state.proteinGoal > 0 && proteinGap >= 30
+    ? `Protein hedefinin ${proteinGap} g altındasın. Akşam yemeğine yumurta, tavuk, yoğurt veya lor ekleyebilirsin.`
+    : null;
+  const moveMsg = s.move && state.steps < MOVE_MIN_STEPS
+    ? `Bugün ${state.steps.toLocaleString('tr-TR')} adım attın. 15 dakikalık bir yürüyüş iyi gelir.`
+    : null;
+
+  if (isNative()) {
+    const LN = await plugin();
+    await LN.cancel({ notifications: [{ id: ID_PROTEIN }, { id: ID_MOVE }] }).catch(() => {});
+    const list: any[] = [];
+    const pAt = todayAt(PROTEIN_HOUR);
+    if (proteinMsg && pAt) list.push({ id: ID_PROTEIN, title: 'Protein açığı 🥚', body: proteinMsg, schedule: { at: pAt, allowWhileIdle: true } });
+    const mAt = todayAt(MOVE_HOUR);
+    if (moveMsg && mAt) list.push({ id: ID_MOVE, title: 'Biraz hareket 🚶', body: moveMsg, schedule: { at: mAt, allowWhileIdle: true } });
+    if (list.length) await LN.schedule({ notifications: list }).catch((e) => console.warn('[bildirim]', e));
+    return;
+  }
+
+  // Web: saati geçtiyse ve bugün gösterilmediyse göster
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  const today = new Date().toDateString();
+  let fired: Record<string, string> = {};
+  try { fired = JSON.parse(localStorage.getItem(FIRED_KEY) || '{}'); } catch { /* yok say */ }
+  const hour = new Date().getHours();
+  const show = (key: string, title: string, body: string) => {
+    if (fired[key] === today) return;
+    fired[key] = today;
+    localStorage.setItem(FIRED_KEY, JSON.stringify(fired));
+    new Notification(title, { body, icon: '/logo-192.png' });
+  };
+  if (proteinMsg && hour >= PROTEIN_HOUR) show('protein', 'Protein açığı 🥚', proteinMsg);
+  if (moveMsg && hour >= MOVE_HOUR) show('move', 'Biraz hareket 🚶', moveMsg);
+  if (s.water && WATER_HOURS.includes(hour)) show(`water${hour}`, 'Su zamanı 💧', 'Bir bardak su iç ve uygulamadan kaydet.');
+}
+
+export const remindersSupportBackground = () => isNative();

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Moon, Sun, Clock, Star, Zap, Trash2, Calendar, Award } from 'lucide-react';
+import { Moon, Sun, Clock, Star, Zap, Trash2, Calendar, Award, Watch } from 'lucide-react';
+import { checkAvailability, fetchSleepSessions } from '../utils/health';
 
 interface SleepLog {
   id: string;
@@ -7,7 +8,8 @@ interface SleepLog {
   bedTime: string;
   wakeTime: string;
   duration: number; // in hours
-  quality: number; // 1 to 5 stars
+  quality: number; // 1-5 yıldız; 0 = saatten aktarıldı (kalite bilinmiyor)
+  source?: 'watch';
 }
 
 // 7 Circadian Segments
@@ -44,23 +46,50 @@ export default function SleepCircadianTracker() {
     const stored = localStorage.getItem('vitacore_sleep_logs');
     if (stored) {
       try {
-        setSleepLogs(JSON.parse(stored));
+        // Eski sürümün eklediği örnek (sahte) kayıtları temizle
+        const parsed: SleepLog[] = JSON.parse(stored);
+        const clean = parsed.filter(l => !(['1', '2', '3'].includes(l.id) && /Mayıs$/.test(l.date)));
+        if (clean.length !== parsed.length) localStorage.setItem('vitacore_sleep_logs', JSON.stringify(clean));
+        setSleepLogs(clean);
       } catch (e) {
-        initializeLogs();
+        setSleepLogs([]);
       }
-    } else {
-      initializeLogs();
     }
+    checkAvailability().then(a => setWatchAvailable(a.ok));
   }, []);
 
-  const initializeLogs = () => {
-    const mock: SleepLog[] = [
-      { id: '1', date: '21 Mayıs', bedTime: '23:15', wakeTime: '07:15', duration: 8.0, quality: 4 },
-      { id: '2', date: '22 Mayıs', bedTime: '22:45', wakeTime: '06:30', duration: 7.75, quality: 5 },
-      { id: '3', date: '23 Mayıs', bedTime: '23:30', wakeTime: '07:00', duration: 7.5, quality: 3 }
-    ];
-    localStorage.setItem('vitacore_sleep_logs', JSON.stringify(mock));
-    setSleepLogs(mock);
+  const [watchAvailable, setWatchAvailable] = useState(false);
+  const [importing, setImporting] = useState(false);
+
+  // Saatin kaydettiği uykuları günlüğe aktar (aynı gece iki kez eklenmez)
+  const importFromWatch = async () => {
+    setImporting(true);
+    try {
+      const sessions = await fetchSleepSessions(14);
+      const existing = new Set(sleepLogs.map(l => l.id));
+      const added: SleepLog[] = sessions
+        .map(s => {
+          const d = new Date(s.date + 'T12:00:00');
+          return {
+            id: `watch-${s.date}`,
+            date: `${d.getDate()} ${d.toLocaleString('tr-TR', { month: 'short' })}`,
+            bedTime: s.bedTime,
+            wakeTime: s.wakeTime,
+            duration: Number((s.minutes / 60).toFixed(2)),
+            quality: 0,
+            source: 'watch' as const,
+          };
+        })
+        .filter(l => !existing.has(l.id));
+      const updated = [...added, ...sleepLogs].sort((a, b) => (b.id > a.id ? 1 : -1));
+      localStorage.setItem('vitacore_sleep_logs', JSON.stringify(updated));
+      setSleepLogs(updated);
+      alert(added.length ? `${added.length} gecelik uyku saatten aktarıldı.` : 'Aktarılacak yeni uyku kaydı bulunamadı.');
+    } catch (e: any) {
+      alert('Uyku verisi okunamadı: ' + (e?.message || ''));
+    } finally {
+      setImporting(false);
+    }
   };
 
   const calculateDuration = (bed: string, wake: string): number => {
@@ -108,7 +137,8 @@ export default function SleepCircadianTracker() {
   // Averaging helper hooks
   const totalLogs = sleepLogs.length;
   const avgDuration = totalLogs ? Number((sleepLogs.reduce((acc, curr) => acc + curr.duration, 0) / totalLogs).toFixed(1)) : 0;
-  const avgQuality = totalLogs ? Number((sleepLogs.reduce((acc, curr) => acc + curr.quality, 0) / totalLogs).toFixed(1)) : 0;
+  const rated = sleepLogs.filter(l => l.quality > 0);
+  const avgQuality = rated.length ? Number((rated.reduce((acc, curr) => acc + curr.quality, 0) / rated.length).toFixed(1)) : 0;
 
   // Saate özel biyoritm tavsiyesi helper
   const getBiorhythmAdvice = (hour: number) => {
@@ -424,7 +454,22 @@ export default function SleepCircadianTracker() {
 
         {/* History List */}
         <div className="mt-4 border-t border-white/5 pt-3">
-          <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block mb-2 font-mono">🕒 Geçmiş Uykular</span>
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest font-mono">🕒 Geçmiş Uykular</span>
+            {watchAvailable && (
+              <button
+                type="button"
+                onClick={importFromWatch}
+                disabled={importing}
+                className="flex items-center gap-1 text-[10px] font-bold text-indigo-300 hover:text-indigo-200 cursor-pointer disabled:opacity-50"
+              >
+                <Watch className="w-3.5 h-3.5" /> {importing ? 'Aktarılıyor…' : 'Saatten aktar'}
+              </button>
+            )}
+          </div>
+          {sleepLogs.length === 0 && (
+            <p className="text-[11px] text-gray-500 py-2">Henüz uyku kaydı yok. Yukarıdan ekleyebilir{watchAvailable ? ' ya da saatinden aktarabilirsin' : 'sin'}.</p>
+          )}
           <div className="max-h-[140px] overflow-y-auto space-y-2 pr-1 scrollbar-thin scrollbar-thumb-white/5">
             {sleepLogs.map(log => (
               <div 

@@ -40,6 +40,9 @@
 
     <!-- Permissions -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Barkod okuma (uygulama içi kamera) -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <!-- Health Connect: yalnızca OKUMA izinleri (saat verisi) -->
     <uses-permission android:name="android.permission.health.READ_STEPS" />

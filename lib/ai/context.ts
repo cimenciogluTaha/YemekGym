@@ -42,6 +42,8 @@ export interface UserContext {
   profile?: UserProfile;
   today?: TodaySummary;
   wearable?: WearableData;
+  /** Koçun kullanıcı hakkında kalıcı olarak hatırladıkları (hedef, sakatlık, alerji, tercih...) */
+  memory?: string[];
 }
 
 export interface Targets {
@@ -111,6 +113,9 @@ export function sanitizeContext(raw: unknown): UserContext {
       workouts: str(w.workouts, 400),
       syncedAt: str(w.syncedAt, 40),
     },
+    memory: Array.isArray(r.memory)
+      ? r.memory.map((m: unknown) => str(m, 200)).filter((m: string | undefined): m is string => !!m).slice(0, 30)
+      : undefined,
   };
 }
 
@@ -204,6 +209,10 @@ export function contextBlock(ctx: UserContext): string {
     line("Senkron zamanı", w.syncedAt),
   ].filter(Boolean);
   if (wearLines.length) sections.push(`AKILLI SAAT VERİSİ:\n${wearLines.join("\n")}`);
+
+  if (ctx.memory?.length) {
+    sections.push(`KOÇUN KULLANICI HAKKINDA HATIRLADIKLARI (bunlara uy):\n${ctx.memory.map((m) => `- ${m}`).join("\n")}`);
+  }
 
   if (!sections.length) return "";
   return `\n\n--- KULLANICI BAĞLAMI ---\n${sections.join("\n\n")}\n--- BAĞLAM SONU ---`;

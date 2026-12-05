@@ -13,61 +13,66 @@ interface ProgressChartsProps {
   dailyLogCalBurned?: number;
 }
 
-// Initial mock weekly calorie data for calorie bars (Mon-Sat, with custom Sunday values)
-const INITIAL_CAL_DATA = [
-  { day: 'Pzt', consumed: 2100, burned: 450 },
-  { day: 'Sal', consumed: 1950, burned: 600 },
-  { day: 'Çar', consumed: 2300, burned: 350 },
-  { day: 'Per', consumed: 1800, burned: 750 },
-  { day: 'Cum', consumed: 2200, burned: 500 },
-  { day: 'Cmt', consumed: 2500, burned: 300 },
-  { day: 'Paz', consumed: 2000, burned: 400 }, // Sunday will be updated with daily log if today is Sunday
-];
+const DAY_SHORT = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
+
+/** Son 7 günün gerçek alınan/yakılan kalorisi: beslenme günlüğü + (varsa) saatin aktif kalorisi. */
+function buildWeekCalories(todayConsumed: number, todayBurned: number) {
+  let watch: Record<string, number> = {};
+  try {
+    const h = JSON.parse(localStorage.getItem('vitacore_health_history') || 'null');
+    for (const d of h?.list ?? []) if (d?.date && d.calories) watch[d.date] = d.calories;
+  } catch { /* yok say */ }
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const out = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const key = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    let consumed = 0, burned = 0;
+    if (i === 0) {
+      consumed = todayConsumed;
+      burned = todayBurned;
+    } else {
+      try {
+        const log = JSON.parse(localStorage.getItem(`vitacore_log_${key}`) || 'null');
+        consumed = (log?.foodLogs ?? []).reduce((a: number, f: any) => a + (Number(f?.calories) || 0), 0);
+        burned = (log?.exerciseLogs ?? []).reduce((a: number, e: any) => a + (Number(e?.caloriesBurned) || 0), 0);
+      } catch { /* yok say */ }
+    }
+    burned = Math.max(burned, watch[key] || 0);
+    out.push({ day: i === 0 ? 'Bugün' : DAY_SHORT[d.getDay()], consumed: Math.round(consumed), burned: Math.round(burned) });
+  }
+  return out;
+}
+
 
 export default function ProgressCharts({ currentWeight, onWeightUpdated, dailyLogCalConsumed = 0, dailyLogCalBurned = 0 }: ProgressChartsProps) {
   const [weightInput, setWeightInput] = useState(currentWeight.toString());
   const [weightHistory, setWeightHistory] = useState<WeightEntry[]>([]);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
-  const [calorieData, setCalorieData] = useState(INITIAL_CAL_DATA);
+  const [calorieData, setCalorieData] = useState(() => buildWeekCalories(dailyLogCalConsumed, dailyLogCalBurned));
 
   // Load weight history
   useEffect(() => {
     const stored = localStorage.getItem('vitacore_weight_history');
     if (stored) {
       try {
-        setWeightHistory(JSON.parse(stored));
+        // Eski sürümün eklediği 6 örnek (sahte) kilo kaydını temizle
+        const parsed: WeightEntry[] = JSON.parse(stored);
+        const mockDates = ['11 Mayıs', '13 Mayıs', '15 Mayıs', '17 Mayıs', '19 Mayıs', '21 Mayıs'];
+        const isMock = parsed.length >= 6 && mockDates.every(d => parsed.some(p => p.date === d));
+        const clean = isMock ? parsed.filter(p => !mockDates.includes(p.date)) : parsed;
+        if (clean.length !== parsed.length) localStorage.setItem('vitacore_weight_history', JSON.stringify(clean));
+        setWeightHistory(clean);
       } catch (e) {
-        initializeHistory();
+        setWeightHistory([]);
       }
-    } else {
-      initializeHistory();
     }
   }, []);
 
-  const initializeHistory = () => {
-    // Generate some smooth mock historical weight entries
-    const hist: WeightEntry[] = [
-      { date: '11 Mayıs', weight: currentWeight + 3.5 },
-      { date: '13 Mayıs', weight: currentWeight + 2.8 },
-      { date: '15 Mayıs', weight: currentWeight + 1.9 },
-      { date: '17 Mayıs', weight: currentWeight + 1.4 },
-      { date: '19 Mayıs', weight: currentWeight + 0.5 },
-      { date: '21 Mayıs', weight: currentWeight }
-    ];
-    localStorage.setItem('vitacore_weight_history', JSON.stringify(hist));
-    setWeightHistory(hist);
-  };
 
-  // Update calorie data with actual tracker values for "Today" (let's map it to Sunday / Today)
   useEffect(() => {
-    const updated = [...calorieData];
-    // Set Sunday (the 7th day) to match our real tracker dashboard
-    updated[6] = {
-      day: 'Paz',
-      consumed: dailyLogCalConsumed || 2000,
-      burned: dailyLogCalBurned || 400
-    };
-    setCalorieData(updated);
+    setCalorieData(buildWeekCalories(dailyLogCalConsumed, dailyLogCalBurned));
   }, [dailyLogCalConsumed, dailyLogCalBurned]);
 
   const handleAddWeight = () => {
@@ -148,7 +153,7 @@ export default function ProgressCharts({ currentWeight, onWeightUpdated, dailyLo
     const range = maxWeight - minWeight || 1;
 
     return weightHistory.map((item, idx) => {
-      const x = padding + (idx / (weightHistory.length - 1)) * (width - padding * 2);
+      const x = weightHistory.length === 1 ? width / 2 : padding + (idx / (weightHistory.length - 1)) * (width - padding * 2);
       const y = height - padding - ((item.weight - minWeight) / range) * (height - padding * 2);
       return { x, y, ...item };
     });

@@ -1,0 +1,59 @@
+import { useState } from 'react';
+import { Bell, Droplets, Beef, Footprints } from 'lucide-react';
+import toast from 'react-hot-toast';
+import {
+  getReminderSettings, saveReminderSettings, requestReminderPermission, remindersSupportBackground, type ReminderSettings,
+} from '../utils/reminders';
+
+const ITEMS: { key: keyof ReminderSettings; icon: any; title: string; desc: string; color: string }[] = [
+  { key: 'water', icon: Droplets, title: 'Su hatırlatması', desc: '10:00–20:00 arası her 2 saatte bir', color: 'text-sky-400' },
+  { key: 'protein', icon: Beef, title: 'Protein açığı', desc: '19:00\'da hedefin 30 g+ altındaysan', color: 'text-emerald-400' },
+  { key: 'move', icon: Footprints, title: 'Hareketsizlik uyarısı', desc: '16:00\'da 4.000 adımın altındaysan', color: 'text-orange-400' },
+];
+
+export default function RemindersCard({ onChange }: { onChange?: () => void }) {
+  const [settings, setSettings] = useState<ReminderSettings>(() => getReminderSettings());
+
+  const toggle = async (key: keyof ReminderSettings) => {
+    const next = { ...settings, [key]: !settings[key] };
+    if (next[key]) {
+      const granted = await requestReminderPermission().catch(() => false);
+      if (!granted) {
+        toast.error('Bildirim izni verilmedi. Telefon/tarayıcı ayarlarından açabilirsin.');
+        return;
+      }
+    }
+    setSettings(next);
+    await saveReminderSettings(next);
+    onChange?.();
+  };
+
+  return (
+    <div className="bg-[#15181F] p-5 rounded-3xl border border-white/5 space-y-3">
+      <h3 className="text-xs uppercase tracking-widest text-gray-400 font-semibold flex items-center gap-2">
+        <Bell className="w-4 h-4 text-amber-400" /> Akıllı hatırlatmalar
+      </h3>
+      {ITEMS.map((it) => (
+        <button
+          key={it.key}
+          onClick={() => toggle(it.key)}
+          className="w-full flex items-center justify-between gap-3 bg-black/20 border border-white/5 rounded-2xl p-3 text-left cursor-pointer hover:border-white/10"
+        >
+          <div className="flex items-center gap-3">
+            <it.icon className={`w-5 h-5 ${it.color}`} />
+            <div>
+              <p className="text-sm text-white font-bold">{it.title}</p>
+              <p className="text-[10px] text-gray-500">{it.desc}</p>
+            </div>
+          </div>
+          <span className={`w-10 h-6 rounded-full p-0.5 transition-all ${settings[it.key] ? 'bg-emerald-500' : 'bg-gray-700'}`}>
+            <span className={`block w-5 h-5 rounded-full bg-white transition-all ${settings[it.key] ? 'translate-x-4' : ''}`} />
+          </span>
+        </button>
+      ))}
+      {!remindersSupportBackground() && (
+        <p className="text-[10px] text-gray-500">Web sürümünde bildirimler yalnızca sayfa açıkken gelir; mobil uygulamada uygulama kapalıyken de gelir.</p>
+      )}
+    </div>
+  );
+}
