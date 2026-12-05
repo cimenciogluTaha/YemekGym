@@ -271,3 +271,6 @@ html.theme-sage #water-tracker-card [class~="bg-black/60"] { background-color: r
 html.theme-sage #water-tracker-card [class*="from-blue-950/40"] { background-image: none !important; background-color: #EEF3F5 !important; color: #1F6E96 !important; }
 html.theme-sage #water-tracker-card [class*="from-blue-600"], html.theme-sage #water-tracker-card [class*="from-cyan-600"] { background-image: none !important; background-color: #2B7FA8 !important; }
 html.theme-sage #water-tracker-card [class*="bg-blue-500/25"] { background-color: #E6EEF2 !important; color: #1F6E96 !important; }
+
+/* Kapalı anahtarlar */
+html.theme-sage [class~="bg-gray-700"] { background-color: #C9C6BE !important; }

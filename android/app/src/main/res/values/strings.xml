@@ -6,4 +6,11 @@
     <string name="custom_url_scheme">com.yemekgym.app</string>
     <!-- Health Connect izin ekranındaki "Gizlilik politikası" bağlantısı -->
     <string name="health_connect_privacy_policy_url">https://yemek-gym.vercel.app/privacy.html</string>
+    <string name="widget_description">Bugünkü kalori, su, adım ve protein</string>
+    <string name="sc_water">Su ekle</string>
+    <string name="sc_water_long">250 ml su ekle</string>
+    <string name="sc_photo">Öğün çek</string>
+    <string name="sc_photo_long">Fotoğrafla öğün kaydet</string>
+    <string name="sc_coach">Koça sor</string>
+    <string name="sc_coach_long">Koça sor veya sesle kaydet</string>
 </resources>

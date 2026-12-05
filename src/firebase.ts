@@ -1,6 +1,6 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, getFirestore, type Firestore } from 'firebase/firestore';
 
 const firebaseConfig = {
   apiKey: "AIzaSyAEKcmkaxsxXn7TjY4vzGmRo3da7UORj7o",
@@ -14,7 +14,14 @@ const firebaseConfig = {
 
 // Initialize firebase services
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app);
+// Çevrimdışı önbellek: internet yokken okunan veriler cihazdan gelir, yazmalar sıraya alınır.
+let firestore: Firestore;
+try {
+  firestore = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+} catch {
+  firestore = getFirestore(app);
+}
+export const db = firestore;
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 

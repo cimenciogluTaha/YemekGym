@@ -7,6 +7,7 @@ export interface ReminderSettings {
   water: boolean;
   protein: boolean;
   move: boolean;
+  weekly: boolean;
 }
 
 const SETTINGS_KEY = 'vitacore_reminders';
@@ -16,15 +17,16 @@ const WATER_HOURS = [10, 12, 14, 16, 18, 20];
 const ID_WATER = 1000; // 1000-1005
 const ID_PROTEIN = 2001;
 const ID_MOVE = 2002;
+const ID_WEEKLY = 3001;
 const PROTEIN_HOUR = 19;
 const MOVE_HOUR = 16;
 const MOVE_MIN_STEPS = 4000;
 
 export function getReminderSettings(): ReminderSettings {
   try {
-    return { water: false, protein: false, move: false, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') };
+    return { water: false, protein: false, move: false, weekly: false, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') };
   } catch {
-    return { water: false, protein: false, move: false };
+    return { water: false, protein: false, move: false, weekly: false };
   }
 }
 
@@ -47,7 +49,25 @@ export async function requestReminderPermission(): Promise<boolean> {
 
 export async function saveReminderSettings(s: ReminderSettings) {
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
-  if (isNative()) await scheduleWater(s.water);
+  if (isNative()) {
+    await scheduleWater(s.water);
+    await scheduleWeekly(s.weekly);
+  }
+}
+
+/** Her pazartesi 09:00: haftalık rapor hazır bildirimi. */
+async function scheduleWeekly(enabled: boolean) {
+  const LN = await plugin();
+  await LN.cancel({ notifications: [{ id: ID_WEEKLY }] }).catch(() => {});
+  if (!enabled) return;
+  await LN.schedule({
+    notifications: [{
+      id: ID_WEEKLY,
+      title: 'Haftalık raporun hazır 📊',
+      body: 'Geçen haftanın özetine ve koçunun bu haftaki önerisine bak.',
+      schedule: { on: { weekday: 2, hour: 9, minute: 0 }, allowWhileIdle: true },
+    }],
+  });
 }
 
 async function scheduleWater(enabled: boolean) {

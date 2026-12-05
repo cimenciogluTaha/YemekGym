@@ -39,15 +39,21 @@ import {
   MessageCircle,
   Search,
   MoreHorizontal,
+  RotateCw,
   X
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { tap, listenShortcuts, updateWidget } from '../utils/native';
+import { useMobileGestures } from '../hooks/useMobileGestures';
+import { pullLogs, readLog } from '../utils/logStore';
 import { PRELOADED_RECIPES, PRELOADED_WORKOUTS_LIST } from '../data';
 import { Recipe, Workout, DailyLog, ActiveTab, MuscleGroup, FoodLogItem, ExerciseLogItem } from '../types';
 
 // Real-time Firebase Authentication & Firestore doc sync endpoints
 import { onAuthStateChanged, signOut, User as FirebaseUser } from 'firebase/auth';
 import { auth, db } from '../firebase';
+import { doc as fsDoc, getDoc as fsGetDoc } from 'firebase/firestore';
+import Onboarding, { onboardedKey } from './Onboarding';
 
 // Modular Healthy living child tabs
 import Auth from './Auth';
@@ -73,6 +79,7 @@ import WorkoutTracker from './WorkoutTracker';
 import DeviceSync from './DeviceSync';
 import WeeklyPlanTab, { TodayPlanCard } from './WeeklyPlanTab';
 import TrendsPanel from './TrendsPanel';
+import { QuickAddCard, WeeklyReportCard } from './HabitCards';
 import RemindersCard from './RemindersCard';
 import { todayActiveCalories } from '../utils/health';
 import { updateSmartReminders } from '../utils/reminders';
@@ -86,6 +93,7 @@ const NAV_ITEMS: { id: ActiveTab; label: string; icon: any }[] = [
   { id: 'plan', label: 'Haftalık program', icon: CalendarDays },
   { id: 'recipes', label: 'Yemek & Dolap', icon: ChefHat },
   { id: 'voice', label: 'Koç & Sesli kayıt', icon: Mic },
+  { id: 'photos', label: 'Fotoğrafla kaydet', icon: Camera },
   { id: 'workouts', label: 'Antrenman', icon: Dumbbell },
   { id: 'social', label: 'Liderlik tablosu', icon: Trophy },
   { id: 'premium', label: 'Ekstralar', icon: Crown },
@@ -111,6 +119,8 @@ const MOBILE_NAV: { id: ActiveTab | 'more'; label: string; icon: any }[] = [
   { id: 'workouts', label: 'Antrenman', icon: Dumbbell },
   { id: 'more', label: 'Daha fazla', icon: MoreHorizontal },
 ];
+
+const SWIPE_ORDER: ActiveTab[] = ['dashboard', 'plan', 'voice', 'workouts'];
 
 const MORE_ITEMS: { id: ActiveTab; label: string; icon: any; tint: string }[] = [
   { id: 'recipes', label: 'Yemek & Dolap', icon: ChefHat, tint: 'bg-[#F6E7D4] text-[#B4641C]' },
@@ -164,7 +174,13 @@ export default function MainLayout() {
   }, [showSplash]);
   const [navQuery, setNavQuery] = useState('');
   const [moreOpen, setMoreOpen] = useState(false);
-  const goTab = (t: ActiveTab) => { setActiveTab(t); setMoreOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  const goTab = (t: ActiveTab) => {
+    tap('light');
+    setMoreOpen(false);
+    if (t === 'photos') { setActiveTab('recipes'); setRecipesSubTab('photo'); }
+    else setActiveTab(t);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   // Track user-added custom workouts
   const [customWorkouts, setCustomWorkouts] = useState<Workout[]>([]);
@@ -173,6 +189,42 @@ export default function MainLayout() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
   const [workoutSubTab, setWorkoutSubTab] = useState<'trainer' | 'library'>('trainer');
   const [recipesSubTab, setRecipesSubTab] = useState<'catalog' | 'fridge' | 'community' | 'photo'>('catalog');
+
+  // Telefon: kaydırarak sekme değiştir, en üstte aşağı çekip yenile
+  const { pull, refreshing } = useMobileGestures({
+    enabled: true,
+    onSwipe: (dir) => {
+      const i = SWIPE_ORDER.indexOf(activeTab);
+      if (i < 0) return;
+      const next = SWIPE_ORDER[i + dir];
+      if (next) goTab(next);
+    },
+    onRefresh: async () => {
+      tap('medium');
+      window.dispatchEvent(new Event('yemekgym:refresh'));
+      const uid = auth.currentUser?.uid;
+      if (uid) {
+        try {
+          const changed = await pullLogs(uid, 14);
+          const today = dailyLog.date;
+          if (changed.includes(today)) { const f = readLog(today); if (f) setDailyLog(prev => ({ ...prev, ...f })); }
+        } catch { /* çevrimdışı */ }
+      }
+      await new Promise(r => setTimeout(r, 600));
+    },
+  });
+
+  // Uygulama kısayolları / widget / ?action= bağlantıları
+  useEffect(() => listenShortcuts((a) => {
+    if (a === 'water') {
+      setDailyLog(prev => ({ ...prev, waterConsumed: Math.min(prev.waterConsumed + 250, 7500) }));
+      tap('success');
+      triggerNotification('💦 +250 ml su eklendi.');
+      setActiveTab('dashboard');
+    } else if (a === 'photo') { setActiveTab('recipes'); setRecipesSubTab('photo'); }
+    else if (a === 'log' || a === 'coach') setActiveTab('voice');
+    else setActiveTab('dashboard');
+  }), []);
 
 
   // --- SUBMISSION FORMS STATE ---
@@ -428,6 +480,23 @@ export default function MainLayout() {
       waterLimit: waterGoal
     }));
   };
+
+  // İlk açılış rehberi: profil hiç onaylanmadıysa göster
+  const [showOnboarding, setShowOnboarding] = useState(false);
+  useEffect(() => {
+    const uid = currentUser?.uid;
+    if (!uid) { setShowOnboarding(false); return; }
+    if (localStorage.getItem(onboardedKey(uid)) || sessionStorage.getItem('vitacore_onboarding_skipped')) return;
+    let cancelled = false;
+    fsGetDoc(fsDoc(db, 'users', uid))
+      .then((snap) => {
+        if (cancelled) return;
+        if (snap.exists() && snap.data()?.profileConfirmed) localStorage.setItem(onboardedKey(uid), '1');
+        else setShowOnboarding(true);
+      })
+      .catch(() => { /* çevrimdışı: sonra tekrar denenir */ });
+    return () => { cancelled = true; };
+  }, [currentUser?.uid]);
 
   const handleSignOut = async () => {
     try {
@@ -702,6 +771,23 @@ export default function MainLayout() {
     return () => { clearTimeout(t); clearInterval(iv); };
   }, [totalProtein, dailyLog.stepsCount, remindersVersion]);
 
+  // Android ana ekran widget'ını güncel tut
+  useEffect(() => {
+    const t = setTimeout(() => {
+      let proteinGoal = 0;
+      try { proteinGoal = Number(JSON.parse(localStorage.getItem('vitacore_profile_macros') || '{}').protein) || 0; } catch { /* yok say */ }
+      let watchSteps = 0;
+      try { const sn = JSON.parse(localStorage.getItem('vitacore_health_data') || 'null'); watchSteps = Number(sn?.steps) || 0; } catch { /* yok say */ }
+      updateWidget({
+        date: dailyLog.date, kcalEaten: Math.round(totalCaloriesEarned), kcalGoal: Math.round(effectiveCalorieGoal),
+        water: dailyLog.waterConsumed, waterGoal: dailyLog.waterLimit,
+        steps: Math.max(dailyLog.stepsCount || 0, watchSteps), stepsGoal: dailyLog.stepsGoal,
+        protein: Math.round(totalProtein), proteinGoal,
+      });
+    }, 800);
+    return () => clearTimeout(t);
+  }, [dailyLog, totalCaloriesEarned, totalProtein, effectiveCalorieGoal, wearableActive]);
+
   // SVG dash offset calculation
   const circleRadius = 58;
   const circumference = 2 * Math.PI * circleRadius; // approx 364
@@ -767,6 +853,23 @@ export default function MainLayout() {
         isFixed={false} 
       />
 
+      {showOnboarding && currentUser && !showSplash && (
+        <Onboarding
+          uid={currentUser.uid}
+          initialName={userName}
+          onDone={(name, cal) => {
+            handleProfileSynced(name, cal, dailyLog.waterLimit || 3000);
+            setShowOnboarding(false);
+            triggerNotification(`🎯 Hazırsın ${name.split(' ')[0]}! Günlük hedefin ${cal} kcal.`);
+          }}
+          onSkip={() => {
+            // Bu oturumda tekrar sorma; bir sonraki açılışta yeniden gösterilir
+            sessionStorage.setItem('vitacore_onboarding_skipped', '1');
+            setShowOnboarding(false);
+          }}
+        />
+      )}
+
       {showSplash && (
         <div className="sage-splash" aria-hidden="true">
           <img src={VITACORE_LOGO} alt="" />
@@ -788,11 +891,11 @@ export default function MainLayout() {
           )}
         </button>
         {NAV_ITEMS.map((item) => {
-          const active = activeTab === item.id || (item.id === 'profile' && activeTab === 'premium' && false);
+          const active = item.id === 'photos' ? (activeTab === 'recipes' && recipesSubTab === 'photo') : item.id === 'recipes' ? (activeTab === 'recipes' && recipesSubTab !== 'photo') : activeTab === item.id;
           return (
             <button
               key={item.id}
-              onClick={() => setActiveTab(item.id)}
+              onClick={() => goTab(item.id)}
               aria-label={item.label}
               className={`sage-rail-btn cursor-pointer ${
                 active
@@ -918,6 +1021,15 @@ export default function MainLayout() {
         </div>
       </header>
 
+      {/* Aşağı çekip yenileme göstergesi (telefon) */}
+      {(pull > 0 || refreshing) && (
+        <div className="md:hidden fixed left-1/2 z-50 -translate-x-1/2 pointer-events-none" style={{ top: `calc(env(safe-area-inset-top, 0px) + ${12 + (refreshing ? 1 : pull) * 56}px)` }}>
+          <div className={`w-10 h-10 rounded-full flex items-center justify-center shadow-lg ${theme === 'light' ? 'bg-[#FBFAF7] text-[#2E5B43]' : 'bg-[#15181F] text-emerald-400'}`}>
+            <RotateCw className={`w-5 h-5 ${refreshing ? 'animate-spin' : ''}`} style={refreshing ? undefined : { transform: `rotate(${pull * 270}deg)`, opacity: 0.4 + pull * 0.6 }} />
+          </div>
+        </div>
+      )}
+
       {/* MAIN CONTAINER */}
       <main className="flex-1 max-w-[1400px] w-full mx-auto p-4 pb-28 md:pb-10 sm:px-6 md:pl-28 md:pr-8 md:pt-4 flex flex-col gap-6 overflow-x-hidden">
         <Suspense fallback={
@@ -939,6 +1051,7 @@ export default function MainLayout() {
             />
 
             <TodayPlanCard onOpen={() => setActiveTab('plan')} />
+            <QuickAddCard />
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               
@@ -1243,6 +1356,8 @@ export default function MainLayout() {
               <div className="lg:col-span-2"><TrendsPanel /></div>
               <RemindersCard onChange={() => setRemindersVersion(v => v + 1)} />
             </div>
+
+            <WeeklyReportCard />
           </div>
         )}
 
@@ -1324,7 +1439,13 @@ export default function MainLayout() {
               {recipesSubTab === 'photo' && (
                 <div className="w-full max-w-4xl mx-auto animate-fade-in">
                   <PhotoAnalysisTab 
-                    fitnessGoal="Kilo Verme"
+                    fitnessGoal={(() => {
+                      try {
+                        const pr = JSON.parse(localStorage.getItem('vitacore_user_profile') || 'null');
+                        if (pr?.targetWeight && pr?.weight) return pr.targetWeight < pr.weight ? 'Kilo Verme' : pr.targetWeight > pr.weight ? 'Kas Kazanma' : 'Form Koruma';
+                      } catch { /* yok say */ }
+                      return 'Dengeli Beslenme';
+                    })()}
                     onLogAnalyzedMeal={handleLogAnalyzedMeal} 
                     triggerNotification={triggerNotification} 
                   />
@@ -1956,7 +2077,7 @@ export default function MainLayout() {
             return (
               <button
                 key={item.id}
-                onClick={() => (item.id === 'more' ? setMoreOpen(o => !o) : goTab(item.id as ActiveTab))}
+                onClick={() => { if (item.id === 'more') { tap('light'); setMoreOpen(o => !o); } else goTab(item.id as ActiveTab); }}
                 aria-label={item.label}
                 className="relative h-12 rounded-full flex items-center justify-center cursor-pointer select-none"
                 style={{ minWidth: 48, WebkitTapHighlightColor: 'transparent' }}
@@ -2018,6 +2139,16 @@ export default function MainLayout() {
               onDragEnd={(_, info) => { if (info.offset.y > 60) setMoreOpen(false); }}
             >
               <div className={`w-10 h-1 rounded-full mx-auto mb-3 ${theme === 'light' ? 'bg-black/10' : 'bg-white/15'}`} />
+              <button
+                onClick={() => goTab('photos')}
+                className={`w-full mb-2 flex items-center gap-3 p-3 rounded-2xl cursor-pointer active:scale-[0.98] transition-transform ${theme === 'light' ? 'bg-[#2E5B43] text-[#FFFFFF]' : 'bg-emerald-500 text-black'}`}
+              >
+                <span className="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center"><Camera className="w-5 h-5" /></span>
+                <span className="text-left">
+                  <span className="block text-sm font-bold">Fotoğrafla öğün kaydet</span>
+                  <span className="block text-[11px] opacity-80">Tabağını çek, kalorisi hesaplansın</span>
+                </span>
+              </button>
               <div className="grid grid-cols-2 gap-2">
                 {MORE_ITEMS.map((it, i) => (
                   <motion.button

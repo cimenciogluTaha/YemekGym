@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Bell, Droplets, Beef, Footprints } from 'lucide-react';
+import { Bell, Droplets, Beef, Footprints, CalendarCheck2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
   getReminderSettings, saveReminderSettings, requestReminderPermission, remindersSupportBackground, type ReminderSettings,
@@ -9,6 +9,7 @@ const ITEMS: { key: keyof ReminderSettings; icon: any; title: string; desc: stri
   { key: 'water', icon: Droplets, title: 'Su hatırlatması', desc: '10:00–20:00 arası her 2 saatte bir', color: 'text-sky-400' },
   { key: 'protein', icon: Beef, title: 'Protein açığı', desc: '19:00\'da hedefin 30 g+ altındaysan', color: 'text-emerald-400' },
   { key: 'move', icon: Footprints, title: 'Hareketsizlik uyarısı', desc: '16:00\'da 4.000 adımın altındaysan', color: 'text-orange-400' },
+  { key: 'weekly', icon: CalendarCheck2, title: 'Haftalık rapor', desc: 'Her pazartesi 09:00 özet', color: 'text-violet-400' },
 ];
 
 export default function RemindersCard({ onChange }: { onChange?: () => void }) {

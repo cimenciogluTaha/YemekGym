@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="water" android:enabled="true" android:icon="@drawable/ic_sc_water"
+        android:shortcutShortLabel="@string/sc_water" android:shortcutLongLabel="@string/sc_water_long">
+        <intent android:action="android.intent.action.VIEW" android:data="yemekgym://action/water"
+            android:targetPackage="com.yemekgym.app" android:targetClass="com.yemekgym.app.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="photo" android:enabled="true" android:icon="@drawable/ic_sc_photo"
+        android:shortcutShortLabel="@string/sc_photo" android:shortcutLongLabel="@string/sc_photo_long">
+        <intent android:action="android.intent.action.VIEW" android:data="yemekgym://action/photo"
+            android:targetPackage="com.yemekgym.app" android:targetClass="com.yemekgym.app.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="coach" android:enabled="true" android:icon="@drawable/ic_sc_coach"
+        android:shortcutShortLabel="@string/sc_coach" android:shortcutLongLabel="@string/sc_coach_long">
+        <intent android:action="android.intent.action.VIEW" android:data="yemekgym://action/coach"
+            android:targetPackage="com.yemekgym.app" android:targetClass="com.yemekgym.app.MainActivity" />
+    </shortcut>
+</shortcuts>

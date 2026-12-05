@@ -23,7 +23,25 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Kısayollar ve widget: yemekgym://action/water gibi bağlantılar -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="yemekgym" android:host="action" />
+            </intent-filter>
+
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+
         </activity>
+
+        <!-- Ana ekran widget'ı -->
+        <receiver android:name=".TodayWidget" android:exported="false" android:label="YemekGym · Bugün">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/today_widget_info" />
+        </receiver>
 
         <!-- Health Connect gizlilik/izin ekranları @capgo/capacitor-health eklentisinin manifest'inden gelir -->
 

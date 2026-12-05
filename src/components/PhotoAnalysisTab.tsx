@@ -1,6 +1,30 @@
 import { useState, DragEvent, ChangeEvent } from 'react';
 import { Camera, UploadCloud, AlertCircle, Plus, Check, Sparkles, Wand2, Info } from 'lucide-react';
 import { callAI } from '../utils/aiClient';
+import { tap } from '../utils/native';
+
+/** Telefon fotoğrafını en uzun kenarı 1280 px olan JPEG'e küçültür (sunucu sınırı ~4 MB). */
+async function downscale(file: File, max = 1280): Promise<string> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const i = new Image();
+      i.onload = () => resolve(i);
+      i.onerror = reject;
+      i.src = url;
+    });
+    const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.naturalWidth * scale);
+    canvas.height = Math.round(img.naturalHeight * scale);
+    canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', 0.82);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+const PORTIONS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
 interface FoodAnalysis {
   mealName: string;
@@ -28,6 +52,8 @@ export default function PhotoAnalysisTab({ fitnessGoal, onLogAnalyzedMeal, trigg
   const [error, setError] = useState('');
   const [isDragActive, setIsDragActive] = useState(false);
   const [logged, setLogged] = useState(false);
+  const [portion, setPortion] = useState(1);
+  const m = (v: number) => Math.round(v * portion);
 
   // File validator
   const processImageFile = (file: File) => {
@@ -35,8 +61,8 @@ export default function PhotoAnalysisTab({ fitnessGoal, onLogAnalyzedMeal, trigg
       setError('Lütfen biçimi uyan geçerli bir resim dosyası seçin.');
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      setError('Öğün resim dosyası 5 Megabayttan küçük olmalıdır.');
+    if (file.size > 25 * 1024 * 1024) {
+      setError('Fotoğraf çok büyük (25 MB üstü).');
       return;
     }
 
@@ -78,14 +104,8 @@ export default function PhotoAnalysisTab({ fitnessGoal, onLogAnalyzedMeal, trigg
     setAnalysis(null);
 
     try {
-      // Read file to base64 just-in-time
-      const reader = new FileReader();
-      const base64Promise = new Promise<string>((resolve, reject) => {
-        reader.onload = () => resolve(reader.result as string);
-        reader.onerror = reject;
-        reader.readAsDataURL(selectedFile);
-      });
-      const base64Image = await base64Promise;
+      const base64Image = await downscale(selectedFile);
+      setPortion(1);
 
       const data = await callAI('analyze-meal-photo', {
         image: base64Image,
@@ -107,12 +127,13 @@ export default function PhotoAnalysisTab({ fitnessGoal, onLogAnalyzedMeal, trigg
   const logMeal = () => {
     if (!analysis) return;
     onLogAnalyzedMeal(
-      analysis.mealName,
-      analysis.calories,
-      analysis.protein,
-      analysis.carbs,
-      analysis.fat
+      portion === 1 ? analysis.mealName : `${analysis.mealName} (${portion} porsiyon)`,
+      m(analysis.calories),
+      m(analysis.protein),
+      m(analysis.carbs),
+      m(analysis.fat)
     );
+    tap('success');
     setLogged(true);
     triggerNotification(`🍳 "${analysis.mealName}" tüketilen öğünlerinize anında eklendi.`);
   };
@@ -233,27 +254,43 @@ export default function PhotoAnalysisTab({ fitnessGoal, onLogAnalyzedMeal, trigg
                 </button>
               </div>
 
+              {/* PORSİYON: tahmin yanlışsa kullanıcı düzeltir */}
+              <div>
+                <p className="text-[11px] text-gray-400 font-semibold mb-2">Porsiyon (tahmini değerleri düzelt)</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {PORTIONS.map(p => (
+                    <button
+                      key={p}
+                      onClick={() => { setPortion(p); setLogged(false); tap('light'); }}
+                      className={`px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer transition-colors ${portion === p ? 'bg-emerald-500 text-black' : 'bg-white/5 text-gray-400 hover:bg-white/10'}`}
+                    >
+                      {p}×
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               {/* ESTIMATED DIALS */}
               <div className="grid grid-cols-5 gap-2 text-center bg-[#15181F] p-4 rounded-xl border border-white/5 relative">
                 <div>
                   <span className="text-[9px] text-gray-500 uppercase font-bold">Kcal</span>
-                  <p className="text-xl font-black text-white mt-1">{analysis.calories}</p>
+                  <p className="text-xl font-black text-white mt-1">{m(analysis.calories)}</p>
                 </div>
                 <div>
                   <span className="text-[9px] text-gray-500 uppercase font-bold">Protein</span>
-                  <p className="text-xl font-black text-emerald-400 mt-1">{analysis.protein}g</p>
+                  <p className="text-xl font-black text-emerald-400 mt-1">{m(analysis.protein)}g</p>
                 </div>
                 <div>
                   <span className="text-[9px] text-gray-500 uppercase font-bold">Karbonhidrat</span>
-                  <p className="text-xl font-black text-amber-500 mt-1">{analysis.carbs}g</p>
+                  <p className="text-xl font-black text-amber-500 mt-1">{m(analysis.carbs)}g</p>
                 </div>
                 <div>
                   <span className="text-[9px] text-gray-500 uppercase font-bold">Yağ</span>
-                  <p className="text-xl font-black text-rose-500 mt-1">{analysis.fat}g</p>
+                  <p className="text-xl font-black text-rose-500 mt-1">{m(analysis.fat)}g</p>
                 </div>
                 <div>
                   <span className="text-[9px] text-gray-500 uppercase font-bold">Lif</span>
-                  <p className="text-xl font-black text-blue-400 mt-1">{analysis.fiber}g</p>
+                  <p className="text-xl font-black text-blue-400 mt-1">{m(analysis.fiber)}g</p>
                 </div>
               </div>
 

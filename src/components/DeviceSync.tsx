@@ -102,6 +102,13 @@ export default function DeviceSync({ theme = 'dark', onSyncComplete }: DeviceSyn
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, [availability, sync]);
 
+  // Aşağı çekip yenileme: saat verisini hemen yeniden oku
+  useEffect(() => {
+    const onRefresh = () => { if (availability?.ok) sync({ askPermission: false, silent: true }); };
+    window.addEventListener('yemekgym:refresh', onRefresh);
+    return () => window.removeEventListener('yemekgym:refresh', onRefresh);
+  }, [availability, sync]);
+
   const showDemo = () => {
     const demo = demoSnapshot();
     saveSnapshot(demo, true);

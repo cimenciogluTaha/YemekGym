@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Pill, CheckCircle2, Circle, Plus } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Pill, CheckCircle2, Circle, Plus, X } from 'lucide-react';
 
 type Supplement = {
   id: string;
@@ -9,19 +9,46 @@ type Supplement = {
   color: string;
 };
 
+// Kullanıcının kendi takviye listesi kalıcıdır; "alındı" işaretleri her gün sıfırlanır.
+const LIST_KEY = 'vitacore_supplements';
+const takenKey = () => `vitacore_supp_taken_${new Date().toLocaleDateString('sv-SE')}`;
+const COLORS = ['text-amber-500', 'text-yellow-400', 'text-purple-400', 'text-blue-400', 'text-rose-400', 'text-teal-400'];
+
+function loadList(): Omit<Supplement, 'taken'>[] {
+  try { return JSON.parse(localStorage.getItem(LIST_KEY) || '[]'); } catch { return []; }
+}
+function loadTaken(): string[] {
+  try { return JSON.parse(localStorage.getItem(takenKey()) || '[]'); } catch { return []; }
+}
+
 export default function DailySupplements() {
-  const [supplements, setSupplements] = useState<Supplement[]>([
-    { id: '1', name: 'Omega-3 (Balık Yağı)', dose: '1000mg', taken: true, color: 'text-amber-500' },
-    { id: '2', name: 'D3 Vitamini', dose: '1000 IU', taken: false, color: 'text-yellow-400' },
-    { id: '3', name: 'Magnezyum Bisglisinat', dose: '200mg', taken: false, color: 'text-purple-400' },
-    { id: '4', name: 'Kreatin Monohidrat', dose: '5g', taken: false, color: 'text-blue-400' },
-  ]);
+  const [list, setList] = useState(loadList);
+  const [taken, setTaken] = useState<string[]>(loadTaken);
+  const [adding, setAdding] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [newDose, setNewDose] = useState('');
+
+  useEffect(() => { localStorage.setItem(LIST_KEY, JSON.stringify(list)); }, [list]);
+  useEffect(() => { localStorage.setItem(takenKey(), JSON.stringify(taken)); }, [taken]);
+
+  const supplements: Supplement[] = list.map(s => ({ ...s, taken: taken.includes(s.id) }));
 
   const toggleSupplement = (id: string) => {
-    setSupplements(prev => prev.map(s => s.id === id ? { ...s, taken: !s.taken } : s));
+    setTaken(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+  };
+  const addSupplement = (e: React.FormEvent) => {
+    e.preventDefault();
+    const name = newName.trim();
+    if (!name) return;
+    setList(prev => [...prev, { id: Date.now().toString(36), name: name.slice(0, 60), dose: newDose.trim().slice(0, 30), color: COLORS[prev.length % COLORS.length] }]);
+    setNewName(''); setNewDose(''); setAdding(false);
+  };
+  const removeSupplement = (id: string) => {
+    setList(prev => prev.filter(s => s.id !== id));
+    setTaken(prev => prev.filter(x => x !== id));
   };
 
-  const progress = Math.round((supplements.filter(s => s.taken).length / supplements.length) * 100);
+  const progress = supplements.length ? Math.round((supplements.filter(s => s.taken).length / supplements.length) * 100) : 0;
 
   return (
     <div className="bg-[#15181F] p-6 rounded-3xl border border-white/5 relative overflow-hidden flex flex-col min-h-[350px]">
@@ -35,6 +62,9 @@ export default function DailySupplements() {
       </div>
 
       <div className="space-y-3 flex-1 overflow-y-auto pr-1 custom-scrollbar relative z-10">
+        {supplements.length === 0 && !adding && (
+          <p className="text-xs text-gray-500 text-center py-8 leading-relaxed">Henüz takviye eklemedin.<br />Kullandıklarını ekle, her gün işaretle.</p>
+        )}
         {supplements.map((supp) => (
           <div 
             key={supp.id}
@@ -59,7 +89,15 @@ export default function DailySupplements() {
               </div>
             </div>
             
-            <div className="shrink-0">
+            <div className="shrink-0 flex items-center gap-2">
+              <span
+                role="button"
+                aria-label={`${supp.name} sil`}
+                onClick={(e) => { e.stopPropagation(); removeSupplement(supp.id); }}
+                className="p-1 rounded-full text-gray-600 hover:text-rose-400"
+              >
+                <X className="w-3.5 h-3.5" />
+              </span>
               {supp.taken ? (
                 <CheckCircle2 className="w-6 h-6 text-emerald-400" />
               ) : (
@@ -70,9 +108,17 @@ export default function DailySupplements() {
         ))}
       </div>
       
-      <button className="w-full mt-4 py-3 rounded-xl border border-dashed border-white/10 text-gray-400 hover:text-white hover:bg-white/5 transition-colors flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-wider relative z-10">
-        <Plus className="w-4 h-4" /> Yeni Takviye Ekle
-      </button>
+      {adding ? (
+        <form onSubmit={addSupplement} className="mt-4 flex gap-2 relative z-10">
+          <input autoFocus value={newName} onChange={e => setNewName(e.target.value)} placeholder="Takviye adı" className="flex-1 min-w-0 bg-[#0E1116] border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white outline-none" />
+          <input value={newDose} onChange={e => setNewDose(e.target.value)} placeholder="Doz" className="w-20 bg-[#0E1116] border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white outline-none" />
+          <button type="submit" className="px-3 rounded-xl bg-emerald-500 text-black text-xs font-bold cursor-pointer">Ekle</button>
+        </form>
+      ) : (
+        <button onClick={() => setAdding(true)} className="w-full mt-4 py-3 rounded-xl border border-dashed border-white/10 text-gray-400 hover:text-white hover:bg-white/5 transition-colors flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-wider relative z-10 cursor-pointer">
+          <Plus className="w-4 h-4" /> Yeni Takviye Ekle
+        </button>
+      )}
 
       <style>{`
         .custom-scrollbar::-webkit-scrollbar {

@@ -192,6 +192,7 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
       idealWeight,
       idealMin,
       idealMax,
+      profileConfirmed: true,
       updatedAt: new Date().toISOString()
     };
 
