@@ -65,8 +65,9 @@ export default function DeviceSync({ theme = 'dark', onSyncComplete }: DeviceSyn
         toast.success(`Saat verileri alındı${src}`);
       }
     } catch (err: any) {
-      console.error('Sağlık senkronu hatası:', err);
       setNeedsPermission(true);
+      if (err?.name === 'NoHealthPermissionError') return; // izin düğmesi gösterilir, hata yazdırma
+      console.error('Sağlık senkronu hatası:', err);
       if (!opts.silent) toast.error('Senkronizasyon başarısız: ' + (err?.message || 'bilinmeyen hata'));
     } finally {
       setSyncing(false);
@@ -230,6 +231,13 @@ export default function DeviceSync({ theme = 'dark', onSyncComplete }: DeviceSyn
             <p>
               Veriler okunamadı. {platformName} izinlerini açın ve saatinizin uygulamasında (Samsung Health, Fitbit, Zepp, Garmin Connect…)
               {availability?.platform === 'android' ? ' Health Connect senkronunun' : ' Apple Sağlık paylaşımının'} açık olduğundan emin olun.
+              <button
+                type="button"
+                onClick={() => sync({ askPermission: true })}
+                className="mt-2 block px-3 py-1.5 rounded-lg bg-amber-500 text-white font-bold cursor-pointer"
+              >
+                İzin ver
+              </button>
             </p>
           </div>
         )}

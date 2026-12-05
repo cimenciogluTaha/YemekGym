@@ -64,7 +64,7 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
 
   // --- TAB 1: AI COACH CHAT STATE ---
   const [messages, setMessages] = useState<ChatMessage[]>([
-    { sender: 'coach', text: "Merhaba! Ben diyet ve spor asistanınız VitaCore. Sağlıklı yaşam, beslenme, egzersiz veya burç uyumlarınız hakkında bana sesli ya da yazılı danışabilirsiniz." }
+    { sender: 'coach', text: "Merhaba! Ben YemekGym koçunum. Beslenme, egzersiz ve sağlıklı yaşam hakkında bana sesli ya da yazılı danışabilirsiniz." }
   ]);
   const [inputText, setInputText] = useState('');
   const [isListeningCoach, setIsListeningCoach] = useState(false);
@@ -529,7 +529,7 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
 
             <input 
               type="text"
-              placeholder="Diyet, antrenman, kalori ve burç uyumunu sorun..."
+              placeholder="Diyet, antrenman ya da kalori hakkında sor..."
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
               disabled={loadingCoach || isListeningCoach}

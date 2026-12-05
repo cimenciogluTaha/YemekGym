@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>YemekGym KVKK Aydınlatma Metni ve Açık Rıza</title>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; max-width: 760px; margin: 0 auto; padding: 24px 18px 56px; line-height: 1.65; color: #1f2937; background: #fafafa; }
+    h1 { font-size: 1.55rem; margin-bottom: 4px; }
+    h2 { font-size: 1.12rem; margin-top: 30px; }
+    .muted { color: #6b7280; font-size: .9rem; }
+    table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+    th, td { border: 1px solid #e5e7eb; padding: 8px; text-align: left; vertical-align: top; }
+    th { background: #f3f4f6; }
+    .box { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px 18px; }
+    li { margin: 4px 0; }
+  </style>
+</head>
+<body>
+  <h1>Kişisel Verilerin İşlenmesine İlişkin Aydınlatma Metni</h1>
+  <p class="muted">6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) m.10 kapsamında · Sürüm: 2026-12-06</p>
+
+  <h2>1. Veri sorumlusu</h2>
+  <p>
+    YemekGym uygulaması ve yemek-gym.vercel.app sitesi kapsamında veri sorumlusu
+    <b>{{VERI_SORUMLUSU}}</b>'dur. İletişim: <b>{{ILETISIM_EPOSTA}}</b>.
+  </p>
+
+  <h2>2. İşlenen kişisel veriler</h2>
+  <table>
+    <tr><th>Kategori</th><th>Veriler</th></tr>
+    <tr><td>Kimlik ve iletişim</td><td>Ad (görünen ad), e-posta adresi</td></tr>
+    <tr><td>Hesap güvenliği</td><td>Oturum bilgileri (Firebase Authentication)</td></tr>
+    <tr><td><b>Sağlık verileri (özel nitelikli)</b></td><td>Yaş, cinsiyet, boy, kilo, hedef kilo, aktivite seviyesi; yediğin öğünler, kalori ve makrolar; su; antrenmanlar; izin verirsen Health Connect / Apple Sağlık'tan adım, aktif kalori, mesafe, nabız, dinlenik nabız, uyku, kilo ve antrenman verileri; koça kendi yazdığın sağlık bilgileri (ör. alerji, intolerans)</td></tr>
+    <tr><td>Görsel ve işitsel</td><td>Analiz için gönderdiğin yemek fotoğrafları (saklanmaz); sesli komutların yazıya dökülmüş hâli</td></tr>
+    <tr><td>Topluluk</td><td>Paylaştığın tarifler ve yorumlar, arkadaşlık istekleri, liderlik tablosunda görünen ad, adım, seri ve puan</td></tr>
+  </table>
+
+  <h2>3. İşleme amaçları</h2>
+  <ul>
+    <li>Hesabını oluşturmak ve güvenli girişi sağlamak,</li>
+    <li>Kalori ve makro hedeflerini hesaplamak, beslenme, su, antrenman ve aktivite takibini sunmak,</li>
+    <li>Yapay zekâ ile yemek analizi, koçluk, haftalık program ve özet raporu üretmek,</li>
+    <li>Verilerini cihazların arasında eşitlemek ve yedeklemek,</li>
+    <li>Liderlik tablosu, arkadaşlık ve tarif paylaşımı gibi topluluk özelliklerini sunmak,</li>
+    <li>Hatırlatma bildirimleri göndermek (izin verirsen; bildirimler cihazında oluşturulur).</li>
+  </ul>
+
+  <h2>4. Hukuki sebepler</h2>
+  <ul>
+    <li>Kimlik, iletişim ve hesap verileri: hizmetin sunulması için sözleşmenin kurulması ve ifası (KVKK m.5/2-c) ve meşru menfaat (m.5/2-f).</li>
+    <li><b>Sağlık verileri:</b> açık rızan (KVKK m.6/2). Açık rıza vermezsen sağlık takibi işlevi sunulamadığından uygulama kullanılamaz.</li>
+    <li>Topluluk verileri: kendi paylaşımın ve sözleşmenin ifası (m.5/2-c, m.5/2-d).</li>
+  </ul>
+
+  <h2>5. Aktarım ve yurt dışına aktarım</h2>
+  <p>Veriler, hizmeti sunmak için aşağıdaki hizmet sağlayıcılarına aktarılır. Bu sağlayıcıların sunucuları yurt dışında (ağırlıklı olarak ABD ve AB) bulunabilir:</p>
+  <table>
+    <tr><th>Sağlayıcı</th><th>Ne için</th><th>Aktarılan</th></tr>
+    <tr><td>Google LLC – Firebase</td><td>Hesap, veritabanı, eşitleme</td><td>Tüm hesap ve kayıt verileri</td></tr>
+    <tr><td>Google LLC – Gemini API, Groq Inc.</td><td>Yapay zekâ cevapları</td><td>İsim ve e-posta <b>olmadan</b>; isteğe ait öğün, fotoğraf, sayısal sağlık özetleri ve koça yazdığın metin</td></tr>
+    <tr><td>Vercel Inc.</td><td>Web sitesi ve yapay zekâ sunucusu</td><td>İstekler sırasında geçen veriler (saklanmaz)</td></tr>
+  </table>
+  <p>
+    Sağlık verilerinin yurt dışına aktarımı KVKK m.9 kapsamında yapılır; yeterlilik kararı veya standart sözleşme
+    bulunmayan durumlarda dayanak, aşağıdaki açık rızandır. Yapay zekâ sağlayıcılarının ücretsiz katmanları, kendilerine
+    gönderilen içeriği kendi koşulları çerçevesinde hizmetlerini geliştirmek için kullanabilir; bu nedenle gönderilen
+    içerik kimliğini doğrudan belirlemeyecek şekilde sınırlandırılır.
+    Verilerin reklam amacıyla kullanılmaz ve satılmaz.
+  </p>
+
+  <h2>6. Toplama yöntemi</h2>
+  <p>Veriler; uygulamaya ve siteye girdiğin bilgiler, izin verdiğin Health Connect / Apple Sağlık okumaları ve kullandığın özellikler aracılığıyla elektronik ortamda otomatik ya da kısmen otomatik yollarla toplanır.</p>
+
+  <h2>7. Saklama süresi ve silme</h2>
+  <p>
+    Veriler hesabın açık kaldığı sürece saklanır. <b>Profil &gt; Hesap ve gizlilik &gt; Hesabımı ve verilerimi sil</b>
+    adımıyla hesabını, profilini, tüm günlük kayıtlarını, tariflerini, arkadaşlık isteklerini ve liderlik kaydını anında,
+    kalıcı olarak silebilirsin. Uygulamaya erişemiyorsan silme talebini e-postayla iletebilirsin.
+  </p>
+
+  <h2>8. Haklarınız (KVKK m.11)</h2>
+  <p>Veri sorumlusuna başvurarak; verilerinin işlenip işlenmediğini öğrenme, bilgi talep etme, işleme amacını ve amaca uygun kullanılıp kullanılmadığını öğrenme, aktarıldığı üçüncü kişileri bilme, eksik/yanlış işlenmişse düzeltilmesini, silinmesini veya yok edilmesini isteme ve bunların aktarılan kişilere bildirilmesini isteme, otomatik sistemlerle analiz sonucu aleyhine bir sonuç çıkmasına itiraz etme ve kanuna aykırı işleme nedeniyle zarara uğrarsan zararın giderilmesini talep etme haklarına sahipsin.</p>
+  <p>Başvurunu <b>{{ILETISIM_EPOSTA}}</b> adresine kayıtlı e-posta adresinden gönderebilirsin. Başvurular en geç 30 gün içinde ücretsiz sonuçlandırılır.</p>
+
+  <h2>9. Veri güvenliği</h2>
+  <p>Sağlık verilerine yalnızca hesap sahibinin erişebileceği veritabanı kuralları uygulanır; yapay zekâ sunucusu yalnızca oturum açmış kullanıcılara cevap verir; bağlantılar şifrelidir. Bir veri ihlali olursa Kişisel Verileri Koruma Kurulu'na ve etkilenen kişilere kanunda öngörülen süre içinde (72 saat) bildirim yapılır.</p>
+
+  <div class="box" id="acik-riza">
+    <h2 style="margin-top:0">Açık Rıza Metni</h2>
+    <p>
+      Yukarıdaki Aydınlatma Metni'ni okudum. YemekGym'i kullanabilmem için; <b>sağlık verilerimin</b> (boy, kilo, yaş,
+      cinsiyet, beslenme ve öğün kayıtları, su, antrenman, adım, aktif kalori, nabız, uyku ve koça yazdığım sağlık
+      bilgileri) 3. maddede sayılan amaçlarla işlenmesine ve 5. maddede sayılan hizmet sağlayıcılarına
+      <b>yurt dışına aktarılmasına</b> özgür irademle açık rıza veriyorum.
+    </p>
+    <p>Rızamı dilediğim zaman hesabımı silerek ya da veri sorumlusuna başvurarak geri alabileceğimi biliyorum.</p>
+  </div>
+
+  <p class="muted" style="margin-top:32px">YemekGym tıbbi teşhis veya tedavi sunmaz. Sağlıkla ilgili kararlar için bir sağlık profesyoneline danış. · <a href="/privacy.html">Gizlilik Politikası</a></p>
+</body>
+</html>

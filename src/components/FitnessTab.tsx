@@ -50,7 +50,7 @@ export default function FitnessTab({ onLogWorkout, onStartWorkout, triggerNotifi
         setError(data.error || 'Plan türetilemedi. Lütfen daha sonra tekrar deneyiniz.');
       }
     } catch (err: any) {
-      setError('Kişisel fitness planlayıcısı bağlantı hatası.');
+      setError(err?.message || 'Plan oluşturulamadı. Tekrar dene.');
     } finally {
       setGenerating(false);
     }

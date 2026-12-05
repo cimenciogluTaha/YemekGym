@@ -363,7 +363,7 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
           <Trophy className="w-8 h-8" />
         </div>
         <h2 className={`text-3xl font-extrabold tracking-tight ${theme === 'light' ? 'text-zinc-900' : 'text-white'}`}>Lider Tablosu</h2>
-        <p className={`text-sm mt-2 ${theme === 'light' ? 'text-zinc-600' : 'text-gray-400'}`}>Her adımın seni zirveye taşır. Arkadaşlarınla ve diğer VitaCore üyeleriyle rekabet et.</p>
+        <p className={`text-sm mt-2 ${theme === 'light' ? 'text-zinc-600' : 'text-gray-400'}`}>Her adımın seni zirveye taşır. Arkadaşlarınla ve diğer YemekGym kullanıcılarıyla rekabet et.</p>
       </div>
 
       {/* TABS */}

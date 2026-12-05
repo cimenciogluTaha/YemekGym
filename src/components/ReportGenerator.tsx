@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Award, CheckCircle2, AlertTriangle, Lightbulb, FileText, Printer, RefreshCw, Send, ShieldCheck, HeartPulse } from 'lucide-react';
 import { FoodLogItem, ExerciseLogItem } from '../types';
+import toast from 'react-hot-toast';
 import { callAI } from '../utils/aiClient';
 
 interface HealthReport {
@@ -96,32 +97,9 @@ export default function ReportGenerator({
         setDoctorNotes(data.report.summaryText || "");
         localStorage.setItem('vitacore_ai_health_report', JSON.stringify(data.report));
       }
-    } catch (e) {
+    } catch (e: any) {
       console.error(e);
-      // Fallback fallback generator
-      const fallbackReport: HealthReport = {
-        overallScore: 82,
-        metabolismScore: 78,
-        sleepScore: 85,
-        activityScore: 82,
-        summaryText: "Klinik diyetisyen analizlerine göre genel su tüketiminiz harika, ancak egzersiz sıklığınızı ve direnç antrenmanlarını haftada 4 güne çıkarma şansınız bulunuyor.",
-        strengths: [
-          "Tüketilen su miktarı hedeflenen limitlerle son derece uyumlu.",
-          "Uyku sirkadyen ritmi düzenli ve uyku kalitesi yüksek görünüyor.",
-          "Günlük alınan protein oranı kas onarımı için yeterlidir."
-        ],
-        weaknesses: [
-          "Net kalori dengesi gün sonunda hafif aşılmış görünüyor.",
-          "Haftalık antrenman bütçesindeki kardiyo sıklığı arttırılabilir."
-        ],
-        recommendations: [
-          "Özellikle akşam 19:30'dan sonra ağır kalorili ve basit şekerli gıdalardan kaçının.",
-          "Uykudan önceki son 2 saatte mavi ışık maruziyetini tamamen sonlandırın."
-        ]
-      };
-      setReport(fallbackReport);
-      setDoctorNotes(fallbackReport.summaryText);
-      localStorage.setItem('vitacore_ai_health_report', JSON.stringify(fallbackReport));
+      toast.error(e?.message || 'Rapor hazırlanamadı. Tekrar dene.');
     } finally {
       setLoading(false);
     }
@@ -151,7 +129,7 @@ export default function ReportGenerator({
               <HeartPulse className="w-5 h-5 text-purple-400 animate-pulse" />
               <div>
                 <h3 className="font-extrabold text-white text-sm uppercase tracking-wider">AI Sağlık Karnesi</h3>
-                <p className="text-[10px] text-gray-400 font-sans">Gemini Destekli Biyometrik Klinik Raporlama</p>
+                <p className="text-[10px] text-gray-400 font-sans">Yapay zekâ ile beslenme ve aktivite özeti · tıbbi teşhis değildir</p>
               </div>
             </div>
 
@@ -214,7 +192,7 @@ export default function ReportGenerator({
 
                 {/* Grid items */}
                 <div className="space-y-2">
-                  <h4 className="text-[10px] text-gray-400 font-bold uppercase tracking-widest font-mono">Güçlü Klinik Yönler</h4>
+                  <h4 className="text-[10px] text-gray-400 font-bold uppercase tracking-widest font-mono">Güçlü Yönler</h4>
                   <ul className="space-y-1.5 text-xs text-gray-300 pl-1">
                     {report.strengths.slice(0,3).map((st, idx) => (
                       <li key={idx} className="flex gap-2 items-start py-0.5">
@@ -232,7 +210,7 @@ export default function ReportGenerator({
               <div className="p-4 rounded-full bg-[#1A1E29] border border-white/5">
                 <HeartPulse className="w-8 h-8 text-purple-400 animate-pulse" />
               </div>
-              <h4 className="font-bold text-white text-sm label-font">Klinik Rapor Hazırlanmadı</h4>
+              <h4 className="font-bold text-white text-sm label-font">Özet Henüz Hazırlanmadı</h4>
               <p className="text-xs text-gray-450 max-w-[280px] leading-relaxed">
                 Tüm kilo geçmişinizi, uyku kayıtlarınızı, günlük su ve kalori bütçe verilerinizi analiz eden AI Diyetisyen Raporunu oluşturmak için üstteki butona tıklayın!
               </p>
@@ -256,7 +234,7 @@ export default function ReportGenerator({
               className="w-full h-40 bg-[#0F1117] border border-white/10 rounded-2xl p-4 text-xs text-white focus:outline-none focus:border-purple-500 font-sans leading-relaxed tracking-wide shadow-inner resize-none mb-3"
               value={doctorNotes}
               onChange={e => setDoctorNotes(e.target.value)}
-              placeholder="Yazdırılacak rapora eklemek istediğiniz klinik ve gıda notlarını buraya yazın..."
+              placeholder="Yazdırılacak rapora eklemek istediğiniz sağlık ve beslenme notlarını buraya yazın..."
             />
 
             <button
@@ -276,18 +254,17 @@ export default function ReportGenerator({
         <div className="border-b-2 border-emerald-500/10 pb-6 flex flex-col sm:flex-row justify-between items-start gap-4">
           <div>
             <span className="text-[9px] bg-emerald-500/10 text-emerald-400 px-2.5 py-1 rounded-full font-mono font-bold uppercase tracking-wider print:text-xs">
-              VITACORE MEDICAL SUITE v2.0
+              YEMEKGYM SAĞLIK ÖZETİ
             </span>
             <h2 className="text-2xl font-black text-white mt-1 leading-tight uppercase font-sans tracking-wide print:text-black">
-              Klinik Diyetisyen Raporu
+              Beslenme ve Aktivite Özeti
             </h2>
             <p className="text-xs text-gray-450 mt-1 font-mono">Veri Kayıt Tarihi: {new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
           </div>
 
           <div className="text-left sm:text-right font-mono text-[10px] text-gray-400 space-y-1">
-            <strong>Analiz Laboratuvarı:</strong>
-            <p className="print:text-black">VitaCore AI Engine</p>
-            <p className="text-purple-400 font-extrabold print:text-black">Wellness Skoru: {wellnessPts} Puan</p>
+            <strong>Hazırlayan:</strong>
+            <p className="print:text-black">YemekGym yapay zekâ</p>
           </div>
         </div>
 
@@ -306,7 +283,7 @@ export default function ReportGenerator({
             <span className="text-sm font-black text-white block mt-1 print:text-black">{calorieGoal} kcal</span>
           </div>
           <div className="bg-[#0A0C10]/45 p-4 rounded-xl border border-white/5 print:border-black/10 print:bg-transparent">
-            <span className="text-[9px] text-gray-500 uppercase font-mono font-extrabold block">Klinik Durum</span>
+            <span className="text-[9px] text-gray-500 uppercase font-mono font-extrabold block">Genel Durum</span>
             <span className="text-sm font-black text-emerald-400 block mt-1 print:text-black">Aktif Analiz</span>
           </div>
         </div>
@@ -377,7 +354,7 @@ export default function ReportGenerator({
         {/* Doctor clinical comments */}
         <div className="bg-[#0A0C10]/45 p-6 rounded-2xl border border-white/5 space-y-3 print:bg-transparent print:border-black/10">
           <h3 className="text-xs font-black text-white uppercase tracking-wider font-mono flex items-center gap-1.5 print:text-black">
-            📋 Diyetisyen / Klinik Değerlendirme Yorumları
+            📋 Değerlendirme ve Notlar
           </h3>
           <p className="text-xs text-gray-300 leading-relaxed font-sans whitespace-pre-line print:text-black">
             {doctorNotes}
@@ -388,8 +365,8 @@ export default function ReportGenerator({
         <div className="flex justify-end pt-10">
           <div className="w-64 text-center text-xs text-gray-500 font-mono">
             <div className="border-t border-dashed border-white/10 pt-4 print:border-black/20" />
-            <span className="font-extrabold block text-white print:text-black">Klinik Hekim İmza</span>
-            <span className="text-[10px] text-gray-500 block mt-0.5">VitaCore AI Medical Suite</span>
+            <span className="font-extrabold block text-white print:text-black">Diyetisyen / Hekim Notu</span>
+            <span className="text-[10px] text-gray-500 block mt-0.5">Bu özet yapay zekâ ile hazırlanır; tıbbi teşhis değildir.</span>
           </div>
         </div>
 

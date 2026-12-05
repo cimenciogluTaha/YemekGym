@@ -101,14 +101,35 @@ export async function callAI<T = any>(action: AIAction, body: Record<string, unk
     /* oturum yoksa anonim devam */
   }
 
-  const response = await fetch(`${API_BASE}/api/gemini/${action}`, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({ ...body, context: buildUserContext() }),
-  });
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    throw new Error('İnternet bağlantısı yok. Bağlanınca tekrar dene.');
+  }
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 90_000);
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}/api/gemini/${action}`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ ...body, context: buildUserContext() }),
+      signal: ctrl.signal,
+    });
+  } catch (e: any) {
+    throw new Error(e?.name === 'AbortError'
+      ? 'Yapay zekâ çok uzun sürdü. Biraz sonra tekrar dene.'
+      : 'Sunucuya ulaşılamadı. İnternet bağlantını kontrol edip tekrar dene.');
+  } finally {
+    clearTimeout(timer);
+  }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(data?.error || `AI isteği başarısız (${response.status})`);
+    const s = response.status;
+    const msg = s === 429 ? 'Kısa sürede çok fazla istek gönderildi. Bir dakika bekleyip tekrar dene.'
+      : s === 401 || s === 403 ? 'Oturumun sona ermiş olabilir. Çıkış yapıp tekrar giriş yap.'
+      : s === 413 ? 'Gönderilen dosya çok büyük. Daha küçük bir fotoğraf dene.'
+      : s >= 500 ? 'Yapay zekâ şu an yanıt veremiyor. Biraz sonra tekrar dene.'
+      : `İstek başarısız oldu (${s}).`;
+    throw new Error(data?.error && s < 500 ? data.error : msg);
   }
   return data as T;
 }

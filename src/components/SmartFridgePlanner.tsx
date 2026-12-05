@@ -3,6 +3,7 @@ import { Sparkles, Plus, Trash2, CheckCircle2, Volume2, VolumeX, Flame, Clock, A
 import { Recipe } from '../types';
 import { playPopSound } from '../utils/audio';
 import { callAI } from '../utils/aiClient';
+import toast from 'react-hot-toast';
 
 interface SmartFridgePlannerProps {
   onAddRecipeToSuggested: (recipe: Recipe) => void;
@@ -124,28 +125,9 @@ export default function SmartFridgePlanner({ onAddRecipeToSuggested }: SmartFrid
         setNutritionTip(data.recipe.tips || 'Öğününüzün yanında bir bardak su içmeyi unutmayın.');
         onAddRecipeToSuggested(generatedRecipe);
       }
-    } catch (e) {
+    } catch (e: any) {
       console.error(e);
-      // Fallback
-      const fallback: Recipe = {
-        recipeName: `Sote ${selectedIngredients[0]} Tabağı`,
-        prepTime: '15 Dakika',
-        calories: 320,
-        protein: 18,
-        carbs: 25,
-        fat: 10,
-        ingredients: [...selectedIngredients, 'Zeytinyağı', 'Tuz ve Karabiber'],
-        steps: [
-          'Tavayı zeytinyağı ile orta ateşte ısıtın.',
-          'Seçtiğiniz malzemeleri doğrayıp tavaya ilave edin.',
-          'Baharatları ekleyerek 10-12 dakika soteleyin.',
-          'Sıcak servis edin.'
-        ],
-        tips: 'Buzdolabındaki diğer yeşilliklerle zenginleştirebilirsiniz.'
-      };
-      setRecipeResult(fallback);
-      setNutritionTip(fallback.tips || '');
-      onAddRecipeToSuggested(fallback);
+      toast.error(e?.message || 'Tarif oluşturulamadı. Tekrar dene.');
     } finally {
       setLoading(false);
     }

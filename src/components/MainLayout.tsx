@@ -40,7 +40,8 @@ import {
   Search,
   MoreHorizontal,
   RotateCw,
-  X
+  X,
+  Target,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { tap, listenShortcuts, updateWidget } from '../utils/native';
@@ -54,6 +55,8 @@ import { onAuthStateChanged, signOut, User as FirebaseUser } from 'firebase/auth
 import { auth, db } from '../firebase';
 import { doc as fsDoc, getDoc as fsGetDoc, setDoc as fsSetDoc } from 'firebase/firestore';
 import Onboarding, { onboardedKey } from './Onboarding';
+import ConsentGate from './ConsentGate';
+import { hasValidConsent } from '../utils/account';
 
 // Modular Healthy living child tabs
 import Auth from './Auth';
@@ -70,7 +73,7 @@ import BreathingZone from './BreathingZone';
 import SleepRecovery from './SleepRecovery';
 import DailySupplements from './DailySupplements';
 
-// VitaCore 2.0 / Yemekçim 2.0 Premium Components
+// Ekstra modüller
 import WaveWaterTracker from './WaveWaterTracker';
 import SmartFridgePlanner from './SmartFridgePlanner';
 import VoiceCoach from './VoiceCoach';
@@ -474,6 +477,7 @@ export default function MainLayout() {
 
   const handleProfileSynced = (name: string, calLimit: number, waterGoal: number) => {
     setUserName(name);
+    setGoalUnset(false);
     setDailyLog(prev => ({
       ...prev,
       calorieGoal: calLimit,
@@ -483,15 +487,21 @@ export default function MainLayout() {
 
   // İlk açılış rehberi: profil hiç onaylanmadıysa göster
   const [showOnboarding, setShowOnboarding] = useState(false);
+  const [needsConsent, setNeedsConsent] = useState(false);
+  const [goalUnset, setGoalUnset] = useState(false);
   useEffect(() => {
     const uid = currentUser?.uid;
-    if (!uid) { setShowOnboarding(false); return; }
+    if (!uid) { setShowOnboarding(false); setNeedsConsent(false); return; }
     const skipped = !!localStorage.getItem(onboardedKey(uid)) || !!sessionStorage.getItem('vitacore_onboarding_skipped');
     let cancelled = false;
     fsGetDoc(fsDoc(db, 'users', uid))
       .then((snap) => {
         if (cancelled) return;
         const data = snap.exists() ? snap.data() : null;
+        // Kayıt formunda rıza verildiyse belge henüz yazılmamış olabilir
+        const justSignedUp = !!sessionStorage.getItem('vitacore_pending_consent');
+        setNeedsConsent(!hasValidConsent(data) && !justSignedUp);
+        setGoalUnset(!data?.profileConfirmed);
         if (data?.profileConfirmed) {
           localStorage.setItem(onboardedKey(uid), '1');
           // Kayıtlı kalori hedefini ve makroları bu cihaza uygula
@@ -647,7 +657,7 @@ export default function MainLayout() {
         setAiRecipeError('Tarif türetilemedi. Lütfen daha belirgin malzemeler yazıp veya başka bir görsel yükleyip tekrar deneyiniz.');
       }
     } catch (e: any) {
-      setAiRecipeError('Bağlantı hatası oluştu. Çevrimdışı akıllı şablon oluşturuluyor...');
+      setAiRecipeError(`${e?.message || 'Yapay zekâya ulaşılamadı.'} Yerine hazır bir şablon gösteriliyor.`);
       
       // Fallback manual trigger depending on whether they uploaded an image or typed text
       if (recipeImageBase64) {
@@ -718,7 +728,7 @@ export default function MainLayout() {
         setAiWorkoutError('Egzersiz programı oluşturulamadı.');
       }
     } catch (e: any) {
-      setAiWorkoutError('Bağlantı hatası. Çevrimdışı kütüphane yüklendi.');
+      setAiWorkoutError(`${e?.message || 'Yapay zekâya ulaşılamadı.'} Yerine hazır bir program gösteriliyor.`);
       // pick randomized default
       const musclesNameTurkishMap: Record<string, string> = {
         karin: 'Karın Bölgesi Core Devre',
@@ -889,13 +899,18 @@ export default function MainLayout() {
         isFixed={false} 
       />
 
-      {showOnboarding && currentUser && !showSplash && (
+      {needsConsent && currentUser && !showSplash && (
+        <ConsentGate onAccepted={() => setNeedsConsent(false)} onSignOut={handleSignOut} />
+      )}
+
+      {showOnboarding && !needsConsent && currentUser && !showSplash && (
         <Onboarding
           uid={currentUser.uid}
           initialName={userName}
           onDone={(name, cal) => {
             handleProfileSynced(name, cal, dailyLog.waterLimit || 3000);
             setShowOnboarding(false);
+            setGoalUnset(false);
             triggerNotification(`🎯 Hazırsın ${name.split(' ')[0]}! Günlük hedefin ${cal} kcal.`);
           }}
           onSkip={() => {
@@ -1086,6 +1101,23 @@ export default function MainLayout() {
               }} 
             />
 
+            {goalUnset && !showOnboarding && (
+              <button
+                type="button"
+                onClick={() => setShowOnboarding(true)}
+                className="w-full text-left bg-[#15181F] border border-amber-500/30 rounded-3xl p-4 flex items-center gap-3 cursor-pointer"
+              >
+                <div className="w-10 h-10 rounded-2xl bg-amber-500/15 text-amber-500 flex items-center justify-center shrink-0">
+                  <Target className="w-5 h-5" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-bold text-white">Hedefini ayarla</p>
+                  <p className="text-xs text-gray-400">Şu an genel bir hedef ({dailyLog.calorieGoal} kcal) kullanılıyor. 1 dakikada sana özel hesaplayalım.</p>
+                </div>
+                <ChevronRight className="w-4 h-4 text-gray-500 shrink-0" />
+              </button>
+            )}
+
             <TodayPlanCard onOpen={() => setActiveTab('plan')} />
             <QuickAddCard />
 
@@ -1135,60 +1167,35 @@ export default function MainLayout() {
               </div>
 
               {/* macros distribution summary */}
-              <div className="bg-[#15181F] p-6 rounded-3xl border border-white/5 flex-1 flex flex-col justify-center">
-                <h3 className="text-xs uppercase tracking-widest text-gray-400 font-semibold mb-6 flex items-center justify-between">
+              <div className="bg-[#15181F] p-4 sm:p-6 rounded-3xl border border-white/5 flex-1 flex flex-col justify-center">
+                <h3 className="text-xs uppercase tracking-widest text-gray-400 font-semibold mb-4 sm:mb-6 flex items-center justify-between">
                   <span>Mevcut Makrolar</span>
                   <span className="text-[9px] text-gray-600 bg-gray-900 px-2 py-1 rounded-full">GÜNLÜK HEDEF</span>
                 </h3>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  {/* Protein */}
-                  <div className="bg-[#0A0B0E] py-6 px-4 rounded-2xl flex flex-col items-center justify-center relative overflow-hidden group border border-white/[0.02] hover:border-emerald-500/20 transition-colors">
-                    <div className="absolute inset-0 bg-emerald-500/5 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-                    <svg className="w-[100px] h-[100px] transform -rotate-90">
-                      <circle cx="50" cy="50" r="42" className="stroke-gray-900" strokeWidth="8" fill="none" />
-                      <circle cx="50" cy="50" r="42" className="stroke-emerald-500 transition-all duration-1000 ease-out" strokeWidth="8" fill="none" strokeDasharray="263.89" strokeDashoffset={263.89 - (Math.min(100, (totalProtein / macroGoal.protein) * 100) / 100) * 263.89} strokeLinecap="round" />
-                    </svg>
-                    <div className="absolute flex flex-col items-center justify-center" style={{ top: '60px' }}>
-                      <span className="text-white font-black text-2xl leading-none">{totalProtein}</span>
-                      <span className="text-[10px] text-gray-500 font-bold uppercase mt-1">/ {macroGoal.protein}g</span>
-                    </div>
-                    <div className="mt-5 text-center relative z-10 w-full pt-4 border-t border-white/5">
-                      <span className="text-xs text-emerald-400 font-bold uppercase tracking-wider block">Protein</span>
-                      <span className="text-[10px] text-gray-500 leading-tight block mt-1 whitespace-nowrap">Kas Onarımı</span>
-                    </div>
-                  </div>
-                  {/* Carbs */}
-                  <div className="bg-[#0A0B0E] py-6 px-4 rounded-2xl flex flex-col items-center justify-center relative overflow-hidden group border border-white/[0.02] hover:border-amber-500/20 transition-colors">
-                    <div className="absolute inset-0 bg-amber-500/5 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-                    <svg className="w-[100px] h-[100px] transform -rotate-90">
-                      <circle cx="50" cy="50" r="42" className="stroke-gray-900" strokeWidth="8" fill="none" />
-                      <circle cx="50" cy="50" r="42" className="stroke-amber-500 transition-all duration-1000 ease-out" strokeWidth="8" fill="none" strokeDasharray="263.89" strokeDashoffset={263.89 - (Math.min(100, (totalCarbs / macroGoal.carbs) * 100) / 100) * 263.89} strokeLinecap="round" />
-                    </svg>
-                    <div className="absolute flex flex-col items-center justify-center" style={{ top: '60px' }}>
-                      <span className="text-white font-black text-2xl leading-none">{totalCarbs}</span>
-                      <span className="text-[10px] text-gray-500 font-bold uppercase mt-1">/ {macroGoal.carbs}g</span>
-                    </div>
-                    <div className="mt-5 text-center relative z-10 w-full pt-4 border-t border-white/5">
-                      <span className="text-xs text-amber-500 font-bold uppercase tracking-wider block">Karb</span>
-                      <span className="text-[10px] text-gray-500 leading-tight block mt-1 whitespace-nowrap">Enerji</span>
-                    </div>
-                  </div>
-                  {/* Fat */}
-                  <div className="bg-[#0A0B0E] py-6 px-4 rounded-2xl flex flex-col items-center justify-center relative overflow-hidden group border border-white/[0.02] hover:border-rose-500/20 transition-colors">
-                    <div className="absolute inset-0 bg-rose-500/5 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-                    <svg className="w-[100px] h-[100px] transform -rotate-90">
-                      <circle cx="50" cy="50" r="42" className="stroke-gray-900" strokeWidth="8" fill="none" />
-                      <circle cx="50" cy="50" r="42" className="stroke-rose-500 transition-all duration-1000 ease-out" strokeWidth="8" fill="none" strokeDasharray="263.89" strokeDashoffset={263.89 - (Math.min(100, (totalFat / macroGoal.fat) * 100) / 100) * 263.89} strokeLinecap="round" />
-                    </svg>
-                    <div className="absolute flex flex-col items-center justify-center" style={{ top: '60px' }}>
-                      <span className="text-white font-black text-2xl leading-none">{totalFat}</span>
-                      <span className="text-[10px] text-gray-500 font-bold uppercase mt-1">/ {macroGoal.fat}g</span>
-                    </div>
-                    <div className="mt-5 text-center relative z-10 w-full pt-4 border-t border-white/5">
-                      <span className="text-xs text-rose-500 font-bold uppercase tracking-wider block">Yağ</span>
-                      <span className="text-[10px] text-gray-500 leading-tight block mt-1 whitespace-nowrap">Hormon</span>
-                    </div>
-                  </div>
+                <div className="grid grid-cols-3 gap-2 sm:gap-4">
+                  {([
+                    { key: 'protein', label: 'Protein', sub: 'Kas onarımı', val: totalProtein, goal: macroGoal.protein, ring: 'stroke-emerald-500', text: 'text-emerald-400' },
+                    { key: 'carbs', label: 'Karb', sub: 'Enerji', val: totalCarbs, goal: macroGoal.carbs, ring: 'stroke-amber-500', text: 'text-amber-500' },
+                    { key: 'fat', label: 'Yağ', sub: 'Hormon', val: totalFat, goal: macroGoal.fat, ring: 'stroke-rose-500', text: 'text-rose-500' },
+                  ] as const).map((m) => {
+                    const pct = Math.min(100, m.goal > 0 ? (m.val / m.goal) * 100 : 0);
+                    return (
+                      <div key={m.key} className="bg-[#0A0B0E] py-4 px-2 sm:py-6 sm:px-4 rounded-2xl flex flex-col items-center justify-center border border-white/[0.02]">
+                        <div className="relative w-[72px] h-[72px] sm:w-[100px] sm:h-[100px]">
+                          <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
+                            <circle cx="50" cy="50" r="42" className="stroke-gray-900" strokeWidth="9" fill="none" />
+                            <circle cx="50" cy="50" r="42" className={`${m.ring} transition-all duration-1000 ease-out`} strokeWidth="9" fill="none" strokeDasharray="263.89" strokeDashoffset={263.89 - (pct / 100) * 263.89} strokeLinecap="round" />
+                          </svg>
+                          <div className="absolute inset-0 flex flex-col items-center justify-center">
+                            <span className="text-white font-black text-lg sm:text-2xl leading-none">{Math.round(m.val)}</span>
+                            <span className="text-[9px] sm:text-[10px] text-gray-500 font-bold mt-0.5">/ {m.goal}g</span>
+                          </div>
+                        </div>
+                        <span className={`mt-3 text-[11px] sm:text-xs ${m.text} font-bold uppercase tracking-wider`}>{m.label}</span>
+                        <span className="text-[10px] text-gray-500 leading-tight hidden sm:block mt-0.5">{m.sub}</span>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 

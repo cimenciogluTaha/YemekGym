@@ -7,6 +7,7 @@ import {
   User as FirebaseUser, updateProfile } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { auth, db, googleProvider, handleFirestoreError, OperationType } from '../firebase';
+import { KVKK_URL, EXPLICIT_CONSENT_URL, newConsent } from '../utils/account';
 import { isNativeApp, nativeGoogleSignIn } from '../utils/nativeGoogleSignIn';
 import { Mail, Lock, User as UserIcon, Sparkles, LogIn, ChevronRight, AlertCircle, Info } from 'lucide-react';
 
@@ -24,6 +25,7 @@ export default function Auth({ onAuthSuccess, triggerNotification }: AuthProps) 
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [loading, setLoading] = useState(false);
+  const [consent, setConsent] = useState(false);
 
   const handleEmailAuth = async (e: FormEvent) => {
     e.preventDefault();
@@ -33,6 +35,11 @@ export default function Auth({ onAuthSuccess, triggerNotification }: AuthProps) 
 
     if (!email || (!resetMode && !password)) {
       setError('Lütfen tüm zorunlu alanları doldurun.');
+      setLoading(false);
+      return;
+    }
+    if (isSignUp && !resetMode && !consent) {
+      setError('Devam etmek için sağlık verilerinin işlenmesine açık rıza vermen gerekiyor.');
       setLoading(false);
       return;
     }
@@ -47,6 +54,7 @@ export default function Auth({ onAuthSuccess, triggerNotification }: AuthProps) 
         // Create user
         // Hesap oluşur oluşmaz uygulama ismi okur; kayıtta yazılanı önceden bırak
         if (name.trim()) sessionStorage.setItem('vitacore_pending_name', name.trim().slice(0, 100));
+        sessionStorage.setItem('vitacore_pending_consent', '1'); // rıza formda verildi; belge birazdan yazılır
         const credential = await createUserWithEmailAndPassword(auth, email, password);
         const user = credential.user;
         if (name.trim()) {
@@ -60,6 +68,7 @@ export default function Auth({ onAuthSuccess, triggerNotification }: AuthProps) 
           email: user.email,
           displayName: name || user.email?.split('@')[0] || 'Kullanıcı',
           createdAt: new Date().toISOString(),
+          kvkkConsent: newConsent(),
           // Vücut ölçüleri kullanıcı Profil sekmesinde girene kadar boş kalır (AI uydurma değerlerle kişiselleştirmesin)
         };
 
@@ -92,6 +101,7 @@ export default function Auth({ onAuthSuccess, triggerNotification }: AuthProps) 
       } else if (err.message) {
         localizedError = err.message;
       }
+      sessionStorage.removeItem('vitacore_pending_consent');
       setError(localizedError);
     } finally {
       setLoading(false);
@@ -147,8 +157,8 @@ export default function Auth({ onAuthSuccess, triggerNotification }: AuthProps) 
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-600 flex items-center justify-center mx-auto mb-4 shadow-lg shadow-emerald-500/20">
             <Sparkles className="w-6 h-6 text-black" />
           </div>
-          <h2 className="text-2xl font-extrabold text-white tracking-tight">VitaCore Auth Hub</h2>
-          <p className="text-gray-400 text-xs mt-1.5">Premium Yapay Zeka & Sağlıklı Yaşam Portalı</p>
+          <h2 className="text-2xl font-extrabold text-white tracking-tight">YemekGym</h2>
+          <p className="text-gray-400 text-xs mt-1.5">Yapay zekâ destekli beslenme ve spor takibi</p>
         </div>
 
         {error && (
@@ -173,7 +183,7 @@ export default function Auth({ onAuthSuccess, triggerNotification }: AuthProps) 
                 <UserIcon className="absolute left-3.5 top-3.5 w-4 h-4 text-gray-500" />
                 <input
                   type="text"
-                  placeholder="Taha Çimencioğlu"
+                  placeholder="Adın Soyadın"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   className="w-full bg-[#1A1E29] border border-white/10 rounded-xl py-3 pl-10 pr-4 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500 font-medium"
@@ -223,6 +233,27 @@ export default function Auth({ onAuthSuccess, triggerNotification }: AuthProps) 
             </div>
           )}
 
+          {isSignUp && !resetMode && (
+            <div className="space-y-2 text-[11px] leading-relaxed text-gray-400">
+              <p>
+                Kişisel verilerin, <a href={KVKK_URL} target="_blank" rel="noopener noreferrer" className="text-emerald-400 font-bold underline">Aydınlatma Metni</a>'nde
+                anlatıldığı şekilde işlenir.
+              </p>
+              <label className="flex items-start gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={consent}
+                  onChange={(e) => setConsent(e.target.checked)}
+                  className="mt-0.5 w-4 h-4 accent-emerald-500 shrink-0"
+                />
+                <span>
+                  Sağlık verilerimin (kilo, boy, beslenme, adım, uyku, nabız) işlenmesine ve hizmet için yurt dışındaki
+                  sunuculara aktarılmasına <a href={EXPLICIT_CONSENT_URL} target="_blank" rel="noopener noreferrer" className="text-emerald-400 font-bold underline">açık rıza</a> veriyorum.
+                </span>
+              </label>
+            </div>
+          )}
+
           <button
             type="submit"
             disabled={loading}
@@ -261,6 +292,9 @@ export default function Auth({ onAuthSuccess, triggerNotification }: AuthProps) 
             </svg>
             Google ile Giriş Yap
           </button>
+          <p className="text-[10px] text-gray-500 text-center leading-relaxed">
+            Google ile devam edersen <a href={KVKK_URL} target="_blank" rel="noopener noreferrer" className="underline">Aydınlatma Metni</a>'ni okumuş sayılırsın; açık rıza ilk girişte ayrıca sorulur.
+          </p>
         </div>
 
         <div className="mt-6 text-center text-xs text-gray-400">
