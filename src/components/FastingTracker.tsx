@@ -2,9 +2,14 @@ import { useState, useEffect } from 'react';
 import { Timer, Zap, Flame, Info } from 'lucide-react';
 
 export default function FastingTracker() {
-  const [isFasting, setIsFasting] = useState(false);
-  const [fastingStartTime, setFastingStartTime] = useState<Date | null>(null);
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  // Başlangıç zamanı saklanır: sayfa yenilense ya da uygulama kapansa da oruç sürer.
+  const [fastingStartTime, setFastingStartTime] = useState<Date | null>(() => {
+    const v = localStorage.getItem('vitacore_fasting_start');
+    return v ? new Date(Number(v)) : null;
+  });
+  const isFasting = fastingStartTime !== null;
+  const [elapsedSeconds, setElapsedSeconds] = useState(() =>
+    fastingStartTime ? Math.floor((Date.now() - fastingStartTime.getTime()) / 1000) : 0);
 
   const goalHours = 16;
   const goalSeconds = goalHours * 3600;
@@ -23,12 +28,13 @@ export default function FastingTracker() {
 
   const toggleFasting = () => {
     if (isFasting) {
-      setIsFasting(false);
+      localStorage.removeItem('vitacore_fasting_start');
       setFastingStartTime(null);
       setElapsedSeconds(0);
     } else {
-      setIsFasting(true);
-      setFastingStartTime(new Date());
+      const now = new Date();
+      localStorage.setItem('vitacore_fasting_start', String(now.getTime()));
+      setFastingStartTime(now);
       setElapsedSeconds(0);
     }
   };

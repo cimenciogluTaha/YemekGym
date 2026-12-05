@@ -500,7 +500,7 @@ const generateWeeklyPlan: Handler = async (body, ctx) => {
 };
 
 // ─── Akıllı saat eğilim yorumu ────────────────────────────────────
-interface TrendDay { date: string; steps?: number; calories?: number; sleepMinutes?: number; restingHeartRate?: number; weight?: number; eaten?: number }
+interface TrendDay { date: string; steps?: number; calories?: number; sleepMinutes?: number; restingHeartRate?: number; weight?: number; eaten?: number; protein?: number; water?: number }
 
 function sanitizeTrend(raw: unknown): TrendDay[] {
   if (!Array.isArray(raw)) return [];
@@ -513,6 +513,8 @@ function sanitizeTrend(raw: unknown): TrendDay[] {
     restingHeartRate: n(d?.restingHeartRate, 200),
     weight: n(d?.weight, 350),
     eaten: n(d?.eaten, 20000),
+    protein: n(d?.protein, 1000),
+    water: n(d?.water, 20000),
   })).filter((d) => d.date);
 }
 
@@ -540,11 +542,13 @@ function ruleBasedTrends(days: TrendDay[]) {
 const analyzeTrends: Handler = async (body, ctx) => {
   const days = sanitizeTrend(body.days);
   if (days.length < 2) return bad("Yorum için en az 2 günlük veri gerekli.");
+  const weekly = body.period === "week";
   const table = days
-    .map((d) => `${d.date}: adım ${d.steps ?? "-"}, aktif kcal ${d.calories ?? "-"}, uyku ${d.sleepMinutes ?? "-"} dk, dinlenik nabız ${d.restingHeartRate ?? "-"}, kilo ${d.weight ?? "-"}, yenilen kcal ${d.eaten ?? "-"}`)
+    .map((d) => `${d.date}: adım ${d.steps ?? "-"}, aktif kcal ${d.calories ?? "-"}, uyku ${d.sleepMinutes ?? "-"} dk, dinlenik nabız ${d.restingHeartRate ?? "-"}, kilo ${d.weight ?? "-"}, yenilen kcal ${d.eaten ?? "-"}, protein ${d.protein ?? "-"} g, su ${d.water ?? "-"} ml`)
     .join("\n");
   const prompt =
     `Kullanıcının akıllı saat ve beslenme günlüğünden son ${days.length} günlük verisi:\n${table}\n\n` +
+    (weekly ? `Bu, kullanıcının geçen haftasının raporu. Haftayı değerlendir (tutarlılık, protein ve kalori hedefi, hareket, uyku); bu hafta için tek ve somut bir hedef öner. ` : "") +
     `Eğilimleri yorumla: artış/azalış, günler arası ilişki (ör. kısa uyku sonrası daha fazla yeme, düşük adım), hedefe göre durum. ` +
     `Uydurma veri kullanma; '-' olan değerleri yok say.` +
     contextBlock(ctx);
