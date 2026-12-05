@@ -3,6 +3,7 @@ import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db, auth, handleFirestoreError, OperationType } from '../firebase';
 import { Scale, Heart, Shield, Award, Sparkles, Save, Calculator, AlertTriangle, ArrowRightLeft, Sun, Moon } from 'lucide-react';
 import LoginCalendar from './LoginCalendar';
+import ThemeSwitch from './micro/ThemeSwitch';
 import AccountPrivacyCard from './AccountPrivacyCard';
 import Badges from './Badges';
 import { PROFILE_STORAGE_KEY } from '../utils/aiClient';
@@ -383,29 +384,9 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
           {/* THEME TOGGLE CARD */}
           <div className={`p-4 rounded-xl border ${isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-white/5 border-white/5'} space-y-3`}>
             <span className={`text-[10px] font-bold uppercase tracking-wider block ${labelText}`}>Görünüm Teması</span>
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                onClick={() => onThemeChange && onThemeChange('light')}
-                className={`py-2 px-3 rounded-lg flex items-center justify-center gap-2 text-xs font-bold transition-all cursor-pointer ${
-                  isLight 
-                    ? 'bg-emerald-500 text-black shadow-md' 
-                    : 'bg-zinc-800/50 hover:bg-zinc-800 text-gray-400 hover:text-white'
-                }`}
-              >
-                <Sun className="w-4 h-4" />
-                Açık Tema
-              </button>
-              <button
-                onClick={() => onThemeChange && onThemeChange('dark')}
-                className={`py-2 px-3 rounded-lg flex items-center justify-center gap-2 text-xs font-bold transition-all cursor-pointer ${
-                  !isLight 
-                    ? 'bg-emerald-500 text-black shadow-md' 
-                    : 'bg-zinc-200/50 hover:bg-zinc-200 text-zinc-700 hover:text-zinc-950'
-                }`}
-              >
-                <Moon className="w-4 h-4" />
-                Koyu Tema
-              </button>
+            <div className="flex items-center justify-between gap-3">
+              <span className={`text-xs ${labelText}`}>{isLight ? 'Açık tema kullanılıyor' : 'Koyu tema kullanılıyor'}</span>
+              <ThemeSwitch theme={isLight ? 'light' : 'dark'} onChange={(t) => onThemeChange && onThemeChange(t)} />
             </div>
           </div>
         </div>

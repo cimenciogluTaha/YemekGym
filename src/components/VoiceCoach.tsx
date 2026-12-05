@@ -3,6 +3,10 @@ import { Mic, MicOff, Volume2, VolumeX, Sparkles, Send, User, Bot, HelpCircle, C
 import { callAI } from '../utils/aiClient';
 import { addMemories, getMemoryLocal, removeMemory, syncMemory, type MemoryItem } from '../utils/userData';
 import { Brain, X } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import VoiceNote from './micro/VoiceNote';
+import { useVoiceNote } from './micro/useVoiceNote';
+import { useTheme } from '../contexts/ThemeContext';
 
 interface ChatMessage {
   sender: 'user' | 'coach';
@@ -63,17 +67,17 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
   useEffect(() => { syncMemory().then(setMemory); }, []);
 
   // --- TAB 1: AI COACH CHAT STATE ---
+  const { theme } = useTheme();
+  const light = theme === 'light';
   const [messages, setMessages] = useState<ChatMessage[]>([
     { sender: 'coach', text: "Merhaba! Ben YemekGym koçunum. Beslenme, egzersiz ve sağlıklı yaşam hakkında bana sesli ya da yazılı danışabilirsiniz." }
   ]);
   const [inputText, setInputText] = useState('');
-  const [isListeningCoach, setIsListeningCoach] = useState(false);
   const [loadingCoach, setLoadingCoach] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
 
   // --- TAB 2: OVERBEY MEAL PARSER STATE (Formerly "Sesle Logla") ---
   const [description, setDescription] = useState('');
-  const [isListeningParser, setIsListeningParser] = useState(false);
   const [parsing, setParsing] = useState(false);
   const [results, setResults] = useState<ParsedFood[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -90,25 +94,11 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
 
   // Audio References
   const synthRef = useRef<SpeechSynthesis | null>(typeof window !== 'undefined' ? window.speechSynthesis : null);
-  const recognitionRef = useRef<any>(null);
   const endOfChatRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     endOfChatRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, loadingCoach]);
-
-  // Handle Speech Recognition Setup
-  useEffect(() => {
-    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (SpeechRecognition) {
-      const rec = new SpeechRecognition();
-      rec.lang = 'tr-TR';
-      rec.continuous = false;
-      rec.interimResults = false;
-
-      recognitionRef.current = rec;
-    }
-  }, []);
 
   // --- TTS Synthesis Speech engine ---
   const stopSpeaking = () => {
@@ -138,35 +128,14 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
   };
 
   // --- Actions for Tab 1 (AI Coach Chat) ---
+  const coachVoice = useVoiceNote({
+    onFinal: (text) => handleSendMessage(text),
+    onError: (m) => triggerNotification?.(`🎙️ ${m}`),
+  });
+  const isListeningCoach = coachVoice.listening;
   const toggleListenCoach = () => {
-    if (!recognitionRef.current) {
-      alert("Maalesef tarayıcınız ses tanımayı desteklemiyor. Lütfen mikrofon izinlerini kontrol edin.");
-      return;
-    }
-
-    if (isListeningCoach) {
-      recognitionRef.current.stop();
-    } else {
-      recognitionRef.current.continuous = false;
-      stopSpeaking();
-      recognitionRef.current.onstart = () => {
-        setIsListeningCoach(true);
-      };
-      recognitionRef.current.onerror = (e: any) => {
-        console.warn("Speech error", e);
-        setIsListeningCoach(false);
-      };
-      recognitionRef.current.onend = () => {
-        setIsListeningCoach(false);
-      };
-      recognitionRef.current.onresult = (event: any) => {
-        const transcript = event.results[0][0].transcript;
-        if (transcript) {
-          handleSendMessage(transcript);
-        }
-      };
-      recognitionRef.current.start();
-    }
+    if (!coachVoice.listening) stopSpeaking();
+    coachVoice.toggle();
   };
 
   const handleSendMessage = async (text: string) => {
@@ -219,47 +188,25 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
   };
 
   // --- Actions for Tab 2 (Voice Parser - Sesle Logla) ---
+  // Uzun malzeme listeleri için kısa duraklamalarda kesilmez; kullanıcı durdurunca biter
+  const parserVoice = useVoiceNote({
+    continuous: true,
+    onPartial: (t) => setDescription(transcriptRef.current ? `${transcriptRef.current} ${t}` : t),
+    onFinal: (t) => {
+      const full = transcriptRef.current ? `${transcriptRef.current} ${t}` : t;
+      setDescription(full);
+      parseDescriptionText(full, true);
+    },
+    onError: (m) => triggerNotification?.(`🎙️ ${m}`),
+  });
+  const isListeningParser = parserVoice.listening;
   const toggleListenParser = () => {
-    if (!recognitionRef.current) {
-      if (triggerNotification) triggerNotification('🎙️ Tarayıcınız ses tanıma özelliğini desteklemiyor.');
-      return;
-    }
-
-    if (isListeningParser) {
-      recognitionRef.current.stop();
-    } else {
-      // Uzun malzeme listeleri için kısa duraklamalarda kesilmesin; kullanıcı mikrofona tekrar basınca biter
-      recognitionRef.current.continuous = true;
-      transcriptRef.current = description;
+    if (!parserVoice.listening) {
+      transcriptRef.current = description.trim();
       heardRef.current = false;
       setLastAdded(null);
-      recognitionRef.current.onstart = () => {
-        setIsListeningParser(true);
-        if (triggerNotification) triggerNotification('🎙️ Dinliyorum... Bitince mikrofona tekrar dokunun.');
-      };
-      recognitionRef.current.onerror = (e: any) => {
-        console.error('Speech recognition error:', e.error);
-        setIsListeningParser(false);
-        if (triggerNotification) triggerNotification('🎙️ Mikrofon izinlerini kontrol edin veya manuel yazın.');
-      };
-      recognitionRef.current.onend = () => {
-        setIsListeningParser(false);
-        if (heardRef.current && transcriptRef.current.trim()) {
-          parseDescriptionText(transcriptRef.current, true);
-        }
-      };
-      recognitionRef.current.onresult = (event: any) => {
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          if (!event.results[i].isFinal) continue;
-          const text = event.results[i][0].transcript.trim();
-          if (!text) continue;
-          transcriptRef.current = transcriptRef.current ? `${transcriptRef.current} ${text}` : text;
-          heardRef.current = true;
-        }
-        setDescription(transcriptRef.current);
-      };
-      recognitionRef.current.start();
     }
+    parserVoice.toggle();
   };
 
   /** Seçilen besinleri günlüğe ekler; yemek adı varsa tek öğün olarak toplar. */
@@ -509,10 +456,18 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
             </div>
           </div>
 
-          {/* Chat Form */}
+          {/* Chat Form: dinlerken yerini sesli kayıt hapı alır */}
+          <div className="border-t border-white/5 pt-3 min-h-[62px] flex items-center">
+          <AnimatePresence mode="wait" initial={false}>
+          {coachVoice.state !== 'idle' ? (
+            <motion.div key="voice" className="w-full" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <VoiceNote {...coachVoice.noteProps} light={light} sentLabel="Gönderildi" />
+            </motion.div>
+          ) : (
+          <motion.div key="form" className="w-full" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.2 }}>
           <form 
             onSubmit={(e) => { e.preventDefault(); handleSendMessage(inputText); }}
-            className="flex gap-2 border-t border-white/5 pt-3"
+            className="flex gap-2"
           >
             <button
               type="button"
@@ -544,6 +499,10 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
               <Send className="w-4 h-4" />
             </button>
           </form>
+          </motion.div>
+          )}
+          </AnimatePresence>
+          </div>
 
         </div>
       )}
@@ -581,7 +540,7 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
                     onClick={toggleListenParser}
                     className={`absolute right-3.5 bottom-3.5 w-10 h-10 rounded-full flex items-center justify-center transition-all shadow ${
                       isListeningParser 
-                        ? 'bg-rose-500 text-white animate-bounce' 
+                        ? 'bg-rose-500 text-white shadow-[0_0_16px_rgba(244,63,94,0.7)]' 
                         : 'bg-emerald-500/10 hover:bg-emerald-500 text-emerald-400 hover:text-black hover:scale-105'
                     }`}
                     title="Sesle Konuşarak Yaz"
@@ -589,6 +548,17 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
                     <Mic className="w-4 h-4" />
                   </button>
                 </div>
+                <AnimatePresence initial={false}>
+                  {parserVoice.state !== 'idle' && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+                      transition={{ type: 'spring', stiffness: 380, damping: 34 }}
+                      className="overflow-visible pt-2"
+                    >
+                      <VoiceNote {...parserVoice.noteProps} transcript="" light={light} sentLabel="Alındı" />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
 
               <div className="grid grid-cols-2 gap-2 mt-2">

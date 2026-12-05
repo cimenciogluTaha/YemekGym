@@ -57,6 +57,8 @@ import { doc as fsDoc, getDoc as fsGetDoc, setDoc as fsSetDoc } from 'firebase/f
 import Onboarding, { onboardedKey } from './Onboarding';
 import ConsentGate from './ConsentGate';
 import LiquidNav from './LiquidNav';
+import ThemeSwitch from './micro/ThemeSwitch';
+import HoldToDelete from './micro/HoldToDelete';
 import { hasValidConsent } from '../utils/account';
 
 // Modular Healthy living child tabs
@@ -982,14 +984,9 @@ export default function MainLayout() {
           <Settings className="w-[18px] h-[18px]" />
           <span className="sage-tip">Hedef ayarları</span>
         </button>
-        <button
-          onClick={() => handleThemeChange(theme === 'light' ? 'dark' : 'light')}
-          aria-label="Tema"
-          className={`sage-rail-btn cursor-pointer ${theme === 'light' ? 'text-[#4A4F47] hover:bg-black/5' : 'text-gray-400 hover:bg-white/5'}`}
-        >
-          {theme === 'light' ? <Moon className="w-[18px] h-[18px]" /> : <Sun className="w-[18px] h-[18px]" />}
-          <span className="sage-tip">{theme === 'light' ? 'Koyu tema' : 'Açık tema'}</span>
-        </button>
+        <div className="sage-rail-btn !w-auto !h-auto my-1" title={theme === 'light' ? 'Koyu tema' : 'Açık tema'}>
+          <ThemeSwitch theme={theme} onChange={handleThemeChange} size="sm" />
+        </div>
         <button
           onClick={handleSignOut}
           aria-label="Çıkış yap"
@@ -1332,13 +1329,7 @@ export default function MainLayout() {
                           </div>
                           <div className="flex items-center gap-3">
                             <span className="text-sm font-bold text-emerald-400">+{item.calories} Kcal</span>
-                            <button 
-                              onClick={() => handleDeleteFoodLog(item.id)}
-                              className="text-gray-500 hover:text-red-400 p-1"
-                              title="Sil"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
+                            <HoldToDelete onDelete={() => handleDeleteFoodLog(item.id)} />
                           </div>
                         </div>
                       ))}
@@ -1361,13 +1352,7 @@ export default function MainLayout() {
                           </div>
                           <div className="flex items-center gap-3">
                             <span className="text-sm font-bold text-orange-400">-{item.caloriesBurned} Kcal</span>
-                            <button 
-                              onClick={() => handleDeleteExerciseLog(item.id)}
-                              className="text-gray-500 hover:text-red-400 p-1"
-                              title="Sil"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
+                            <HoldToDelete onDelete={() => handleDeleteExerciseLog(item.id)} />
                           </div>
                         </div>
                       ))}
@@ -2188,18 +2173,16 @@ export default function MainLayout() {
                   </motion.button>
                 ))}
               </div>
-              <div className="grid grid-cols-3 gap-2 mt-2">
+              <div className={`flex items-center justify-between gap-3 mt-2 pl-4 pr-1.5 py-1.5 rounded-[26px] ${theme === 'light' ? 'bg-[#F4F6F5]' : 'bg-white/5'}`}>
+                <span className={`text-[12px] font-semibold ${theme === 'light' ? 'text-[#2E322C]' : 'text-gray-200'}`}>Görünüm</span>
+                <ThemeSwitch theme={theme} onChange={handleThemeChange} />
+              </div>
+              <div className="grid grid-cols-2 gap-2 mt-2">
                 <button
                   onClick={() => { setMoreOpen(false); setSettingsForm({ calorieGoal: dailyLog.calorieGoal, waterLimit: dailyLog.waterLimit, stepsGoal: dailyLog.stepsGoal, userName: userName }); setShowSettings(true); }}
                   className={`flex items-center justify-center gap-1.5 py-3 rounded-2xl text-[11px] font-semibold cursor-pointer ${theme === 'light' ? 'bg-[#F4F6F5] text-[#2E322C]' : 'bg-white/5 text-gray-200'}`}
                 >
                   <Settings className="w-4 h-4" /> Hedefler
-                </button>
-                <button
-                  onClick={() => handleThemeChange(theme === 'light' ? 'dark' : 'light')}
-                  className={`flex items-center justify-center gap-1.5 py-3 rounded-2xl text-[11px] font-semibold cursor-pointer ${theme === 'light' ? 'bg-[#F4F6F5] text-[#2E322C]' : 'bg-white/5 text-gray-200'}`}
-                >
-                  {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />} {theme === 'light' ? 'Koyu' : 'Açık'}
                 </button>
                 <button
                   onClick={() => { setMoreOpen(false); handleSignOut(); }}
