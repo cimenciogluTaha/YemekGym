@@ -175,9 +175,9 @@ async function viaGroq(req: JsonRequest): Promise<any | null> {
   const key = process.env.GROQ_API_KEY;
   if (!isSet(key)) return null;
 
-  const model = req.image
-    ? process.env.GROQ_VISION_MODEL || "meta-llama/llama-4-scout-17b-16e-instruct"
-    : process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
+  // Groq hesabında görsel destekli model yoksa (GROQ_VISION_MODEL boş) fotoğraflı istekleri atla.
+  if (req.image && !isSet(process.env.GROQ_VISION_MODEL)) return null;
+  const model = req.image ? process.env.GROQ_VISION_MODEL! : process.env.GROQ_MODEL || "openai/gpt-oss-120b";
 
   const system =
     `${req.system}\n\nYanıtını YALNIZCA aşağıdaki JSON şemasına uyan geçerli bir JSON nesnesi olarak ver, başka metin ekleme:\n` +
