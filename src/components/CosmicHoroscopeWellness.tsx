@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Sparkles, Star, Compass, Info, Flame, Earth, Wind, Droplets, Moon, Sun, RefreshCw, Send, HelpCircle } from 'lucide-react';
 import { playCosmicSound } from '../utils/audio';
+import { callAI } from '../utils/aiClient';
 
 interface ZodiacData {
   name: string;
@@ -315,14 +316,9 @@ export default function CosmicHoroscopeWellness() {
     setLoading(true);
     setCosmicReading('');
     try {
-      const response = await fetch('/api/gemini/voice-coach', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: `${selectedSign} burcuyum. Bugünkü kozmik durumuma ve ${signData.element} elementime göre diyetisyen gözüyle bana Türkçe dilde 2 cümlelik heyecan verici ve motive edici astro-gıda tavsiyesi ver.`
-        })
+      const data = await callAI('voice-coach', {
+        message: `${selectedSign} burcuyum. Bugünkü kozmik durumuma ve ${signData.element} elementime göre diyetisyen gözüyle bana Türkçe dilde 2 cümlelik heyecan verici ve motive edici astro-gıda tavsiyesi ver.`
       });
-      const data = await response.json();
       const reply = data.reply || `${selectedSign} burcu olarak göksel hareketler sindirim sisteminizde hafifliği fısıldıyor. Bol su ve dengeli protein bugün müttefikiniz.`;
       setCosmicReading(reply);
       readingCache.current[selectedSign] = reply;

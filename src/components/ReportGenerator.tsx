@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Award, CheckCircle2, AlertTriangle, Lightbulb, FileText, Printer, RefreshCw, Send, ShieldCheck, HeartPulse } from 'lucide-react';
 import { FoodLogItem, ExerciseLogItem } from '../types';
+import { callAI } from '../utils/aiClient';
 
 interface HealthReport {
   overallScore: number;
@@ -79,25 +80,16 @@ export default function ReportGenerator({
   const generateAIReport = async () => {
     setLoading(true);
     try {
-      const response = await fetch('/api/gemini/generate-health-report', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          currentWeight,
-          foodLogs,
-          exerciseLogs,
-          waterConsumed,
-          waterLimit,
-          weightHistory: weightHist,
-          sleepLogs,
-          wellnessPoints: wellnessPts
-        })
+      const data = await callAI('generate-health-report', {
+        currentWeight,
+        foodLogs,
+        exerciseLogs,
+        waterConsumed,
+        waterLimit,
+        weightHistory: weightHist,
+        sleepLogs,
+        wellnessPoints: wellnessPts
       });
-
-      if (!response.ok) throw new Error("Report API request failed");
-      const data = await response.json();
 
       if (data.report) {
         setReport(data.report);

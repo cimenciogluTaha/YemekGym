@@ -1,5 +1,6 @@
 import { useState, DragEvent, ChangeEvent } from 'react';
 import { Camera, UploadCloud, AlertCircle, Plus, Check, Sparkles, Wand2, Info } from 'lucide-react';
+import { callAI } from '../utils/aiClient';
 
 interface FoodAnalysis {
   mealName: string;
@@ -86,26 +87,18 @@ export default function PhotoAnalysisTab({ fitnessGoal, onLogAnalyzedMeal, trigg
       });
       const base64Image = await base64Promise;
 
-      const response = await fetch('/api/gemini/analyze-meal-photo', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          image: base64Image,
-          fitnessGoal: fitnessGoal
-        })
+      const data = await callAI('analyze-meal-photo', {
+        image: base64Image,
+        fitnessGoal: fitnessGoal
       });
-
-      const data = await response.json();
       if (data.analysis) {
         setAnalysis(data.analysis);
         triggerNotification('✨ Görsel başarıyla süzüldü ve besin makroları hesaplandı!');
       } else {
         setError(data.error || 'Görsel süzülürken bir sorun oluştu. Lütfen tekrar deneyin.');
       }
-    } catch (err) {
-      setError('Sunucu bağlantısı koptu. Çevrimdışı süzme mekanizması başlatılıyor...');
+    } catch (err: any) {
+      setError(err?.message || 'Sunucu bağlantısı koptu. Lütfen tekrar deneyin.');
     } finally {
       setAnalyzing(false);
     }

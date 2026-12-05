@@ -62,6 +62,7 @@ import PremiumHub from './PremiumHub';
 import WorkoutTracker from './WorkoutTracker';
 import DeviceSync from './DeviceSync';
 import { NotificationBanner } from './NotificationBanner';
+import { callAI } from '../utils/aiClient';
 
 const VITACORE_LOGO = "/logo-192.png";
 
@@ -457,30 +458,19 @@ export default function MainLayout() {
     setIsGeneratingRecipe(true);
     setAiRecipeError('');
     try {
-      const response = await fetch('/api/gemini/generate-recipe', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ingredients: aiRecipeIngredients,
-          mealType: aiRecipeMealType,
-          fitnessGoal: aiRecipeGoal,
-          dietType: aiRecipeDietType,
-          image: recipeImageBase64
-        })
+      const data = await callAI('generate-recipe', {
+        ingredients: aiRecipeIngredients,
+        mealType: aiRecipeMealType,
+        fitnessGoal: aiRecipeGoal,
+        dietType: aiRecipeDietType,
+        image: recipeImageBase64
       });
-
-      const data = await response.json();
       if (data.recipe) {
         const recipe: Recipe = data.recipe;
         
         // Auto trigger high priority Imagen picture painter
         try {
-          const imgResponse = await fetch('/api/gemini/generate-recipe-image', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ recipeName: recipe.recipeName })
-          });
-          const imgData = await imgResponse.json();
+          const imgData = await callAI('generate-recipe-image', { recipeName: recipe.recipeName });
           if (imgData.imageUrl) {
             recipe.imageUrl = imgData.imageUrl;
           }
@@ -555,17 +545,11 @@ export default function MainLayout() {
     setIsGeneratingWorkout(true);
     setAiWorkoutError('');
     try {
-      const response = await fetch('/api/gemini/generate-workout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          targetRegion: aiWorkoutRegion,
-          duration: aiWorkoutDuration,
-          difficulty: aiWorkoutLevel
-        })
+      const data = await callAI('generate-workout', {
+        targetRegion: aiWorkoutRegion,
+        duration: aiWorkoutDuration,
+        difficulty: aiWorkoutLevel
       });
-
-      const data = await response.json();
       if (data.workout) {
         const workout: Workout = data.workout;
         setCustomWorkouts(prev => [workout, ...prev]);

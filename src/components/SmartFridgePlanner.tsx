@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Sparkles, Plus, Trash2, CheckCircle2, Volume2, VolumeX, Flame, Clock, Apple, Eye, RefreshCw } from 'lucide-react';
 import { Recipe } from '../types';
 import { playPopSound } from '../utils/audio';
+import { callAI } from '../utils/aiClient';
 
 interface SmartFridgePlannerProps {
   onAddRecipeToSuggested: (recipe: Recipe) => void;
@@ -90,24 +91,12 @@ export default function SmartFridgePlanner({ onAddRecipeToSuggested }: SmartFrid
     stopSpeaking();
 
     try {
-      const response = await fetch('/api/gemini/generate-recipe', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          ingredients: selectedIngredients,
-          mealType,
-          dietType,
-          target
-        }),
+      const data = await callAI('generate-recipe', {
+        ingredients: selectedIngredients,
+        mealType,
+        dietType,
+        target
       });
-
-      if (!response.ok) {
-        throw new Error('API request failed');
-      }
-
-      const data = await response.json();
       if (data.recipe) {
         const generatedRecipe: Recipe = {
           recipeName: data.recipe.recipeName || 'AI Sağlıklı Yemek',
@@ -123,12 +112,7 @@ export default function SmartFridgePlanner({ onAddRecipeToSuggested }: SmartFrid
 
         // Try to generate an image via Imagen (safely proxying backend)
         try {
-          const imgRes = await fetch('/api/gemini/generate-recipe-image', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ recipeName: generatedRecipe.recipeName }),
-          });
-          const imgData = await imgRes.json();
+          const imgData = await callAI('generate-recipe-image', { recipeName: generatedRecipe.recipeName });
           if (imgData?.imageUrl) {
             generatedRecipe.imageUrl = imgData.imageUrl;
           }

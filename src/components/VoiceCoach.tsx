@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Mic, MicOff, Volume2, VolumeX, Sparkles, Send, User, Bot, HelpCircle, Check, Plus, Trash2, RefreshCw, AlertCircle, MessageSquare, Clipboard } from 'lucide-react';
+import { callAI } from '../utils/aiClient';
 
 interface ChatMessage {
   sender: 'user' | 'coach';
@@ -138,14 +139,11 @@ export default function VoiceCoach({ onAddParsedFoods, triggerNotification }: Vo
     setLoadingCoach(true);
 
     try {
-      const response = await fetch('/api/gemini/voice-coach', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: text })
+      const data = await callAI('voice-coach', {
+        message: text,
+        // Koçun sohbeti hatırlaması için son mesajları gönder (sunucu son 12'sini kullanır).
+        history: messages.map(m => ({ role: m.sender === 'user' ? 'user' : 'assistant', text: m.text }))
       });
-
-      if (!response.ok) throw new Error("Coach API Error");
-      const data = await response.json();
       const reply = data.reply || "Sağlıklı günler! Size yardımcı olmaya devam ediyorum.";
       
       setMessages(prev => [...prev, { sender: 'coach', text: reply }]);
@@ -214,13 +212,7 @@ export default function VoiceCoach({ onAddParsedFoods, triggerNotification }: Vo
     setParserError('');
 
     try {
-      const response = await fetch('/api/gemini/parse-food-text', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: description })
-      });
-
-      const data = await response.json();
+      const data = await callAI('parse-food-text', { text: description });
       if (data.foods) {
         setResults(data.foods);
         setSelectedIds(data.foods.map((f: any) => f.id));

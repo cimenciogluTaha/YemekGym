@@ -4,6 +4,7 @@ import { db, handleFirestoreError, OperationType } from '../firebase';
 import { Scale, Heart, Shield, Award, Sparkles, Save, Calculator, AlertTriangle, ArrowRightLeft, Sun, Moon } from 'lucide-react';
 import LoginCalendar from './LoginCalendar';
 import Badges from './Badges';
+import { PROFILE_STORAGE_KEY } from '../utils/aiClient';
 
 interface ProfileTabProps {
   userId: string | null;
@@ -58,6 +59,12 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
           setWeight(data.weight || 75);
           setTargetWeight(data.targetWeight || 70);
           setActivityLevel(data.activityLevel || 'Orta');
+          // Yapay zekâ isteklerine bağlam olarak eklenir (src/utils/aiClient.ts)
+          localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify({
+            uid: userId,
+            age: data.age, gender: data.gender, height: data.height,
+            weight: data.weight, targetWeight: data.targetWeight, activityLevel: data.activityLevel
+          }));
         }
       } catch (err) {
         console.error('Error fetching firestore profile:', err);
@@ -190,6 +197,11 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
     // Save to LocalStorage
     localStorage.setItem('vitacore_username', profileObject.displayName);
     localStorage.setItem('vitacore_profile_macros', JSON.stringify(macros));
+    localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify({
+      uid: userId ?? null,
+      age: profileObject.age, gender, height: profileObject.height, weight: profileObject.weight,
+      targetWeight: profileObject.targetWeight, activityLevel
+    }));
 
     // Save to Firestore if user logged in
     if (userId) {

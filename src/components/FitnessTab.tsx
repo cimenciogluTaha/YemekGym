@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Dumbbell, Plus, Check, RefreshCw, Zap, Shield, Sparkles, AlertCircle } from 'lucide-react';
+import { callAI } from '../utils/aiClient';
 
 interface Exercise {
   name: string;
@@ -37,19 +38,11 @@ export default function FitnessTab({ onLogWorkout, onStartWorkout, triggerNotifi
     setError('');
 
     try {
-      const response = await fetch('/api/gemini/generate-fitness-plan', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          level,
-          goal,
-          equipment
-        })
+      const data = await callAI('generate-fitness-plan', {
+        level,
+        goal,
+        equipment
       });
-
-      const data = await response.json();
       if (data.workout) {
         setPlan(data.workout);
         triggerNotification('⚡ Gemini AI kişiye özel egzersiz blueprintinizi hazırladı!');

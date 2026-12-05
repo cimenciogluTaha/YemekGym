@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Watch, RefreshCw, CheckCircle2, Smartphone, Heart, Footprints, Flame, AlertTriangle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Capacitor } from '@capacitor/core';
+import { HEALTH_META_KEY } from '../utils/aiClient';
 
 // Dynamically import health plugin only on native
 let Health: any = null;
@@ -121,8 +122,9 @@ export default function DeviceSync({ theme = 'dark', onSyncComplete }: { theme?:
 
     try {
       let data: HealthData;
+      const simulated = !(isNative && healthAvailable && Health);
 
-      if (isNative && healthAvailable && Health) {
+      if (!simulated) {
         // Real data from Health Connect / HealthKit
         data = await syncFromHealthConnect();
         toast.success("Sağlık verileri cihazdan alındı!");
@@ -135,6 +137,8 @@ export default function DeviceSync({ theme = 'dark', onSyncComplete }: { theme?:
 
       setHealthData(data);
       localStorage.setItem('vitacore_health_data', JSON.stringify(data));
+      // Yapay zekâ bağlamı için tam zaman damgası ve simülasyon bilgisi (src/utils/aiClient.ts)
+      localStorage.setItem(HEALTH_META_KEY, JSON.stringify({ syncedAt: new Date().toISOString(), simulated }));
       onSyncComplete(data.steps);
 
       const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
