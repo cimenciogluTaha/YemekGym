@@ -36,6 +36,7 @@ export class NoProviderError extends Error {
 }
 
 const REQUEST_TIMEOUT_MS = 30_000;
+const GEMINI_MODEL_TIMEOUT_MS = 20_000; // model başına; iki deneme toplamda ~40 sn'yi aşmaz
 
 const isSet = (v?: string) => !!v && v.trim() !== "" && !v.startsWith("MY_");
 
@@ -140,17 +141,33 @@ async function viaGemini(req: JsonRequest): Promise<any | null> {
     { role: "user", parts: userParts },
   ];
 
-  const response = await ai.models.generateContent({
-    model: process.env.GEMINI_MODEL || "gemini-flash-latest",
-    contents,
-    config: {
-      systemInstruction: req.system,
-      responseMimeType: "application/json",
-      responseSchema: req.schema,
-      temperature: req.temperature,
-    },
-  });
-  return parseJson(response.text);
+  // "gemini-flash-latest" en yeni (ve yavaş) modele gidebildiği için sabit model kullanılır;
+  // ana model hata verirse/zaman aşımına uğrarsa hafif modele geçilir.
+  const models = [
+    process.env.GEMINI_MODEL || "gemini-3.5-flash",
+    process.env.GEMINI_FALLBACK_MODEL || "gemini-flash-lite-latest",
+  ];
+  let lastError: unknown;
+  for (const model of models) {
+    try {
+      const response = await ai.models.generateContent({
+        model,
+        contents,
+        config: {
+          systemInstruction: req.system,
+          responseMimeType: "application/json",
+          responseSchema: req.schema,
+          temperature: req.temperature,
+          httpOptions: { timeout: GEMINI_MODEL_TIMEOUT_MS },
+        },
+      });
+      return parseJson(response.text);
+    } catch (err: any) {
+      lastError = err;
+      console.error(`[ai] gemini/${model} başarısız:`, String(err?.message ?? err).slice(0, 200));
+    }
+  }
+  throw lastError;
 }
 
 // ─── Groq (OpenAI uyumlu uç nokta) ────────────────────────────────
