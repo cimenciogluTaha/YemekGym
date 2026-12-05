@@ -18,7 +18,7 @@ interface Props {
   onSkip: () => void;
 }
 
-const field = 'w-full rounded-2xl px-4 py-3.5 text-base font-semibold outline-none bg-[#F1EFEA] text-[#1B1E19] focus:ring-2 focus:ring-[#2E5B43]/30';
+const field = 'w-full rounded-2xl px-4 py-3.5 text-base font-semibold outline-none bg-[#F4F6F5] text-[#1B1E19] focus:ring-2 focus:ring-[#2E5B43]/30';
 const label = 'text-xs font-semibold text-[#737870] mb-1.5 block';
 
 export default function Onboarding({ uid, initialName, onDone, onSkip }: Props) {
@@ -109,13 +109,13 @@ export default function Onboarding({ uid, initialName, onDone, onSkip }: Props) 
         initial={{ y: 40, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-        className="w-full sm:max-w-lg bg-[#FBFAF7] text-[#1B1E19] rounded-t-[32px] sm:rounded-[32px] shadow-2xl overflow-hidden flex flex-col max-h-[94vh]"
+        className="w-full sm:max-w-lg bg-[#FFFFFF] text-[#1B1E19] rounded-t-[32px] sm:rounded-[32px] shadow-2xl overflow-hidden flex flex-col max-h-[94vh]"
         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       >
         {/* İlerleme */}
         <div className="px-6 pt-6 flex items-center gap-2">
           {[0, 1, 2].map(i => (
-            <div key={i} className="h-1.5 flex-1 rounded-full bg-[#E7E5DF] overflow-hidden">
+            <div key={i} className="h-1.5 flex-1 rounded-full bg-[#EDF0EE] overflow-hidden">
               <motion.div className="h-full bg-[#2E5B43]" initial={false} animate={{ width: step >= i ? '100%' : '0%' }} transition={{ duration: 0.35 }} />
             </div>
           ))}
@@ -147,7 +147,7 @@ export default function Onboarding({ uid, initialName, onDone, onSkip }: Props) 
                     <div className="grid grid-cols-2 gap-2">
                       {['Erkek', 'Kadın'].map(g => (
                         <button key={g} onClick={() => { setGender(g); tap('light'); }}
-                          className={`py-3.5 rounded-2xl font-semibold cursor-pointer transition-colors ${gender === g ? 'bg-[#1B1E19] text-[#FFFFFF]' : 'bg-[#F1EFEA] text-[#4A4F47]'}`}>{g}</button>
+                          className={`py-3.5 rounded-2xl font-semibold cursor-pointer transition-colors ${gender === g ? 'bg-[#1B1E19] text-[#FFFFFF]' : 'bg-[#F4F6F5] text-[#4A4F47]'}`}>{g}</button>
                       ))}
                     </div>
                   </div>
@@ -174,7 +174,7 @@ export default function Onboarding({ uid, initialName, onDone, onSkip }: Props) 
                     <div className="space-y-1.5">
                       {ACTIVITY_LEVELS.map(a => (
                         <button key={a.id} onClick={() => { setActivity(a.id); tap('light'); }}
-                          className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-left cursor-pointer transition-colors ${activity === a.id ? 'bg-[#1B1E19] text-[#FFFFFF]' : 'bg-[#F1EFEA] text-[#2E322C]'}`}>
+                          className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-left cursor-pointer transition-colors ${activity === a.id ? 'bg-[#1B1E19] text-[#FFFFFF]' : 'bg-[#F4F6F5] text-[#2E322C]'}`}>
                           <span className="text-sm font-semibold">{a.label}</span>
                           <span className={`text-xs ${activity === a.id ? 'text-[#C9CCC5]' : 'text-[#9A9E96]'}`}>{a.desc}</span>
                         </button>
@@ -197,7 +197,7 @@ export default function Onboarding({ uid, initialName, onDone, onSkip }: Props) 
                     <h2 className="text-2xl font-bold tracking-tight">Son dokunuşlar ✨</h2>
                     <p className="text-sm text-[#737870] mt-1">İstersen şimdi, istersen sonra ayarlardan.</p>
                   </div>
-                  <div className="rounded-2xl bg-[#F1EFEA] p-4 flex items-center gap-3">
+                  <div className="rounded-2xl bg-[#F4F6F5] p-4 flex items-center gap-3">
                     <span className="w-10 h-10 rounded-full bg-[#E7E1F5] text-[#6D4FC2] flex items-center justify-center shrink-0"><Watch className="w-5 h-5" /></span>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-bold">Akıllı saat</p>
@@ -214,13 +214,13 @@ export default function Onboarding({ uid, initialName, onDone, onSkip }: Props) 
                     )}
                     {watch === 'ok' && <Check className="w-5 h-5 text-[#2E5B43]" />}
                   </div>
-                  <button onClick={() => { setReminders(r => !r); tap('light'); }} className="w-full rounded-2xl bg-[#F1EFEA] p-4 flex items-center gap-3 text-left cursor-pointer">
+                  <button onClick={() => { setReminders(r => !r); tap('light'); }} className="w-full rounded-2xl bg-[#F4F6F5] p-4 flex items-center gap-3 text-left cursor-pointer">
                     <span className="w-10 h-10 rounded-full bg-[#DDEBF2] text-[#1F6E96] flex items-center justify-center shrink-0"><Bell className="w-5 h-5" /></span>
                     <span className="flex-1">
                       <span className="block text-sm font-bold">Akıllı hatırlatmalar</span>
                       <span className="block text-xs text-[#737870]">Su, protein açığı ve hareketsizlik uyarıları</span>
                     </span>
-                    <span className={`w-11 h-6 rounded-full p-0.5 transition-colors ${reminders ? 'bg-[#2E5B43]' : 'bg-[#C9C6BE]'}`}>
+                    <span className={`w-11 h-6 rounded-full p-0.5 transition-colors ${reminders ? 'bg-[#2E5B43]' : 'bg-[#CDD3CF]'}`}>
                       <span className={`block w-5 h-5 rounded-full bg-white transition-transform ${reminders ? 'translate-x-5' : ''}`} />
                     </span>
                   </button>
@@ -233,7 +233,7 @@ export default function Onboarding({ uid, initialName, onDone, onSkip }: Props) 
 
         <div className="px-6 pb-6 pt-2 flex items-center gap-2">
           {step > 0 && (
-            <button onClick={() => go(-1)} aria-label="Geri" className="w-14 h-14 rounded-full bg-[#F1EFEA] text-[#2E322C] flex items-center justify-center cursor-pointer">
+            <button onClick={() => go(-1)} aria-label="Geri" className="w-14 h-14 rounded-full bg-[#F4F6F5] text-[#2E322C] flex items-center justify-center cursor-pointer">
               <ArrowLeft className="w-5 h-5" />
             </button>
           )}

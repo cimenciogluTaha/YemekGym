@@ -45,6 +45,8 @@ export default function Auth({ onAuthSuccess, triggerNotification }: AuthProps) 
         triggerNotification('🔑 Şifre sıfırlama bağlantısı gönderildi.');
       } else if (isSignUp) {
         // Create user
+        // Hesap oluşur oluşmaz uygulama ismi okur; kayıtta yazılanı önceden bırak
+        if (name.trim()) sessionStorage.setItem('vitacore_pending_name', name.trim().slice(0, 100));
         const credential = await createUserWithEmailAndPassword(auth, email, password);
         const user = credential.user;
         if (name.trim()) {
