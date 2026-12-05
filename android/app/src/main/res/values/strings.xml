@@ -4,4 +4,6 @@
     <string name="title_activity_main">YemekGym</string>
     <string name="package_name">com.yemekgym.app</string>
     <string name="custom_url_scheme">com.yemekgym.app</string>
+    <!-- Health Connect izin ekranındaki "Gizlilik politikası" bağlantısı -->
+    <string name="health_connect_privacy_policy_url">https://yemek-gym.vercel.app/privacy.html</string>
 </resources>

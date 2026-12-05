@@ -1,0 +1,109 @@
+# Mobil derlemeler: her main push'unda Android APK'sı üretilir ve
+# "android-latest" sürümüne yüklenir (telefondan indirilebilir sabit bağlantı).
+# iOS işi yalnızca projenin derlendiğini doğrular (imzalı kurulum Mac + Apple hesabı gerektirir).
+name: Mobil derleme
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Mobil uygulamada web sunucusu yok; yapay zekâ istekleri canlı Vercel API'sine gider
+  VITE_API_BASE_URL: https://yemek-gym.vercel.app
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Bağımlılıklar
+        run: npm ci
+
+      - name: Web uygulamasını derle
+        run: npx vite build
+
+      - name: Capacitor senkron (Android)
+        run: npx cap sync android
+
+      - name: APK derle
+        working-directory: android
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/YemekGym.apk"
+
+      - name: APK'yı derleme çıktısı olarak sakla
+        uses: actions/upload-artifact@v4
+        with:
+          name: YemekGym-android-${{ github.run_number }}
+          path: YemekGym.apk
+
+      - name: Etiketi bu commit'e taşı
+        run: |
+          git tag -f android-latest
+          git push -f origin android-latest
+
+      - name: android-latest sürümünü güncelle
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-latest
+          name: YemekGym Android (son sürüm)
+          prerelease: true
+          make_latest: false
+          body: |
+            Otomatik derleme #${{ github.run_number }} · commit ${{ github.sha }}
+            Telefona kurmak için YemekGym.apk dosyasını indirip açın.
+          files: YemekGym.apk
+          overwrite_files: true
+
+
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Bağımlılıklar
+        run: npm ci
+
+      - name: Web uygulamasını derle
+        run: npx vite build
+
+      - name: Capacitor senkron (iOS)
+        run: npx cap sync ios
+
+      - name: Simülatör için derle (imzasız)
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App \
+            -sdk iphonesimulator -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build | tail -n 40
+          exit ${PIPESTATUS[0]}

@@ -7,8 +7,9 @@ android {
         applicationId "com.yemekgym.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // CI her derlemede artırır (güncelleme olarak kurulabilsin diye)
+        versionCode (System.getenv("VERSION_CODE") ?: "1").toInteger()
+        versionName "1.0." + (System.getenv("VERSION_CODE") ?: "0")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,7 +17,20 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        // Yan yükleme (APK) için sabit anahtar: her derleme aynı imzayla çıkar, telefonda güncelleme olarak kurulur.
+        // Play Store yayını için ayrı, gizli bir release anahtarı kullanılmalı.
+        sideload {
+            storeFile file('yemekgym-sideload.keystore')
+            storePassword 'android'
+            keyAlias 'yemekgym'
+            keyPassword 'android'
+        }
+    }
     buildTypes {
+        debug {
+            signingConfig signingConfigs.sideload
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
