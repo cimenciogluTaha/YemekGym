@@ -37,8 +37,11 @@ import {
   Trophy,
   Bell,
   MessageCircle,
-  Search
+  Search,
+  MoreHorizontal,
+  X
 } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
 import { PRELOADED_RECIPES, PRELOADED_WORKOUTS_LIST } from '../data';
 import { Recipe, Workout, DailyLog, ActiveTab, MuscleGroup, FoodLogItem, ExerciseLogItem } from '../types';
 
@@ -101,6 +104,21 @@ const TAB_TITLES: Partial<Record<ActiveTab, { title: string; subtitle: string }>
   fridge: { title: 'Akıllı Dolap', subtitle: 'Elindeki malzemelerle tarif' },
 };
 
+const MOBILE_NAV: { id: ActiveTab | 'more'; label: string; icon: any }[] = [
+  { id: 'dashboard', label: 'Özet', icon: LayoutGrid },
+  { id: 'plan', label: 'Program', icon: CalendarDays },
+  { id: 'voice', label: 'Koç', icon: Mic },
+  { id: 'workouts', label: 'Antrenman', icon: Dumbbell },
+  { id: 'more', label: 'Daha fazla', icon: MoreHorizontal },
+];
+
+const MORE_ITEMS: { id: ActiveTab; label: string; icon: any; tint: string }[] = [
+  { id: 'recipes', label: 'Yemek & Dolap', icon: ChefHat, tint: 'bg-[#F6E7D4] text-[#B4641C]' },
+  { id: 'social', label: 'Liderlik', icon: Trophy, tint: 'bg-[#F3EDC9] text-[#8A6E0C]' },
+  { id: 'premium', label: 'Ekstralar', icon: Crown, tint: 'bg-[#E7E1F5] text-[#6D4FC2]' },
+  { id: 'profile', label: 'Profil & Makro', icon: User, tint: 'bg-[#DCE8DE] text-[#2E5B43]' },
+];
+
 const SEARCH_TARGETS: { tab: ActiveTab; keys: string[] }[] = [
   { tab: 'plan', keys: ['program', 'plan', 'haftalık', 'diyet'] },
   { tab: 'recipes', keys: ['tarif', 'yemek', 'dolap', 'buzdolabı'] },
@@ -145,6 +163,8 @@ export default function MainLayout() {
     return () => clearTimeout(t);
   }, [showSplash]);
   const [navQuery, setNavQuery] = useState('');
+  const [moreOpen, setMoreOpen] = useState(false);
+  const goTab = (t: ActiveTab) => { setActiveTab(t); setMoreOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 
   // Track user-added custom workouts
   const [customWorkouts, setCustomWorkouts] = useState<Workout[]>([]);
@@ -823,7 +843,8 @@ export default function MainLayout() {
 
       {/* ÜST BAŞLIK */}
       <header
-        className={`sticky top-0 z-40 shrink-0 pt-4 pb-3 backdrop-blur-xl transition-colors duration-200 ${
+        style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 16px)' }}
+        className={`sticky top-0 z-40 shrink-0 pb-3 backdrop-blur-xl transition-colors duration-200 ${
           theme === 'light' ? 'bg-[#E7E5DF]/80' : 'bg-[#0A0B0E]/80 border-b border-white/5'
         }`}
       >
@@ -878,30 +899,20 @@ export default function MainLayout() {
               onClick={() => setActiveTab('premium')}
               aria-label="Ekstralar"
               title="Ekstralar"
-              className={`w-10 h-10 rounded-full flex items-center justify-center cursor-pointer transition-all ${
+              className={`hidden md:flex w-10 h-10 rounded-full items-center justify-center cursor-pointer transition-all ${
                 theme === 'light' ? 'bg-[#FBFAF7] text-[#9A6A0F] hover:shadow-md' : 'bg-[#15181F] text-amber-400 border border-white/5'
               }`}
             >
               <Crown className="w-[18px] h-[18px]" />
             </button>
-            {/* Mobil: tema ve çıkış (masaüstünde sol menüde) */}
             <button
-              onClick={() => handleThemeChange(theme === 'light' ? 'dark' : 'light')}
-              aria-label="Tema"
-              className={`md:hidden w-10 h-10 rounded-full flex items-center justify-center cursor-pointer ${
-                theme === 'light' ? 'bg-[#FBFAF7] text-[#2E322C]' : 'bg-[#15181F] text-gray-300 border border-white/5'
+              onClick={() => goTab('profile')}
+              aria-label="Profil"
+              className={`md:hidden w-10 h-10 rounded-full flex items-center justify-center text-[11px] font-bold cursor-pointer ${
+                theme === 'light' ? 'bg-[#DCE8DE] text-[#2E5B43]' : 'bg-emerald-500/20 text-emerald-300'
               }`}
             >
-              {theme === 'light' ? <Moon className="w-[18px] h-[18px]" /> : <Sun className="w-[18px] h-[18px]" />}
-            </button>
-            <button
-              onClick={handleSignOut}
-              aria-label="Çıkış yap"
-              className={`md:hidden w-10 h-10 rounded-full flex items-center justify-center cursor-pointer ${
-                theme === 'light' ? 'bg-[#FBFAF7] text-[#C23A50]' : 'bg-[#15181F] text-rose-400 border border-white/5'
-              }`}
-            >
-              <LogOut className="w-[18px] h-[18px]" />
+              {userName.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
             </button>
           </div>
         </div>
@@ -1930,61 +1941,128 @@ export default function MainLayout() {
         </Suspense>
       </main>
 
-      {/* MOBILE BOTTOM NAVIGATION */}
-      <div className="sage-bottom-nav md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0E1015]/90 backdrop-blur-xl border-t border-white/5 pb-safe rounded-t-3xl shadow-[0_-10px_40px_-10px_rgba(0,0,0,0.5)]">
-        <div className="flex justify-around items-center h-20 px-4">
-          <button 
-            onClick={() => setActiveTab('dashboard')} 
-            className={`flex flex-col items-center justify-center w-16 gap-1 transition-colors ${activeTab === 'dashboard' ? 'text-emerald-400' : 'text-gray-500 hover:text-gray-300'}`}
-          >
-            <div className={`p-1.5 rounded-xl transition-all ${activeTab === 'dashboard' ? 'bg-emerald-500/10' : ''}`}>
-              <Clipboard className="w-5 h-5" />
-            </div>
-            <span className="text-[9px] font-bold tracking-wider">Özet</span>
-          </button>
-          
-          <button 
-            onClick={() => setActiveTab('recipes')} 
-            className={`flex flex-col items-center justify-center w-16 gap-1 transition-colors ${activeTab === 'recipes' ? 'text-emerald-400' : 'text-gray-500 hover:text-gray-300'}`}
-          >
-            <div className={`p-1.5 rounded-xl transition-all ${activeTab === 'recipes' ? 'bg-emerald-500/10' : ''}`}>
-              <Apple className="w-5 h-5" />
-            </div>
-            <span className="text-[9px] font-bold tracking-wider">Yemek</span>
-          </button>
-
-          {/* Center Voice/Log FAB */}
-          <button 
-            onClick={() => setActiveTab('voice')} 
-            className="flex flex-col items-center justify-center -mt-8 relative group"
-          >
-            <div className={`w-14 h-14 rounded-full flex items-center justify-center shadow-lg shadow-emerald-500/20 transition-transform group-hover:-translate-y-1 ${activeTab === 'voice' ? 'bg-emerald-400 text-black' : 'bg-gradient-to-tr from-emerald-500 to-teal-400 text-black'}`}>
-              <Mic className="w-6 h-6" />
-            </div>
-            <span className={`text-[10px] font-bold tracking-wider mt-2 ${activeTab === 'voice' ? 'text-emerald-400' : 'text-gray-400'}`}>Log</span>
-          </button>
-
-          <button 
-            onClick={() => setActiveTab('workouts')} 
-            className={`flex flex-col items-center justify-center w-16 gap-1 transition-colors ${activeTab === 'workouts' ? 'text-emerald-400' : 'text-gray-500 hover:text-gray-300'}`}
-          >
-            <div className={`p-1.5 rounded-xl transition-all ${activeTab === 'workouts' ? 'bg-emerald-500/10' : ''}`}>
-              <Dumbbell className="w-5 h-5" />
-            </div>
-            <span className="text-[9px] font-bold tracking-wider">Fitness</span>
-          </button>
-
-          <button 
-            onClick={() => setActiveTab('profile')} 
-            className={`flex flex-col items-center justify-center w-16 gap-1 transition-colors ${activeTab === 'profile' || activeTab === 'premium' ? 'text-emerald-400' : 'text-gray-500 hover:text-gray-300'}`}
-          >
-            <div className={`p-1.5 rounded-xl transition-all ${activeTab === 'profile' || activeTab === 'premium' ? 'bg-emerald-500/10' : ''}`}>
-              <User className="w-5 h-5" />
-            </div>
-            <span className="text-[9px] font-bold tracking-wider">Profil</span>
-          </button>
+      {/* MOBİL ALT MENÜ: yüzen hap, aktif sekme siyah daire */}
+      <nav
+        className="md:hidden fixed left-0 right-0 z-40 flex justify-center px-4 pointer-events-none"
+        style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)' }}
+      >
+        <div className={`pointer-events-auto flex items-center gap-1 p-1.5 rounded-full backdrop-blur-xl ${
+          theme === 'light'
+            ? 'bg-[#FBFAF7]/95 shadow-[0_18px_40px_-16px_rgba(27,30,25,0.35)] border border-black/5'
+            : 'bg-[#15181F]/95 border border-white/10 shadow-[0_18px_40px_-16px_rgba(0,0,0,0.7)]'
+        }`}>
+          {MOBILE_NAV.map((item) => {
+            const active = item.id === 'more' ? moreOpen : (!moreOpen && activeTab === item.id);
+            return (
+              <button
+                key={item.id}
+                onClick={() => (item.id === 'more' ? setMoreOpen(o => !o) : goTab(item.id as ActiveTab))}
+                aria-label={item.label}
+                className="relative h-12 rounded-full flex items-center justify-center cursor-pointer select-none"
+                style={{ minWidth: 48, WebkitTapHighlightColor: 'transparent' }}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="mobile-nav-pill"
+                    className={`absolute inset-0 rounded-full ${theme === 'light' ? 'bg-[#1B1E19]' : 'bg-emerald-500'}`}
+                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                  />
+                )}
+                <span className={`relative z-10 flex items-center gap-1.5 px-3.5 text-[12px] font-semibold transition-colors ${
+                  active ? (theme === 'light' ? 'text-[#FFFFFF]' : 'text-black') : (theme === 'light' ? 'text-[#4A4F47]' : 'text-gray-400')
+                }`}>
+                  <item.icon className="w-[19px] h-[19px] shrink-0" />
+                  <AnimatePresence initial={false}>
+                    {active && (
+                      <motion.span
+                        initial={{ width: 0, opacity: 0 }}
+                        animate={{ width: 'auto', opacity: 1 }}
+                        exit={{ width: 0, opacity: 0 }}
+                        transition={{ duration: 0.22 }}
+                        className="overflow-hidden whitespace-nowrap"
+                      >
+                        {item.label}
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
+                </span>
+              </button>
+            );
+          })}
         </div>
-      </div>
+      </nav>
+
+      {/* MOBİL "DAHA FAZLA" ALT SAYFASI */}
+      <AnimatePresence>
+        {moreOpen && (
+          <>
+            <motion.div
+              key="more-backdrop"
+              className="md:hidden fixed inset-0 z-30 bg-black/25 backdrop-blur-[2px]"
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              onClick={() => setMoreOpen(false)}
+            />
+            <motion.div
+              key="more-sheet"
+              className={`md:hidden fixed left-3 right-3 z-30 rounded-[28px] p-4 ${
+                theme === 'light' ? 'bg-[#FBFAF7] shadow-[0_24px_60px_-20px_rgba(27,30,25,0.45)]' : 'bg-[#15181F] border border-white/10'
+              }`}
+              style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 84px)' }}
+              initial={{ y: 40, opacity: 0, scale: 0.97 }}
+              animate={{ y: 0, opacity: 1, scale: 1 }}
+              exit={{ y: 30, opacity: 0, scale: 0.97 }}
+              transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+              drag="y"
+              dragConstraints={{ top: 0, bottom: 0 }}
+              dragElastic={{ top: 0, bottom: 0.6 }}
+              onDragEnd={(_, info) => { if (info.offset.y > 60) setMoreOpen(false); }}
+            >
+              <div className={`w-10 h-1 rounded-full mx-auto mb-3 ${theme === 'light' ? 'bg-black/10' : 'bg-white/15'}`} />
+              <div className="grid grid-cols-2 gap-2">
+                {MORE_ITEMS.map((it, i) => (
+                  <motion.button
+                    key={it.id}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.03 * i }}
+                    onClick={() => goTab(it.id)}
+                    className={`flex flex-col items-center gap-2 py-3.5 rounded-2xl cursor-pointer active:scale-95 transition-transform ${
+                      activeTab === it.id
+                        ? theme === 'light' ? 'bg-[#DCE8DE]' : 'bg-emerald-500/15'
+                        : theme === 'light' ? 'bg-[#F1EFEA]' : 'bg-white/5'
+                    }`}
+                  >
+                    <span className={`w-10 h-10 rounded-full flex items-center justify-center ${it.tint}`}>
+                      <it.icon className="w-5 h-5" />
+                    </span>
+                    <span className={`text-[11px] font-semibold ${theme === 'light' ? 'text-[#2E322C]' : 'text-gray-200'}`}>{it.label}</span>
+                  </motion.button>
+                ))}
+              </div>
+              <div className="grid grid-cols-3 gap-2 mt-2">
+                <button
+                  onClick={() => { setMoreOpen(false); setSettingsForm({ calorieGoal: dailyLog.calorieGoal, waterLimit: dailyLog.waterLimit, stepsGoal: dailyLog.stepsGoal, userName: userName }); setShowSettings(true); }}
+                  className={`flex items-center justify-center gap-1.5 py-3 rounded-2xl text-[11px] font-semibold cursor-pointer ${theme === 'light' ? 'bg-[#F1EFEA] text-[#2E322C]' : 'bg-white/5 text-gray-200'}`}
+                >
+                  <Settings className="w-4 h-4" /> Hedefler
+                </button>
+                <button
+                  onClick={() => handleThemeChange(theme === 'light' ? 'dark' : 'light')}
+                  className={`flex items-center justify-center gap-1.5 py-3 rounded-2xl text-[11px] font-semibold cursor-pointer ${theme === 'light' ? 'bg-[#F1EFEA] text-[#2E322C]' : 'bg-white/5 text-gray-200'}`}
+                >
+                  {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />} {theme === 'light' ? 'Koyu' : 'Açık'}
+                </button>
+                <button
+                  onClick={() => { setMoreOpen(false); handleSignOut(); }}
+                  className={`flex items-center justify-center gap-1.5 py-3 rounded-2xl text-[11px] font-semibold cursor-pointer ${theme === 'light' ? 'bg-[#F7E6E8] text-[#C23A50]' : 'bg-rose-500/10 text-rose-400'}`}
+                >
+                  <LogOut className="w-4 h-4" /> Çıkış
+                </button>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
 
       {/* FOOTER */}
       <footer className="hidden md:block mt-auto border-t border-white/5 py-6 bg-[#0E1015] text-center text-xs text-gray-500 tracking-wide shrink-0">
