@@ -9,6 +9,7 @@ import {
   FALLBACK_MEAL_ANALYSIS,
   FALLBACK_FITNESS_PLAN,
   OFFLINE_COACH_REPLY,
+  FALLBACK_WEEKLY_PLAN,
   offlineParseFood,
   pickStockImage,
 } from "./fallbacks.js";
@@ -157,7 +158,51 @@ const REPORT_SCHEMA = S.obj({
   recommendations: S.arr(S.str(), "3 uygulanabilir, kişiye özel tavsiye"),
 });
 
-const COACH_SCHEMA = S.obj({ reply: S.str("Koçun kısa yanıtı (en fazla 3 cümle)") });
+const COACH_SCHEMA = S.obj({
+  reply: S.str("Koçun kısa yanıtı (en fazla 3 cümle)"),
+  remember: S.arr(
+    S.str(),
+    "Kullanıcının BU mesajında söylediği, ileride de geçerli olacak YENİ kişisel bilgiler (hedef, sakatlık, alerji, sevmediği/sevdiği yiyecek, antrenman günleri, ekipman). Kısa, üçüncü şahıs cümleler, örn. 'Laktoz intoleransı var'. Zaten hatırlananları veya geçici durumları ekleme. Yoksa boş dizi."
+  ),
+});
+
+const PLAN_MEAL_SCHEMA = S.obj({
+  type: S.str("Öğün: Kahvaltı, Öğle, Akşam veya Ara öğün"),
+  name: S.str("Yemeğin adı ve kısa porsiyon bilgisi"),
+  calories: S.int(),
+  protein: S.int(),
+  carbs: S.int(),
+  fat: S.int(),
+});
+
+const WEEKLY_PLAN_SCHEMA = S.obj({
+  summary: S.str("Programın 2 cümlelik özeti ve mantığı"),
+  dailyCalories: S.int("Günlük kalori hedefi"),
+  protein: S.int("Günlük protein hedefi (g)"),
+  carbs: S.int("Günlük karbonhidrat hedefi (g)"),
+  fat: S.int("Günlük yağ hedefi (g)"),
+  days: S.arr(
+    S.obj({
+      day: S.str("Pazartesi ... Pazar"),
+      focus: S.str("Günün antrenman odağı veya 'Dinlenme'"),
+      meals: S.arr(PLAN_MEAL_SCHEMA, "3-4 öğün"),
+      workout: S.obj({
+        title: S.str("Antrenman adı ya da 'Aktif dinlenme'"),
+        durationMin: S.int("Süre (dk); dinlenme günü için yürüyüş süresi"),
+        exercises: S.arr(S.str(), "Hareket + set x tekrar, örn. 'Squat 4x10'"),
+      }),
+      tip: S.str("O güne özel tek cümlelik ipucu"),
+    }),
+    "Tam 7 gün, Pazartesi'den Pazar'a"
+  ),
+  shoppingList: S.arr(S.str(), "Haftalık alışveriş listesi (miktarlarıyla, en fazla 25 kalem)"),
+});
+
+const TRENDS_SCHEMA = S.obj({
+  headline: S.str("Tek cümlelik genel değerlendirme"),
+  insights: S.arr(S.str(), "2-4 somut gözlem; sayılarla ve günlerle"),
+  suggestion: S.str("Önümüzdeki hafta için tek, uygulanabilir öneri"),
+});
 
 // ─── Aksiyonlar ───────────────────────────────────────────────────
 type Handler = (body: any, ctx: UserContext) => Promise<ActionResult>;
@@ -401,7 +446,7 @@ const voiceCoach: Handler = async (body, ctx) => {
   const r = await withFallback(
     "koç",
     () =>
-      generateJSON<{ reply: string }>({
+      generateJSON<{ reply: string; remember: string[] }>({
         system:
           system("Görevin: kullanıcıyla sohbet eden kişisel koç olmak. Yanıtın sesli okunacak; en fazla 2-3 kısa cümle kur, madde işareti kullanma.") +
           contextBlock(ctx),
@@ -410,9 +455,105 @@ const voiceCoach: Handler = async (body, ctx) => {
         schema: COACH_SCHEMA,
         temperature: 0.8,
       }),
-    () => ({ reply: OFFLINE_COACH_REPLY })
+    () => ({ reply: OFFLINE_COACH_REPLY, remember: [] })
   );
-  return ok({ reply: r.data.reply || OFFLINE_COACH_REPLY, isAI: r.isAI, provider: r.provider, error: r.error });
+  const remember = (Array.isArray(r.data.remember) ? r.data.remember : [])
+    .map((m) => text(m, "", 200))
+    .filter(Boolean)
+    .slice(0, 5);
+  return ok({ reply: r.data.reply || OFFLINE_COACH_REPLY, remember, isAI: r.isAI, provider: r.provider, error: r.error });
+};
+
+// ─── Haftalık diyet + antrenman programı ─────────────────────────
+const generateWeeklyPlan: Handler = async (body, ctx) => {
+  const goal = text(body.goal, "", 100);
+  const daysPerWeek = Math.min(7, Math.max(1, Number(body.trainingDays) || 4));
+  const equipment = text(body.equipment, "Spor salonu", 60);
+  const level = text(body.level, "Orta", 30);
+  const preferences = text(body.preferences, "", 400);
+  const targets = computeTargets(ctx.profile ?? {});
+  const prompt =
+    `Bu kullanıcı için 7 günlük (Pazartesi-Pazar) diyet ve antrenman programı hazırla.\n` +
+    `Haftada ${daysPerWeek} antrenman günü, kalan günler dinlenme/aktif dinlenme. Seviye: ${level}. Ekipman: ${equipment}.\n` +
+    (goal ? `Kullanıcının hedefi: ${goal}.\n` : "") +
+    (preferences ? `Beslenme tercihleri/kısıtlar: ${preferences}.\n` : "") +
+    `Kurallar: Türk mutfağına uygun, kolay bulunan malzemeler; her günün öğün kalorileri toplamı günlük hedefe ±%5 yakın olsun; ` +
+    `günler arasında yemek çeşitliliği olsun; antrenmanlar kas gruplarını dengeli dağıtsın ve aşamalı olsun; ` +
+    `akıllı saat verisi (dinlenik nabız, uyku) toparlanmanın zayıf olduğunu gösteriyorsa yoğunluğu düşür. ` +
+    `Koçun hatırladıklarındaki alerji, intolerans, sevmediği yiyecek ve sakatlıklara KESİNLİKLE uy (sevmediği yiyeceği hiçbir öğünde ve alışveriş listesinde kullanma; sakat bölgeye yük bindiren hareket yerine alternatif ver). ` +
+    `Yanıtı kısa tut: öğün adları kısa, her antrenmanda en fazla 6 hareket.` +
+    contextBlock(ctx);
+
+  const r = await withFallback(
+    "haftalık program",
+    () =>
+      generateJSON({
+        system: system("Görevin: kişiye özel haftalık beslenme ve antrenman programı hazırlamak."),
+        prompt,
+        schema: WEEKLY_PLAN_SCHEMA,
+        temperature: 0.6,
+        timeoutMs: 50_000,
+      }),
+    () => FALLBACK_WEEKLY_PLAN(targets, daysPerWeek)
+  );
+  return ok({ plan: r.data, isAI: r.isAI, provider: r.provider, error: r.error });
+};
+
+// ─── Akıllı saat eğilim yorumu ────────────────────────────────────
+interface TrendDay { date: string; steps?: number; calories?: number; sleepMinutes?: number; restingHeartRate?: number; weight?: number; eaten?: number }
+
+function sanitizeTrend(raw: unknown): TrendDay[] {
+  if (!Array.isArray(raw)) return [];
+  const n = (v: unknown, max: number) => (typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= max ? Math.round(v * 10) / 10 : undefined);
+  return raw.slice(-31).map((d: any) => ({
+    date: text(d?.date, "", 10),
+    steps: n(d?.steps, 200000),
+    calories: n(d?.calories, 20000),
+    sleepMinutes: n(d?.sleepMinutes, 1440),
+    restingHeartRate: n(d?.restingHeartRate, 200),
+    weight: n(d?.weight, 350),
+    eaten: n(d?.eaten, 20000),
+  })).filter((d) => d.date);
+}
+
+function ruleBasedTrends(days: TrendDay[]) {
+  const avg = (k: keyof TrendDay) => {
+    const v = days.map((d) => d[k]).filter((x): x is number => typeof x === "number" && x > 0);
+    return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null;
+  };
+  const steps = avg("steps"), sleep = avg("sleepMinutes"), rhr = avg("restingHeartRate");
+  const insights: string[] = [];
+  if (steps !== null) insights.push(`Günlük ortalama adım: ${steps.toLocaleString("tr-TR")}${steps < 7000 ? " (7.000'in altında)" : ""}.`);
+  if (sleep !== null) insights.push(`Ortalama uyku: ${Math.floor(sleep / 60)} saat ${sleep % 60} dk${sleep < 420 ? " (önerilen 7 saatin altında)" : ""}.`);
+  if (rhr !== null) insights.push(`Ortalama dinlenik nabız: ${rhr} bpm.`);
+  return {
+    headline: insights.length ? "Son günlerin özeti hazır." : "Yorum için yeterli saat verisi yok.",
+    insights,
+    suggestion: steps !== null && steps < 7000
+      ? "Her gün 15 dakikalık ek bir yürüyüşle ortalamanı 7.000 adımın üstüne çıkar."
+      : sleep !== null && sleep < 420
+        ? "Yatış saatini 30 dakika öne çekerek uykunu 7 saate tamamla."
+        : "Mevcut düzenini koru ve haftada en az 3 gün kuvvet antrenmanı yap.",
+  };
+}
+
+const analyzeTrends: Handler = async (body, ctx) => {
+  const days = sanitizeTrend(body.days);
+  if (days.length < 2) return bad("Yorum için en az 2 günlük veri gerekli.");
+  const table = days
+    .map((d) => `${d.date}: adım ${d.steps ?? "-"}, aktif kcal ${d.calories ?? "-"}, uyku ${d.sleepMinutes ?? "-"} dk, dinlenik nabız ${d.restingHeartRate ?? "-"}, kilo ${d.weight ?? "-"}, yenilen kcal ${d.eaten ?? "-"}`)
+    .join("\n");
+  const prompt =
+    `Kullanıcının akıllı saat ve beslenme günlüğünden son ${days.length} günlük verisi:\n${table}\n\n` +
+    `Eğilimleri yorumla: artış/azalış, günler arası ilişki (ör. kısa uyku sonrası daha fazla yeme, düşük adım), hedefe göre durum. ` +
+    `Uydurma veri kullanma; '-' olan değerleri yok say.` +
+    contextBlock(ctx);
+  const r = await withFallback(
+    "eğilim",
+    () => generateJSON({ system: system("Görevin: sağlık verisi eğilimlerini yorumlamak."), prompt, schema: TRENDS_SCHEMA }),
+    () => ruleBasedTrends(days)
+  );
+  return ok({ analysis: r.data, isAI: r.isAI, provider: r.provider, error: r.error });
 };
 
 const ACTIONS: Record<string, Handler> = {
@@ -424,6 +565,8 @@ const ACTIONS: Record<string, Handler> = {
   "generate-recipe-image": generateRecipeImage,
   "generate-health-report": generateHealthReport,
   "voice-coach": voiceCoach,
+  "generate-weekly-plan": generateWeeklyPlan,
+  "analyze-trends": analyzeTrends,
 };
 
 export async function runAction(action: string, body: unknown): Promise<ActionResult> {

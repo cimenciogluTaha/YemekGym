@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { Mic, MicOff, Volume2, VolumeX, Sparkles, Send, User, Bot, HelpCircle, Check, Plus, Trash2, RefreshCw, AlertCircle, MessageSquare, Clipboard } from 'lucide-react';
 import { callAI } from '../utils/aiClient';
+import { addMemories, getMemoryLocal, removeMemory, syncMemory, type MemoryItem } from '../utils/userData';
+import { Brain, X } from 'lucide-react';
 
 interface ChatMessage {
   sender: 'user' | 'coach';
@@ -55,6 +57,10 @@ const PRESET_QUESTIONS = [
 export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNotification }: VoiceCoachProps) {
   // Master Tab Switch: 'chat' (AI Coach) or 'parser' (Sesle Logla)
   const [activeSubTab, setActiveSubTab] = useState<'chat' | 'parser'>('chat');
+  // Koç hafızası: kullanıcının kalıcı bilgileri (hedef, sakatlık, alerji, tercih)
+  const [memory, setMemory] = useState<MemoryItem[]>(() => getMemoryLocal());
+  const [showMemory, setShowMemory] = useState(false);
+  useEffect(() => { syncMemory().then(setMemory); }, []);
 
   // --- TAB 1: AI COACH CHAT STATE ---
   const [messages, setMessages] = useState<ChatMessage[]>([
@@ -178,8 +184,15 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
         history: messages.map(m => ({ role: m.sender === 'user' ? 'user' : 'assistant', text: m.text }))
       });
       const reply = data.reply || "Sağlıklı günler! Size yardımcı olmaya devam ediyorum.";
-      
+
       setMessages(prev => [...prev, { sender: 'coach', text: reply }]);
+      if (Array.isArray(data.remember) && data.remember.length) {
+        const before = memory.length;
+        addMemories(data.remember).then((next) => {
+          setMemory(next);
+          if (next.length > before) setShowMemory(true);
+        });
+      }
       speakText(reply);
     } catch {
       // Fallback response inside the chat
@@ -404,6 +417,39 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
               </button>
             </div>
           )}
+
+          {/* Koç hafızası */}
+          <div className="bg-[#0A0C10]/30 border border-white/5 rounded-2xl p-2.5">
+            <button
+              type="button"
+              onClick={() => setShowMemory(v => !v)}
+              className="w-full flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-violet-300 cursor-pointer"
+            >
+              <span className="flex items-center gap-1.5"><Brain className="w-3.5 h-3.5" /> Koçun hatırladıkları ({memory.length})</span>
+              <span className="text-gray-500 normal-case font-bold">{showMemory ? 'gizle' : 'göster'}</span>
+            </button>
+            {showMemory && (
+              <div className="mt-2 space-y-1">
+                {memory.length === 0 ? (
+                  <p className="text-[10px] text-gray-500 leading-relaxed">
+                    Henüz bir şey yok. Koça hedefini, sakatlıklarını, alerjilerini ya da sevmediğin yiyecekleri söyle; bunları hatırlayıp sonraki sohbetlerde ve programlarda dikkate alır.
+                  </p>
+                ) : memory.map((m, i) => (
+                  <div key={m.createdAt + i} className="flex items-start justify-between gap-2 text-[11px] text-gray-200 bg-[#1A1E29] border border-white/5 rounded-lg px-2 py-1.5">
+                    <span>{m.text}</span>
+                    <button
+                      type="button"
+                      title="Unut"
+                      onClick={() => removeMemory(i).then(setMemory)}
+                      className="text-gray-500 hover:text-rose-400 shrink-0 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
 
           {/* Messages Feed */}
           <div className="flex-1 overflow-y-auto space-y-3.5 pr-1 scrollbar-thin scrollbar-thumb-white/5 max-h-[290px] min-h-[250px] select-text">

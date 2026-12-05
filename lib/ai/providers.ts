@@ -21,6 +21,8 @@ export interface JsonRequest {
   image?: ImageInput | null;
   history?: ChatTurn[];
   temperature?: number;
+  /** Uzun çıktılar (haftalık program) için model başına süre sınırı (ms) */
+  timeoutMs?: number;
 }
 
 export interface JsonResult<T> {
@@ -158,7 +160,7 @@ async function viaGemini(req: JsonRequest): Promise<any | null> {
           responseMimeType: "application/json",
           responseSchema: req.schema,
           temperature: req.temperature,
-          httpOptions: { timeout: GEMINI_MODEL_TIMEOUT_MS },
+          httpOptions: { timeout: req.timeoutMs ?? GEMINI_MODEL_TIMEOUT_MS },
         },
       });
       return parseJson(response.text);
@@ -193,7 +195,7 @@ async function viaGroq(req: JsonRequest): Promise<any | null> {
   const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    signal: AbortSignal.timeout(Math.max(REQUEST_TIMEOUT_MS, req.timeoutMs ?? 0)),
     body: JSON.stringify({
       model,
       temperature: req.temperature ?? 0.6,

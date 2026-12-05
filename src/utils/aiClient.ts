@@ -1,6 +1,7 @@
 // Yapay zekâ uç noktalarına tek giriş noktası.
 // Her isteğe kullanıcı bağlamını (profil, bugünkü kayıtlar, akıllı saat verisi) otomatik ekler.
 import { auth } from '../firebase';
+import { getMemoryLocal } from './userData';
 
 export type AIAction =
   | 'generate-recipe'
@@ -10,7 +11,9 @@ export type AIAction =
   | 'generate-fitness-plan'
   | 'generate-recipe-image'
   | 'generate-health-report'
-  | 'voice-coach';
+  | 'voice-coach'
+  | 'generate-weekly-plan'
+  | 'analyze-trends';
 
 export const PROFILE_STORAGE_KEY = 'vitacore_user_profile';
 export const HEALTH_META_KEY = 'vitacore_health_meta';
@@ -79,7 +82,10 @@ export function buildUserContext() {
         syncedAt: new Date(meta!.syncedAt!).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) }
     : undefined;
 
-  return { profile, today, wearable };
+  // Koçun bu kullanıcı hakkında hatırladıkları (hesaba bağlı)
+  const memory = getMemoryLocal().map((m) => m.text);
+
+  return { profile, today, wearable, memory: memory.length ? memory : undefined };
 }
 
 /**

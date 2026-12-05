@@ -226,3 +226,183 @@ export function demoSnapshot(): HealthSnapshot {
     sleepMinutes: 432, weight: null, workouts: [{ type: 'walking', minutes: 35, calories: 160 }], sources: ['Demo'],
   };
 }
+
+// ─── Geçmiş (eğilim grafikleri) ───────────────────────────────────
+export const HEALTH_HISTORY_KEY = 'vitacore_health_history';
+
+export interface HistoryDay {
+  date: string; // YYYY-MM-DD (yerel)
+  steps?: number;
+  calories?: number;
+  distance?: number; // km
+  sleepMinutes?: number; // o sabah biten uyku
+  restingHeartRate?: number;
+  weight?: number;
+  eaten?: number; // günlükten: yenilen kcal
+}
+
+const dayKey = (d: Date) => {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+};
+
+/** Son `days` günün günlük özetini saatten okur ve beslenme günlüğüyle birleştirir. */
+export async function fetchHistory(days: number): Promise<HistoryDay[]> {
+  const Health = await getPlugin();
+  if (!Health) throw new Error('Sağlık servisi kullanılamıyor.');
+
+  const end = new Date();
+  const start = startOfToday();
+  start.setDate(start.getDate() - (days - 1));
+  const range = { startDate: start.toISOString(), endDate: end.toISOString() };
+
+  const map = new Map<string, HistoryDay>();
+  for (let i = 0; i < days; i++) {
+    const d = new Date(start);
+    d.setDate(start.getDate() + i);
+    map.set(dayKey(d), { date: dayKey(d) });
+  }
+  const at = (iso: string) => map.get(dayKey(new Date(iso)));
+
+  const aggregate = (dataType: HealthDataType, field: 'steps' | 'calories' | 'distance', scale = 1) =>
+    safe(async () => {
+      const r = await Health.queryAggregated({ ...range, dataType, bucket: 'day', aggregation: 'sum' });
+      for (const s of r.samples) {
+        const day = at(s.startDate);
+        if (day) day[field] = Math.round((Number(s.value) || 0) * scale * 100) / 100;
+      }
+    }, undefined);
+
+  const resting = safe(async () => {
+    const r = await Health.readSamples({ ...range, dataType: 'restingHeartRate', limit: 500 });
+    const acc = new Map<string, number[]>();
+    for (const s of r.samples) {
+      const k = dayKey(new Date(s.startDate));
+      acc.set(k, [...(acc.get(k) ?? []), Number(s.value)]);
+    }
+    for (const [k, v] of acc) {
+      const day = map.get(k);
+      if (day) day.restingHeartRate = Math.round(v.reduce((a, b) => a + b, 0) / v.length);
+    }
+  }, undefined);
+
+  const sleep = safe(async () => {
+    const sleepStart = new Date(start.getTime() - 12 * 3_600_000);
+    const r = await Health.readSamples({ dataType: 'sleep', startDate: sleepStart.toISOString(), endDate: end.toISOString(), limit: 1000 });
+    for (const s of r.samples) {
+      const day = at(s.endDate); // uyku, uyanılan günün gecesi sayılır
+      if (!day) continue;
+      let minutes = 0;
+      if (s.stages?.length) {
+        minutes = s.stages.filter((st) => st.stage !== 'awake' && st.stage !== 'inBed').reduce((a, st) => a + st.durationMinutes, 0);
+      } else if (s.sleepState !== 'awake' && s.sleepState !== 'inBed') {
+        minutes = (new Date(s.endDate).getTime() - new Date(s.startDate).getTime()) / 60_000;
+      }
+      day.sleepMinutes = Math.round((day.sleepMinutes ?? 0) + minutes) || undefined;
+    }
+  }, undefined);
+
+  const weight = safe(async () => {
+    const r = await Health.readSamples({ ...range, dataType: 'weight', limit: 200, ascending: true });
+    for (const s of r.samples) {
+      const day = at(s.startDate);
+      if (day) day.weight = Math.round(Number(s.value) * 10) / 10;
+    }
+  }, undefined);
+
+  await Promise.all([
+    aggregate('steps', 'steps'),
+    aggregate('calories', 'calories'),
+    aggregate('distance', 'distance', 1 / 1000),
+    resting,
+    sleep,
+    weight,
+  ]);
+
+  const list = [...map.values()].map((d) => ({ ...d, eaten: eatenOn(d.date) }));
+  localStorage.setItem(HEALTH_HISTORY_KEY, JSON.stringify({ savedAt: new Date().toISOString(), days, list }));
+  return list;
+}
+
+/** Beslenme günlüğünden o gün yenilen toplam kalori (kayıt yoksa undefined). */
+export function eatenOn(date: string): number | undefined {
+  try {
+    const log = JSON.parse(localStorage.getItem(`vitacore_log_${date}`) || 'null');
+    if (!log || !Array.isArray(log.foodLogs) || !log.foodLogs.length) return undefined;
+    return Math.round(log.foodLogs.reduce((a: number, f: any) => a + (Number(f?.calories) || 0), 0));
+  } catch {
+    return undefined;
+  }
+}
+
+export function loadHistory(): { savedAt: string; days: number; list: HistoryDay[] } | null {
+  try {
+    return JSON.parse(localStorage.getItem(HEALTH_HISTORY_KEY) || 'null');
+  } catch {
+    return null;
+  }
+}
+
+/** Saat verisi olmadan (web) yalnızca beslenme günlüğünden son günler. */
+export function historyFromLogs(days: number): HistoryDay[] {
+  const out: HistoryDay[] = [];
+  const start = startOfToday();
+  start.setDate(start.getDate() - (days - 1));
+  for (let i = 0; i < days; i++) {
+    const d = new Date(start);
+    d.setDate(start.getDate() + i);
+    const date = dayKey(d);
+    let steps: number | undefined;
+    try {
+      const log = JSON.parse(localStorage.getItem(`vitacore_log_${date}`) || 'null');
+      steps = log?.stepsCount || undefined;
+    } catch { /* yok say */ }
+    out.push({ date, eaten: eatenOn(date), steps });
+  }
+  return out;
+}
+
+/** Bugün saatten gelen gerçek aktif kalori (simülasyon/eski veri değilse). */
+export function todayActiveCalories(): number {
+  const { data, meta } = loadSnapshot();
+  if (!data || !meta || meta.simulated) return 0;
+  return dayKey(new Date(meta.syncedAt)) === dayKey(new Date()) ? data.calories : 0;
+}
+
+export interface SleepSession {
+  date: string; // uyanılan gün (YYYY-MM-DD)
+  bedTime: string; // HH:MM
+  wakeTime: string;
+  minutes: number; // uyanık kalınan süre hariç
+}
+
+/** Son günlerin uyku oturumları (gece başına birleştirilmiş). */
+export async function fetchSleepSessions(days: number): Promise<SleepSession[]> {
+  const Health = await getPlugin();
+  if (!Health) throw new Error('Sağlık servisi kullanılamıyor.');
+  const end = new Date();
+  const start = startOfToday();
+  start.setDate(start.getDate() - days);
+  start.setHours(12);
+  const r = await Health.readSamples({ dataType: 'sleep', startDate: start.toISOString(), endDate: end.toISOString(), limit: 1000 });
+  const nights = new Map<string, { start: Date; end: Date; minutes: number }>();
+  for (const s of r.samples) {
+    const st = new Date(s.startDate), en = new Date(s.endDate);
+    let minutes = 0;
+    if (s.stages?.length) minutes = s.stages.filter((x) => x.stage !== 'awake' && x.stage !== 'inBed').reduce((a, x) => a + x.durationMinutes, 0);
+    else if (s.sleepState !== 'awake' && s.sleepState !== 'inBed') minutes = (en.getTime() - st.getTime()) / 60_000;
+    const k = dayKey(en);
+    const n = nights.get(k);
+    if (!n) nights.set(k, { start: st, end: en, minutes });
+    else {
+      if (st < n.start) n.start = st;
+      if (en > n.end) n.end = en;
+      n.minutes += minutes;
+    }
+  }
+  const hm = (d: Date) => d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+  return [...nights.entries()]
+    .filter(([, n]) => n.minutes >= 60)
+    .map(([date, n]) => ({ date, bedTime: hm(n.start), wakeTime: hm(n.end), minutes: Math.round(n.minutes) }))
+    .sort((a, b) => b.date.localeCompare(a.date));
+}

@@ -1,0 +1,5 @@
+{
+  "functions": {
+    "api/gemini/[action].ts": { "maxDuration": 60 }
+  }
+}

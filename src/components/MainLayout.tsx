@@ -61,6 +61,11 @@ import VoiceCoach from './VoiceCoach';
 import PremiumHub from './PremiumHub';
 import WorkoutTracker from './WorkoutTracker';
 import DeviceSync from './DeviceSync';
+import WeeklyPlanTab, { TodayPlanCard } from './WeeklyPlanTab';
+import TrendsPanel from './TrendsPanel';
+import RemindersCard from './RemindersCard';
+import { todayActiveCalories } from '../utils/health';
+import { updateSmartReminders } from '../utils/reminders';
 import { NotificationBanner } from './NotificationBanner';
 import { callAI } from '../utils/aiClient';
 
@@ -604,8 +609,26 @@ export default function MainLayout() {
     return { totalCaloriesEarned: cal, totalCaloriesBurned: burned, totalProtein: protein, totalCarbs: carbs, totalFat: fat };
   }, [dailyLog.foodLogs, dailyLog.exerciseLogs]);
 
-  const caloriesRemaining = Math.max(0, dailyLog.calorieGoal - totalCaloriesEarned);
-  const calorieProgressPercentage = Math.min(100, Math.round((totalCaloriesEarned / dailyLog.calorieGoal) * 100));
+  // Akıllı kalori hedefi: saatin ölçtüğü aktif kalori (yoksa elle girilen egzersiz) kadar hedef artar.
+  // İkisi aynı hareketi ölçtüğü için toplanmaz, büyük olan alınır.
+  const [wearableActive, setWearableActive] = useState(() => todayActiveCalories());
+  const activityBonus = Math.min(1200, Math.max(wearableActive, totalCaloriesBurned));
+  const effectiveCalorieGoal = dailyLog.calorieGoal + activityBonus;
+  const caloriesRemaining = Math.max(0, effectiveCalorieGoal - totalCaloriesEarned);
+  const calorieProgressPercentage = Math.min(100, Math.round((totalCaloriesEarned / effectiveCalorieGoal) * 100));
+
+  // Akıllı hatırlatmalar: protein açığı ve adım durumuna göre akşam bildirimlerini güncelle
+  const [remindersVersion, setRemindersVersion] = useState(0);
+  useEffect(() => {
+    const run = () => {
+      let proteinGoal = 0;
+      try { proteinGoal = Number(JSON.parse(localStorage.getItem('vitacore_profile_macros') || '{}').protein) || 0; } catch { /* yok say */ }
+      updateSmartReminders({ protein: totalProtein, proteinGoal, steps: dailyLog.stepsCount || 0 }).catch(() => {});
+    };
+    const t = setTimeout(run, 1500);
+    const iv = setInterval(run, 10 * 60 * 1000);
+    return () => { clearTimeout(t); clearInterval(iv); };
+  }, [totalProtein, dailyLog.stepsCount, remindersVersion]);
 
   // SVG dash offset calculation
   const circleRadius = 58;
@@ -705,6 +728,9 @@ export default function MainLayout() {
         <nav className="hidden md:flex gap-1 sm:gap-4 text-xs sm:text-sm font-medium overflow-x-auto max-w-full scrollbar-hidden">
           <button id="nav-tab-dashboard" onClick={() => setActiveTab('dashboard')} className={getNavTabClass('dashboard')}>
             Özet Ekranı
+          </button>
+          <button id="nav-tab-plan" onClick={() => setActiveTab('plan')} className={getNavTabClass('plan')}>
+            📅 Haftalık Program
           </button>
           <button id="nav-tab-recipes" onClick={() => setActiveTab('recipes')} className={getNavTabClass('recipes')}>
             🍳 Yemek & Dolap
@@ -806,8 +832,13 @@ export default function MainLayout() {
             
             <DeviceSync 
               theme={theme} 
-              onSyncComplete={(steps) => setDailyLog(prev => ({ ...prev, stepsCount: steps }))} 
+              onSyncComplete={(steps) => {
+                setDailyLog(prev => ({ ...prev, stepsCount: steps }));
+                setWearableActive(todayActiveCalories());
+              }} 
             />
+
+            <TodayPlanCard onOpen={() => setActiveTab('plan')} />
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               
@@ -836,7 +867,12 @@ export default function MainLayout() {
                 <div className="w-full mt-6 grid grid-cols-3 gap-2 text-center bg-black/20 p-3 rounded-2xl">
                   <div>
                     <span className="text-[10px] text-gray-500 block uppercase font-bold">Hedef</span>
-                    <span className="text-sm font-bold text-white">{dailyLog.calorieGoal}</span>
+                    <span className="text-sm font-bold text-white">{effectiveCalorieGoal}</span>
+                    {activityBonus > 0 && (
+                      <span className="block text-[9px] text-sky-400 font-bold" title="Aktivite kadar hedef artırıldı">
+                        {dailyLog.calorieGoal} + {activityBonus} {wearableActive >= totalCaloriesBurned ? 'saat' : 'egzersiz'}
+                      </span>
+                    )}
                   </div>
                   <div>
                     <span className="text-[10px] text-gray-500 block uppercase font-bold">Alınan</span>
@@ -1102,7 +1138,17 @@ export default function MainLayout() {
               stepsCount={dailyLog.stepsCount}
               calorieGoal={dailyLog.calorieGoal}
             />
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <div className="lg:col-span-2"><TrendsPanel /></div>
+              <RemindersCard onChange={() => setRemindersVersion(v => v + 1)} />
+            </div>
           </div>
+        )}
+
+        {/* HAFTALIK PROGRAM */}
+        {activeTab === 'plan' && (
+          <WeeklyPlanTab onAddFoods={handleAddParsedFoods} onLogWorkout={handleLogWorkout} />
         )}
 
         {/* TAB 2: RECIPES (YEMEK TARİFLERİ & AKILLI DOLAP BİRLEŞİK SEAMLESS) */}
