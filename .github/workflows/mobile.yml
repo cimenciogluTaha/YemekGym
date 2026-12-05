@@ -55,10 +55,8 @@ jobs:
           if ! ./gradlew assembleDebug --no-daemon --console=plain > gradle.log 2>&1; then
             tail -n 150 gradle.log
             # Hatanın özetini derleme notu olarak yaz (giriş yapmadan da görülebilsin)
-            MSG=$(grep -A 25 "What went wrong" gradle.log | head -n 40 | tr '
-' ' ' | cut -c1-3000)
-            [ -z "$MSG" ] && MSG=$(grep -iE "error|failed" gradle.log | head -n 20 | tr '
-' ' ' | cut -c1-3000)
+            MSG=$(grep -A 25 "What went wrong" gradle.log | head -n 40 | tr '\n' ' ' | cut -c1-3000)
+            [ -z "$MSG" ] && MSG=$(grep -iE "error|failed" gradle.log | head -n 20 | tr '\n' ' ' | cut -c1-3000)
             echo "::error title=Gradle::$MSG"
             exit 1
           fi
