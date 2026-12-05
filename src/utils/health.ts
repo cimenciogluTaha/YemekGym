@@ -94,6 +94,22 @@ export async function openHealthSettings(): Promise<void> {
   await Health?.openHealthConnectSettings();
 }
 
+/** Okuma izni verilmiş en az bir veri türü var mı? (Soru sormadan kontrol eder) */
+export async function hasReadAccess(): Promise<boolean> {
+  const Health = getPlugin();
+  if (!Health) return false;
+  try {
+    const r = await Health.checkAuthorization({ read: READ_TYPES, write: [] });
+    return (r.readAuthorized?.length ?? 0) > 0;
+  } catch {
+    return true; // kontrol edilemiyorsa okumayı engelleme
+  }
+}
+
+export class NoHealthPermissionError extends Error {
+  constructor() { super('Sağlık verisi okuma izni yok.'); this.name = 'NoHealthPermissionError'; }
+}
+
 /** Bir sorgu izin yoksa ya da veri yoksa bütün senkronu bozmasın. */
 async function safe<T>(fn: () => Promise<T>, fallback: T): Promise<T> {
   try {
@@ -114,6 +130,7 @@ const startOfToday = () => {
 export async function fetchToday(): Promise<HealthSnapshot> {
   const Health = getPlugin();
   if (!Health) throw new Error('Sağlık servisi kullanılamıyor.');
+  if (!(await hasReadAccess())) throw new NoHealthPermissionError();
 
   const now = new Date();
   const today = startOfToday();
@@ -251,6 +268,7 @@ const dayKey = (d: Date) => {
 export async function fetchHistory(days: number): Promise<HistoryDay[]> {
   const Health = getPlugin();
   if (!Health) throw new Error('Sağlık servisi kullanılamıyor.');
+  if (!(await hasReadAccess())) throw new NoHealthPermissionError();
 
   const end = new Date();
   const start = startOfToday();
@@ -381,6 +399,7 @@ export interface SleepSession {
 export async function fetchSleepSessions(days: number): Promise<SleepSession[]> {
   const Health = getPlugin();
   if (!Health) throw new Error('Sağlık servisi kullanılamıyor.');
+  if (!(await hasReadAccess())) throw new NoHealthPermissionError();
   const end = new Date();
   const start = startOfToday();
   start.setDate(start.getDate() - days);

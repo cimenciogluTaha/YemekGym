@@ -58,7 +58,16 @@ interface WidgetData {
   date: string; kcalEaten: number; kcalGoal: number; water: number; waterGoal: number;
   steps: number; stepsGoal: number; protein: number; proteinGoal: number;
 }
-const WidgetBridge = registerPlugin<{ update(d: WidgetData): Promise<void> }>('WidgetBridge');
+const WidgetBridge = registerPlugin<{
+  update(d: WidgetData): Promise<void>;
+  setSystemBars(o: { color: string; light: boolean }): Promise<void>;
+}>('WidgetBridge');
+
+/** Telefonun saat/pil çubuğunu ve alt gezinme çubuğunu temaya uydurur. */
+export function setSystemBars(color: string, light: boolean) {
+  if (!isNativeApp() || Capacitor.getPlatform() !== 'android') return;
+  WidgetBridge.setSystemBars({ color, light }).catch(() => { /* eski APK: yöntem yok */ });
+}
 
 let lastWidget = '';
 export function updateWidget(d: WidgetData) {

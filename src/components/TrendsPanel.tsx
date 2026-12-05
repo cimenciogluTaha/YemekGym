@@ -43,7 +43,7 @@ export default function TrendsPanel() {
     try {
       const a = await checkAvailability();
       setNative(a.ok);
-      setList(a.ok ? await fetchHistory(days) : historyFromLogs(days));
+      setList(a.ok ? await fetchHistory(days).catch((e) => { if (e?.name === 'NoHealthPermissionError') return historyFromLogs(days); throw e; }) : historyFromLogs(days));
     } catch (e: any) {
       toast.error('Geçmiş veriler okunamadı: ' + (e?.message || ''));
       setList(historyFromLogs(days));

@@ -3,6 +3,7 @@ import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db, auth, handleFirestoreError, OperationType } from '../firebase';
 import { Scale, Heart, Shield, Award, Sparkles, Save, Calculator, AlertTriangle, ArrowRightLeft, Sun, Moon } from 'lucide-react';
 import LoginCalendar from './LoginCalendar';
+import AccountPrivacyCard from './AccountPrivacyCard';
 import Badges from './Badges';
 import { PROFILE_STORAGE_KEY } from '../utils/aiClient';
 
@@ -178,7 +179,7 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
     const profileObject = {
       uid: userId || 'local_user',
       email: auth.currentUser?.email || '',
-      displayName: name || 'Taha Çimencioğlu',
+      displayName: name.trim() || auth.currentUser?.displayName || 'Kullanıcı',
       age: typeof age === 'number' ? age : 25,
       gender,
       height: typeof height === 'number' ? height : 175,
@@ -531,7 +532,7 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
               <div className={`p-3 rounded-xl border ${
                 isLight ? 'bg-amber-50/50 border-amber-200' : 'bg-gradient-to-br from-[#1c2230]/50 to-[#121620]/50 border-amber-500/10'
               }`}>
-                <span className="text-[9px] text-gray-500 uppercase font-bold">Karbonhidrat</span>
+                <span className="text-[9px] text-gray-500 uppercase font-bold">Karb. (g)</span>
                 <span className="text-lg font-black text-amber-500 block mt-1">{macros.carbs}g</span>
                 <span className="text-[8px] text-gray-400 block">{macros.carbs * 4} kcal</span>
               </div>
@@ -555,6 +556,7 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
           </div>
         </div>
       </div>
+      <AccountPrivacyCard />
     </div>
   );
 }

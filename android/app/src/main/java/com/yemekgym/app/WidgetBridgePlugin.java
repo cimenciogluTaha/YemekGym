@@ -2,13 +2,19 @@ package com.yemekgym.app;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.os.Build;
+import android.view.View;
+import android.view.Window;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
-/** Web tarafından gelen günlük özeti saklar ve widget'ı yeniler. */
+/** Web tarafından gelen günlük özeti saklar ve widget'ı yeniler; üst/alt sistem çubuklarını temaya uydurur. */
 @CapacitorPlugin(name = "WidgetBridge")
 public class WidgetBridgePlugin extends Plugin {
     @PluginMethod
@@ -27,5 +33,30 @@ public class WidgetBridgePlugin extends Plugin {
         e.apply();
         TodayWidget.refreshAll(ctx);
         call.resolve(new JSObject());
+    }
+
+    /** Tema değişince sistem çubuklarının arka planı ve simge rengi (Android 15+ dahil). */
+    @PluginMethod
+    public void setSystemBars(PluginCall call) {
+        final String hex = call.getString("color", "#FFFFFF");
+        final boolean lightBars = Boolean.TRUE.equals(call.getBoolean("light", true));
+        getActivity().runOnUiThread(() -> {
+            try {
+                int color = Color.parseColor(hex);
+                Window window = getActivity().getWindow();
+                View decor = window.getDecorView();
+                decor.setBackgroundColor(color);
+                if (Build.VERSION.SDK_INT < 35) {
+                    window.setStatusBarColor(color);
+                    window.setNavigationBarColor(color);
+                }
+                WindowInsetsControllerCompat ctrl = WindowCompat.getInsetsController(window, decor);
+                ctrl.setAppearanceLightStatusBars(lightBars);
+                ctrl.setAppearanceLightNavigationBars(lightBars);
+                call.resolve(new JSObject());
+            } catch (Exception ex) {
+                call.reject(ex.getMessage());
+            }
+        });
     }
 }

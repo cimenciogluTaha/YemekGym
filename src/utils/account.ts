@@ -1,0 +1,73 @@
+// KVKK onayı ve hesabın kalıcı olarak silinmesi
+import { deleteUser, signOut } from 'firebase/auth';
+import { collection, deleteDoc, doc, getDocs, query, setDoc, where } from 'firebase/firestore';
+import { auth, db } from '../firebase';
+
+/** Metinler değişirse sürümü artır: kullanıcılardan yeniden onay istenir. */
+export const CONSENT_VERSION = '2026-12-06';
+export const KVKK_URL = 'https://yemek-gym.vercel.app/kvkk.html';
+export const EXPLICIT_CONSENT_URL = 'https://yemek-gym.vercel.app/kvkk.html#acik-riza';
+
+export interface KvkkConsent {
+  version: string;
+  at: string;
+  health: boolean;
+  transfer: boolean;
+}
+
+export function newConsent(): KvkkConsent {
+  return { version: CONSENT_VERSION, at: new Date().toISOString(), health: true, transfer: true };
+}
+
+export function hasValidConsent(data: any): boolean {
+  const c = data?.kvkkConsent;
+  return !!c && c.version === CONSENT_VERSION && c.health === true && c.transfer === true;
+}
+
+export async function saveConsent(): Promise<void> {
+  const u = auth.currentUser;
+  if (!u) throw new Error('Oturum bulunamadı.');
+  await setDoc(doc(db, 'users', u.uid), { uid: u.uid, email: u.email || '', kvkkConsent: newConsent() }, { merge: true });
+}
+
+async function deleteWhere(col: string, field: string, uid: string) {
+  const snap = await getDocs(query(collection(db, col), where(field, '==', uid)));
+  await Promise.all(snap.docs.map((d) => deleteDoc(d.ref)));
+}
+
+/**
+ * Hesabı ve Firestore'daki tüm verisini siler. Önce veriler silinir, en son hesap.
+ * Firebase hesap silmek için yakın zamanda giriş ister: bu durumda veriler silinmiş olur,
+ * kullanıcıdan çıkış yapıp tekrar girmesi ve yeniden denemesi istenir.
+ */
+export async function deleteAccountAndData(): Promise<void> {
+  const u = auth.currentUser;
+  if (!u) throw new Error('Oturum bulunamadı.');
+  const uid = u.uid;
+
+  const logs = await getDocs(collection(db, 'users', uid, 'logs'));
+  await Promise.all(logs.docs.map((d) => deleteDoc(d.ref)));
+  await Promise.all([
+    deleteWhere('recipes', 'authorId', uid),
+    deleteWhere('friendRequests', 'senderId', uid),
+    deleteWhere('friendRequests', 'receiverId', uid),
+    deleteWhere('duels', 'challengerId', uid),
+    deleteWhere('duels', 'challengedId', uid),
+  ]);
+  await deleteDoc(doc(db, 'publicProfiles', uid));
+  await deleteDoc(doc(db, 'users', uid));
+
+  // Bu cihazdaki kayıtlar
+  Object.keys(localStorage).filter((k) => k.startsWith('vitacore_') || k.startsWith('yemekgym_')).forEach((k) => localStorage.removeItem(k));
+  sessionStorage.clear();
+
+  try {
+    await deleteUser(u);
+  } catch (e: any) {
+    if (e?.code === 'auth/requires-recent-login') {
+      await signOut(auth).catch(() => {});
+      throw new Error('Verilerin silindi. Hesabın kendisini silmek için güvenlik gereği tekrar giriş yapıp aynı düğmeye bir kez daha basman gerekiyor.');
+    }
+    throw e;
+  }
+}
