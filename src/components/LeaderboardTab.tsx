@@ -59,9 +59,9 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
           usersData.push({
              uid: currentUserId,
              displayName: currentName,
-             stepsCount: 5200,
-             streak: 3,
-             score: 5200 * 0.15 + (3 * 50)
+             stepsCount: 0,
+             streak: 0,
+             score: 0
           });
         }
 
@@ -292,23 +292,23 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
                   {isCurrentUser && <span className="text-xs text-emerald-500">(Sen)</span>}
                   {isFriendsTab && !isCurrentUser && <span className="text-[10px] bg-indigo-500/20 text-indigo-400 px-2 py-0.5 rounded-full">Arkadaş</span>}
                 </p>
-                <div className="flex gap-1 text-[10px] text-gray-500 mt-0.5">
-                  {isTop3 && <Star className="w-3 h-3 text-yellow-500" fill="currentColor" />}  
-                  Premium Member
+                <div className="flex items-center gap-1 text-[10px] text-gray-500 mt-0.5">
+                  {isTop3 && <Star className="w-3 h-3 text-yellow-500" fill="currentColor" />}
+                  <span>{user.streak} gün seri · {user.stepsCount.toLocaleString('tr-TR')} adım</span>
                 </div>
               </div>
             </div>
 
-            <div className={`w-32 text-right font-mono font-bold ${theme === 'light' ? 'text-zinc-700' : 'text-gray-300'}`}>
+            <div className={`w-32 text-right font-mono font-bold hidden sm:block ${theme === 'light' ? 'text-zinc-700' : 'text-gray-300'}`}>
               {user.stepsCount.toLocaleString('tr-TR')}
             </div>
 
-            <div className="w-24 text-right flex items-center justify-end gap-1 font-bold text-orange-500">
+            <div className="w-24 text-right hidden sm:flex items-center justify-end gap-1 font-bold text-orange-500">
               <Flame className="w-4 h-4" />
               {user.streak}
             </div>
 
-            <div className={`w-32 text-right text-lg font-black pr-4 ${isCurrentUser ? 'text-emerald-500' : (theme === 'light' ? 'text-indigo-600' : 'text-indigo-400')}`}>
+            <div className={`w-20 sm:w-32 text-right text-lg font-black pr-2 sm:pr-4 ${isCurrentUser ? 'text-emerald-500' : (theme === 'light' ? 'text-indigo-600' : 'text-indigo-400')}`}>
               {user.score.toLocaleString('tr-TR')}
             </div>
 
@@ -524,7 +524,7 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
           <div className="flex-1">Kullanıcı</div>
           <div className="w-32 text-right hidden sm:block">Adım (Bugün)</div>
           <div className="w-24 text-right hidden sm:flex items-center justify-end gap-1">Seri</div>
-          <div className="w-32 text-right pr-4">Skor</div>
+          <div className="w-20 sm:w-32 text-right pr-2 sm:pr-4">Skor</div>
           {activeTab === 'global' && <div className="w-20 text-center">İşlem</div>}
           {activeTab === 'friends' && <div className="w-20 text-center"></div>}
         </div>

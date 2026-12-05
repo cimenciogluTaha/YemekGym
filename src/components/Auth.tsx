@@ -4,8 +4,7 @@ import {
   signInWithEmailAndPassword, 
   sendPasswordResetEmail, 
   signInWithPopup, 
-  User as FirebaseUser 
-} from 'firebase/auth';
+  User as FirebaseUser, updateProfile } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { auth, db, googleProvider, handleFirestoreError, OperationType } from '../firebase';
 import { isNativeApp, nativeGoogleSignIn } from '../utils/nativeGoogleSignIn';
@@ -48,7 +47,11 @@ export default function Auth({ onAuthSuccess, triggerNotification }: AuthProps) 
         // Create user
         const credential = await createUserWithEmailAndPassword(auth, email, password);
         const user = credential.user;
-        
+        if (name.trim()) {
+          localStorage.setItem('vitacore_username', name.trim());
+          try { await updateProfile(user, { displayName: name.trim().slice(0, 100) }); } catch { /* isim sonra da girilebilir */ }
+        }
+
         // Sync custom user profile to doc
         const profileData = {
           uid: user.uid,

@@ -40,7 +40,8 @@ html.theme-sage [class~="bg-[#F3F4F6]"] {
 /* Kartlar */
 html.theme-sage :is(
   [class*="bg-[#15181F]"], [class*="bg-[#121620]"], [class*="bg-[#0E1116]"],
-  [class*="bg-[#1A1D25]"], [class*="bg-[#181C25]"], [class*="bg-[#0E1015]"]
+  [class*="bg-[#1A1D25]"], [class*="bg-[#181C25]"], [class*="bg-[#0E1015]"],
+  [class*="bg-[#181C26]"], [class*="bg-[#151924]"], [class*="bg-[#101319]"]
 ) {
   background-color: var(--sage-card) !important;
   border-color: var(--sage-line) !important;
@@ -51,12 +52,13 @@ html.theme-sage :is([class~="bg-[#15181F]"], [class~="bg-[#121620]"], [class~="b
 
 /* Kart içi alanlar, girişler */
 html.theme-sage :is(
-  [class*="bg-[#0A0C10]"], [class*="bg-[#0F1117]"], [class*="bg-[#0A0B0E]/"]
+  [class*="bg-[#0A0C10]"], [class*="bg-[#0F1117]"], [class*="bg-[#0A0B0E]/"],
+  [class*="bg-[#111319]"], [class*="bg-[#0F1116]"]
 ) {
   background-color: var(--sage-well) !important;
   border-color: var(--sage-line) !important;
 }
-html.theme-sage :is([class*="bg-[#1A1E29]"], [class*="bg-[#202735]"], [class*="bg-[#1A2131]"]) {
+html.theme-sage :is([class*="bg-[#1A1E29]"], [class*="bg-[#202735]"], [class*="bg-[#1A2131]"], [class*="bg-[#222736]"], [class*="bg-[#212630]"]) {
   background-color: var(--sage-well-2) !important;
   border-color: var(--sage-line) !important;
 }
@@ -274,3 +276,16 @@ html.theme-sage #water-tracker-card [class*="bg-blue-500/25"] { background-color
 
 /* Kapalı anahtarlar */
 html.theme-sage [class~="bg-gray-700"] { background-color: #C9C6BE !important; }
+
+/* ─── Ekstralar (Premium) başlığı ve seçili modül kartı ─────────── */
+html.theme-sage [class*="from-purple-900/35"] {
+  background-image: linear-gradient(to right, #ECE6F6, #F4F1EA) !important;
+  border-color: #D9CFEA !important;
+}
+html.theme-sage [class*="text-violet-200/70"] { color: #5B5466 !important; }
+html.theme-sage [class*="from-purple-900/35"] [class*="text-purple-300"] { color: #6B3FA0 !important; }
+html.theme-sage [class*="to-[#1A1E29]"] {
+  background-image: none !important;
+  background-color: #ECE6F6 !important;
+  border-color: #B9A5DA !important;
+}

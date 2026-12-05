@@ -24,7 +24,12 @@ const label = 'text-xs font-semibold text-[#737870] mb-1.5 block';
 export default function Onboarding({ uid, initialName, onDone, onSkip }: Props) {
   const [step, setStep] = useState(0);
   const [dir, setDir] = useState(1);
-  const [name, setName] = useState(initialName && initialName !== 'Kullanıcı' ? initialName : '');
+  const [name, setName] = useState(() => {
+    const emailPrefix = auth.currentUser?.email?.split('@')[0] || '';
+    const picks = [auth.currentUser?.displayName, localStorage.getItem('vitacore_username'), initialName];
+    const good = picks.find((n) => n && n !== 'Kullanıcı' && n !== emailPrefix);
+    return good || (initialName && initialName !== 'Kullanıcı' ? initialName : '');
+  });
   const [gender, setGender] = useState('Erkek');
   const [age, setAge] = useState('');
   const [height, setHeight] = useState('');

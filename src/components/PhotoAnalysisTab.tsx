@@ -201,6 +201,25 @@ export default function PhotoAnalysisTab({ fitnessGoal, onLogAnalyzedMeal, trigg
             />
           </div>
 
+          {/* Telefonda: kamerayla çek ya da galeriden seç (Android'in fotoğraf seçicisi kamerayı göstermez) */}
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => document.getElementById('meal-photo-camera')?.click()}
+              className="py-3 rounded-xl bg-white/5 hover:bg-white/10 text-gray-200 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <Camera className="w-4 h-4" /> Fotoğraf çek
+            </button>
+            <button
+              type="button"
+              onClick={() => document.getElementById('meal-photo-input')?.click()}
+              className="py-3 rounded-xl bg-white/5 hover:bg-white/10 text-gray-200 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <UploadCloud className="w-4 h-4" /> Galeriden seç
+            </button>
+            <input id="meal-photo-camera" type="file" accept="image/*" capture="environment" onChange={handleFileInput} className="hidden" />
+          </div>
+
           <button
             onClick={analyzeMealPhoto}
             disabled={!imagePreview || analyzing}
@@ -281,7 +300,7 @@ export default function PhotoAnalysisTab({ fitnessGoal, onLogAnalyzedMeal, trigg
                   <p className="text-xl font-black text-emerald-400 mt-1">{m(analysis.protein)}g</p>
                 </div>
                 <div>
-                  <span className="text-[9px] text-gray-500 uppercase font-bold">Karbonhidrat</span>
+                  <span className="text-[9px] text-gray-500 uppercase font-bold">Karb.</span>
                   <p className="text-xl font-black text-amber-500 mt-1">{m(analysis.carbs)}g</p>
                 </div>
                 <div>

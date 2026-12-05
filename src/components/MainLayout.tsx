@@ -45,14 +45,14 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { tap, listenShortcuts, updateWidget } from '../utils/native';
 import { useMobileGestures } from '../hooks/useMobileGestures';
-import { pullLogs, readLog } from '../utils/logStore';
+import { pullLogs, readLog, streak as logStreak } from '../utils/logStore';
 import { PRELOADED_RECIPES, PRELOADED_WORKOUTS_LIST } from '../data';
 import { Recipe, Workout, DailyLog, ActiveTab, MuscleGroup, FoodLogItem, ExerciseLogItem } from '../types';
 
 // Real-time Firebase Authentication & Firestore doc sync endpoints
 import { onAuthStateChanged, signOut, User as FirebaseUser } from 'firebase/auth';
 import { auth, db } from '../firebase';
-import { doc as fsDoc, getDoc as fsGetDoc } from 'firebase/firestore';
+import { doc as fsDoc, getDoc as fsGetDoc, setDoc as fsSetDoc } from 'firebase/firestore';
 import Onboarding, { onboardedKey } from './Onboarding';
 
 // Modular Healthy living child tabs
@@ -802,6 +802,27 @@ export default function MainLayout() {
     }, 800);
     return () => clearTimeout(t);
   }, [dailyLog, totalCaloriesEarned, totalProtein, effectiveCalorieGoal, wearableActive]);
+
+  // Liderlik tablosu: bugünkü adım + kayıt serisi herkese açık profile yazılır (yalnızca isim/puan)
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const u = auth.currentUser;
+      if (!u) return;
+      let watchSteps = 0;
+      try { const sn = JSON.parse(localStorage.getItem('vitacore_health_data') || 'null'); watchSteps = Number(sn?.steps) || 0; } catch { /* yok say */ }
+      const steps = Math.max(dailyLog.stepsCount || 0, watchSteps);
+      const seri = logStreak('logged').count;
+      const score = Math.round(steps * 0.15 + seri * 50);
+      const sig = `${u.uid}|${dailyLog.date}|${steps}|${seri}`;
+      if (sessionStorage.getItem('vitacore_lb_sig') === sig) return;
+      sessionStorage.setItem('vitacore_lb_sig', sig);
+      fsSetDoc(fsDoc(db, 'publicProfiles', u.uid), {
+        displayName: (userName || u.displayName || 'Kullanıcı').slice(0, 100),
+        stepsCount: steps, streak: seri, score, updatedAt: new Date().toISOString(),
+      }, { merge: true }).catch(() => sessionStorage.removeItem('vitacore_lb_sig'));
+    }, 4000);
+    return () => clearTimeout(t);
+  }, [dailyLog, userName, wearableActive]);
 
   // SVG dash offset calculation
   const circleRadius = 58;
