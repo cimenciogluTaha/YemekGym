@@ -83,15 +83,16 @@ export default function Onboarding({ uid, initialName, onDone, onSkip }: Props) 
       // Çevrimdışıysa Firestore sıraya alır; kural hatasında yerel kayıt yine de geçerli
       console.warn('[onboarding] profil buluta yazılamadı', e);
     }
-    if (reminders) {
-      try {
-        if (await requestReminderPermission()) await saveReminderSettings({ ...getReminderSettings(), water: true, protein: true, move: true, weekly: true });
-      } catch { /* izin yok */ }
-    }
     localStorage.setItem(onboardedKey(uid), '1');
     tap('success');
     setSaving(false);
     onDone(profile.displayName, t.calGoal, t.macros);
+    // Hatırlatmalar arka planda kurulur; izin ekranı açılsa bile hedef çoktan uygulanmış olur
+    if (reminders) {
+      requestReminderPermission()
+        .then((ok) => (ok ? saveReminderSettings({ ...getReminderSettings(), water: true, protein: true, move: true, weekly: true }) : undefined))
+        .catch(() => { /* izin yok */ });
+    }
   };
 
   const goalIcon = !valid0 || !valid1 ? Minus : n(targetWeight) < n(weight) ? TrendingDown : n(targetWeight) > n(weight) ? TrendingUp : Minus;
