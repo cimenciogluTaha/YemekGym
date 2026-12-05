@@ -67,7 +67,7 @@ function sanitizeHistory(raw: unknown): ChatTurn[] {
     .map((t) => ({ role: t.role, text: t.text.slice(0, 1000) }));
 }
 
-const nowTime = () => new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+const nowTime = () => new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" });
 
 /** AI çağrısını yapar; anahtar yoksa ya da hata olursa yedeği döndürür. */
 async function withFallback<T>(

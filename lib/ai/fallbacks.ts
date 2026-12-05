@@ -124,7 +124,7 @@ export function pickStockImage(name: string): string {
 
 /** Çevrimdışı basit metin ayrıştırıcı ("3 yumurta, 2 dilim ekmek"). */
 export function offlineParseFood(text: string) {
-  const time = new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+  const time = new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" });
   const table: [string[], number, number, number, number][] = [
     [["yumurta"], 75, 6, 0, 5],
     [["peynir"], 90, 7, 1, 7],
