@@ -58,6 +58,7 @@ import { auth, db } from '../firebase';
 import { doc as fsDoc, getDoc as fsGetDoc, setDoc as fsSetDoc } from 'firebase/firestore';
 import Onboarding, { onboardedKey } from './Onboarding';
 import { useBackClose, listenBackButton } from '../utils/backButton';
+import UpdateBanner from './UpdateBanner';
 import toast from 'react-hot-toast';
 import ConsentGate from './ConsentGate';
 import LiquidNav from './LiquidNav';
@@ -1166,6 +1167,7 @@ export default function MainLayout() {
       {/* MAIN CONTAINER */}
       <main className="flex-1 max-w-[1400px] w-full mx-auto p-4 pb-28 md:pb-10 sm:px-6 md:pl-28 md:pr-8 md:pt-4 flex flex-col gap-6 overflow-x-hidden">
         <VerifyEmailBanner />
+        <UpdateBanner />
         <Suspense fallback={<TabFallback />}>
         <Suspense fallback={
           <div className="flex-1 flex items-center justify-center p-24">

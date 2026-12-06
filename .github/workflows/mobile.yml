@@ -82,6 +82,9 @@ jobs:
           tail -n 20 gradle.log
           rm -rf "$RUNNER_TEMP/sign"
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/YemekGym.apk"
+          # Uygulama içi güncelleme kontrolü bu dosyayı okur (src/utils/updateCheck.ts)
+          echo "{\"versionCode\": ${{ github.run_number }}, \"commit\": \"${{ github.sha }}\"}" > "$GITHUB_WORKSPACE/version.json"
+          cat "$GITHUB_WORKSPACE/version.json"
 
       - name: APK'yı derleme çıktısı olarak sakla
         uses: actions/upload-artifact@v4
@@ -104,7 +107,9 @@ jobs:
           body: |
             Otomatik derleme #${{ github.run_number }} · commit ${{ github.sha }}
             Telefona kurmak için YemekGym.apk dosyasını indirip açın.
-          files: YemekGym.apk
+          files: |
+            YemekGym.apk
+            version.json
           overwrite_files: true
 
 
