@@ -1,6 +1,6 @@
 // Ücretsiz yapay zekâ sağlayıcıları: önce Gemini (Google AI Studio ücretsiz katman),
 // o başarısız olursa Groq (ücretsiz katman). İkisi de yoksa çağıran taraf yerel yedeğe düşer.
-import { GoogleGenAI, Type } from "@google/genai";
+import { GoogleGenAI, Type, ThinkingLevel } from "@google/genai";
 
 export type Schema = Record<string, any>;
 
@@ -23,6 +23,11 @@ export interface JsonRequest {
   temperature?: number;
   /** Uzun çıktılar (haftalık program) için model başına süre sınırı (ms) */
   timeoutMs?: number;
+  /**
+   * "fast": sohbet gibi anında yanıt beklenen işler — önce hafif model (~1 sn, günde 500 istek).
+   * "quality" (varsayılan): program/rapor gibi işler — önce güçlü model (ücretsiz katmanda günde ~20 istek), sonra hafif.
+   */
+  speed?: "fast" | "quality";
 }
 
 export interface JsonResult<T> {
@@ -151,11 +156,13 @@ async function viaGemini(req: JsonRequest): Promise<any | null> {
   ];
 
   // "gemini-flash-latest" en yeni (ve yavaş) modele gidebildiği için sabit model kullanılır;
-  // ana model hata verirse/zaman aşımına uğrarsa hafif modele geçilir.
-  const models = [
-    process.env.GEMINI_MODEL || "gemini-3.5-flash",
-    process.env.GEMINI_FALLBACK_MODEL || "gemini-flash-lite-latest",
-  ];
+  // ana model hata verirse/zaman aşımına uğrarsa (ya da günlük kotası dolarsa) diğer modele geçilir.
+  const strong = process.env.GEMINI_MODEL || "gemini-3.5-flash";
+  const light = process.env.GEMINI_FALLBACK_MODEL || "gemini-flash-lite-latest";
+  const models = req.speed === "fast" ? [light, strong] : [strong, light];
+  // Varsayılan "düşünme" modeli kendisi belirler ve basit bir soruda bile 6-14 sn sürebiliyor.
+  // Düşük seviyede yanıtlar ~1-1,5 sn'de ve aynı kalitede geliyor (ölçüldü).
+  const thinkingLevel = (process.env.GEMINI_THINKING_LEVEL || "LOW").toUpperCase() as ThinkingLevel;
   let lastError: unknown;
   for (const model of models) {
     try {
@@ -167,6 +174,7 @@ async function viaGemini(req: JsonRequest): Promise<any | null> {
           responseMimeType: "application/json",
           responseSchema: req.schema,
           temperature: req.temperature,
+          thinkingConfig: { thinkingLevel },
           httpOptions: { timeout: req.timeoutMs ?? GEMINI_MODEL_TIMEOUT_MS },
         },
       });
@@ -206,6 +214,8 @@ async function viaGroq(req: JsonRequest): Promise<any | null> {
     body: JSON.stringify({
       model,
       temperature: req.temperature ?? 0.6,
+      // gpt-oss "akıl yürütme" modelidir; düşük seviye yanıtı ~0,5-1 sn'ye indirir
+      ...(/gpt-oss/.test(model) ? { reasoning_effort: process.env.GROQ_REASONING_EFFORT || "low" } : {}),
       response_format: { type: "json_object" },
       messages: [
         { role: "system", content: system },
