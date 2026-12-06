@@ -352,7 +352,7 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
       {showShareModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
           <div className={`w-full max-w-lg p-6 rounded-3xl shadow-2xl relative ${theme === 'light' ? 'bg-white' : 'bg-[#15181F] border border-white/10'}`}>
-            <button 
+            <button aria-label="Kapat" 
               onClick={() => {
                 setShowShareModal(false);
                 setEditingPostId(null);
@@ -402,7 +402,7 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
       {activeCommentPost !== null && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
           <div className={`w-full max-w-lg p-6 rounded-3xl shadow-2xl relative flex flex-col max-h-[80vh] ${theme === 'light' ? 'bg-white' : 'bg-[#15181F] border border-white/10'}`}>
-            <button 
+            <button aria-label="Kapat" 
               onClick={() => setActiveCommentPost(null)}
               className="absolute top-4 right-4 p-2 rounded-full hover:bg-gray-500/20 text-gray-400 transition-colors"
             >
@@ -454,7 +454,7 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
                 placeholder="Yorumunu yaz..." 
                 className={`w-full border rounded-xl py-3 pl-4 pr-12 text-sm focus:outline-none focus:border-emerald-500/50 transition-colors ${theme === 'light' ? 'bg-zinc-50 border-zinc-200 text-zinc-900' : 'bg-[#0E1116] border-white/5 text-white'}`} 
               />
-              <button 
+              <button aria-label="Yorumu gönder" 
                 onClick={handleAddComment}
                 disabled={!newCommentText}
                 className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-emerald-500 hover:bg-emerald-500/10 rounded-lg transition-colors disabled:opacity-50"

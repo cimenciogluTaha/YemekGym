@@ -205,10 +205,12 @@ export default function Auth({ onAuthSuccess, triggerNotification }: AuthProps) 
         <form onSubmit={handleEmailAuth} className="space-y-4">
           {isSignUp && !resetMode && (
             <div>
-              <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Ad Soyad</label>
+              <label htmlFor="auth-name" className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Ad Soyad</label>
               <div className="relative">
                 <UserIcon className="absolute left-3.5 top-3.5 w-4 h-4 text-gray-500" />
                 <input
+                  id="auth-name"
+                  autoComplete="name"
                   type="text"
                   placeholder="Adın Soyadın"
                   value={name}
@@ -220,10 +222,12 @@ export default function Auth({ onAuthSuccess, triggerNotification }: AuthProps) 
           )}
 
           <div>
-            <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">E-Posta Adresi</label>
+            <label htmlFor="auth-email" className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">E-Posta Adresi</label>
             <div className="relative">
               <Mail className="absolute left-3.5 top-3.5 w-4 h-4 text-gray-500" />
               <input
+                id="auth-email"
+                autoComplete="email"
                 type="email"
                 placeholder="ornek@domain.com"
                 value={email}
@@ -237,11 +241,11 @@ export default function Auth({ onAuthSuccess, triggerNotification }: AuthProps) 
           {!resetMode && (
             <div>
               <div className="flex justify-between items-center mb-1">
-                <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">Şifre</label>
+                <label htmlFor="auth-password" className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">Şifre</label>
                 <button
                   type="button"
                   onClick={() => { setResetMode(true); setError(''); setInfo(''); }}
-                  className="text-[10px] font-bold text-emerald-400 hover:underline"
+                  className="text-[10px] font-bold text-emerald-400 hover:underline py-1.5 -my-1.5"
                 >
                   Şifremi Unuttum?
                 </button>
@@ -249,6 +253,7 @@ export default function Auth({ onAuthSuccess, triggerNotification }: AuthProps) 
               <div className="relative">
                 <Lock className="absolute left-3.5 top-3.5 w-4 h-4 text-gray-500" />
                 <input
+                  id="auth-password"
                   type="password"
                   placeholder="••••••••"
                   value={password}
@@ -358,7 +363,7 @@ export default function Auth({ onAuthSuccess, triggerNotification }: AuthProps) 
               Henüz üye değil misiniz?{' '}
               <button
                 onClick={() => { setIsSignUp(true); setError(''); setInfo(''); }}
-                className="text-emerald-400 font-bold hover:underline"
+                className="text-emerald-400 font-bold hover:underline py-1.5"
               >
                 Hemen Üye Ol
               </button>

@@ -677,8 +677,9 @@ const ACTIONS: Record<string, Handler> = {
 };
 
 export async function runAction(action: string, body: unknown): Promise<ActionResult> {
-  const handler = ACTIONS[action];
-  if (!handler) return { status: 404, body: { error: `Bilinmeyen işlem: ${action}` } };
+  // Yalnızca tanımlı işlemler (prototipten gelen "constructor", "__proto__" vb. reddedilir)
+  const handler = typeof action === "string" && Object.hasOwn(ACTIONS, action) ? ACTIONS[action] : undefined;
+  if (!handler) return { status: 404, body: { error: "Bilinmeyen işlem" } };
   const safeBody = body && typeof body === "object" ? (body as Record<string, any>) : {};
   try {
     return await handler(safeBody, sanitizeContext(safeBody.context));

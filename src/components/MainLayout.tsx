@@ -1123,7 +1123,7 @@ export default function MainLayout() {
               <h1 className={`text-lg sm:text-2xl md:text-[28px] font-bold tracking-tight font-display truncate ${theme === 'light' ? 'text-[#1B1E19]' : 'text-[#F3F4F6]'}`}>
                 {activeTab === 'dashboard' ? `Merhaba, ${userName.split(' ')[0]}!` : TAB_TITLES[activeTab]?.title}
               </h1>
-              <p className={`text-xs sm:text-sm truncate ${theme === 'light' ? 'text-[#737870]' : 'text-[#9CA3AF]'}`}>
+              <p className={`text-xs sm:text-sm truncate ${theme === 'light' ? 'text-[#555A52]' : 'text-[#9CA3AF]'}`}>
                 {TAB_TITLES[activeTab]?.subtitle}
               </p>
             </div>

@@ -342,7 +342,7 @@ export default function PeriodCycleTracker() {
                     <p className="text-gray-500 text-[10px]">Ağrı: {log.symptoms.pain}/5 • Enerji: {log.symptoms.energy}/5</p>
                   </div>
 
-                  <button
+                  <button aria-label="Kaydı sil"
                     onClick={() => handleDeleteLog(log.id)}
                     className="p-1 text-gray-600 hover:text-red-400 transition-colors cursor-pointer"
                   >

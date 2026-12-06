@@ -14,12 +14,14 @@ html.theme-sage {
   --sage-ink: #1B1E19;
   --sage-ink-2: #2E322C;
   --sage-ink-3: #4A4F47;
-  --sage-muted: #737870;
-  --sage-faint: #9A9E96;
+  /* İkincil metinler: en koyu açık zeminde bile WCAG AA (≥4.5:1) */
+  --sage-muted: #555A52;
+  --sage-faint: #63675F;
+  --sage-placeholder: #8A8E86;
   --sage-line: rgba(27, 30, 25, 0.07);
   --sage-line-strong: rgba(27, 30, 25, 0.12);
   --sage-accent: #2E5B43;
-  --sage-accent-2: #3F7A59;
+  --sage-accent-2: #356A4C;
   --sage-accent-soft: #DCE8DE;
   --sage-shadow: 0 1px 2px rgba(27, 30, 25, 0.04), 0 12px 32px -18px rgba(27, 30, 25, 0.18);
   color-scheme: light;
@@ -105,16 +107,26 @@ html.theme-sage :is([class~="text-gray-400"], [class~="text-gray-450"]) { color:
 html.theme-sage :is([class~="text-gray-500"], [class~="text-gray-600"]) { color: var(--sage-faint) !important; }
 html.theme-sage [class~="hover:text-white"]:hover { color: var(--sage-ink) !important; }
 
-/* Açık zeminde okunmayan parlak renkler → koyulaştır */
-html.theme-sage [class~="text-emerald-400"], html.theme-sage [class~="text-emerald-300"] { color: var(--sage-accent-2) !important; }
-html.theme-sage [class~="text-violet-400"], html.theme-sage [class~="text-violet-300"] { color: #6D4FC2 !important; }
-html.theme-sage [class~="text-indigo-400"], html.theme-sage [class~="text-indigo-300"] { color: #4F55C9 !important; }
-html.theme-sage [class~="text-sky-400"], html.theme-sage [class~="text-sky-300"] { color: #1F7AA8 !important; }
-html.theme-sage [class~="text-amber-400"], html.theme-sage [class~="text-amber-300"], html.theme-sage [class~="text-amber-200"] { color: #9A6A0F !important; }
-html.theme-sage [class~="text-orange-400"] { color: #C25A14 !important; }
-html.theme-sage [class~="text-rose-400"], html.theme-sage [class~="text-rose-300"] { color: #C23A50 !important; }
-html.theme-sage [class~="text-pink-400"] { color: #B83C7E !important; }
-html.theme-sage [class~="text-teal-400"] { color: #18806F !important; }
+/* Açık zeminde okunmayan parlak renkler → koyulaştır.
+   Tonlar açık zeminlerin hepsinde (beyaz, gri, renkli açık rozetler) WCAG AA ≥4.5:1 sağlar. */
+html.theme-sage [class~="text-emerald-200"], html.theme-sage [class*="text-emerald-200/"], html.theme-sage [class~="text-emerald-300"], html.theme-sage [class*="text-emerald-300/"], html.theme-sage [class~="text-emerald-400"], html.theme-sage [class*="text-emerald-400/"], html.theme-sage [class~="text-emerald-500"], html.theme-sage [class*="text-emerald-500/"] { color: var(--sage-accent-2) !important; }
+html.theme-sage [class~="text-green-200"], html.theme-sage [class*="text-green-200/"], html.theme-sage [class~="text-green-300"], html.theme-sage [class*="text-green-300/"], html.theme-sage [class~="text-green-400"], html.theme-sage [class*="text-green-400/"], html.theme-sage [class~="text-green-500"], html.theme-sage [class*="text-green-500/"] { color: var(--sage-accent-2) !important; }
+html.theme-sage [class~="text-violet-200"], html.theme-sage [class*="text-violet-200/"], html.theme-sage [class~="text-violet-300"], html.theme-sage [class*="text-violet-300/"], html.theme-sage [class~="text-violet-400"], html.theme-sage [class*="text-violet-400/"], html.theme-sage [class~="text-violet-500"], html.theme-sage [class*="text-violet-500/"] { color: #6D4FC2 !important; }
+html.theme-sage [class~="text-purple-200"], html.theme-sage [class*="text-purple-200/"], html.theme-sage [class~="text-purple-300"], html.theme-sage [class*="text-purple-300/"], html.theme-sage [class~="text-purple-400"], html.theme-sage [class*="text-purple-400/"], html.theme-sage [class~="text-purple-500"], html.theme-sage [class*="text-purple-500/"] { color: #8A3FC2 !important; }
+html.theme-sage [class~="text-indigo-200"], html.theme-sage [class*="text-indigo-200/"], html.theme-sage [class~="text-indigo-300"], html.theme-sage [class*="text-indigo-300/"], html.theme-sage [class~="text-indigo-400"], html.theme-sage [class*="text-indigo-400/"], html.theme-sage [class~="text-indigo-500"], html.theme-sage [class*="text-indigo-500/"] { color: #4F55C9 !important; }
+html.theme-sage [class~="text-sky-200"], html.theme-sage [class*="text-sky-200/"], html.theme-sage [class~="text-sky-300"], html.theme-sage [class*="text-sky-300/"], html.theme-sage [class~="text-sky-400"], html.theme-sage [class*="text-sky-400/"], html.theme-sage [class~="text-sky-500"], html.theme-sage [class*="text-sky-500/"] { color: #1B6C95 !important; }
+html.theme-sage [class~="text-blue-200"], html.theme-sage [class*="text-blue-200/"], html.theme-sage [class~="text-blue-300"], html.theme-sage [class*="text-blue-300/"], html.theme-sage [class~="text-blue-400"], html.theme-sage [class*="text-blue-400/"], html.theme-sage [class~="text-blue-500"], html.theme-sage [class*="text-blue-500/"] { color: #2562C7 !important; }
+html.theme-sage [class~="text-cyan-200"], html.theme-sage [class*="text-cyan-200/"], html.theme-sage [class~="text-cyan-300"], html.theme-sage [class*="text-cyan-300/"], html.theme-sage [class~="text-cyan-400"], html.theme-sage [class*="text-cyan-400/"], html.theme-sage [class~="text-cyan-500"], html.theme-sage [class*="text-cyan-500/"] { color: #0D6E89 !important; }
+html.theme-sage [class~="text-teal-200"], html.theme-sage [class*="text-teal-200/"], html.theme-sage [class~="text-teal-300"], html.theme-sage [class*="text-teal-300/"], html.theme-sage [class~="text-teal-400"], html.theme-sage [class*="text-teal-400/"], html.theme-sage [class~="text-teal-500"], html.theme-sage [class*="text-teal-500/"] { color: #157162 !important; }
+html.theme-sage [class~="text-amber-200"], html.theme-sage [class*="text-amber-200/"], html.theme-sage [class~="text-amber-300"], html.theme-sage [class*="text-amber-300/"], html.theme-sage [class~="text-amber-400"], html.theme-sage [class*="text-amber-400/"], html.theme-sage [class~="text-amber-500"], html.theme-sage [class*="text-amber-500/"] { color: #875D0D !important; }
+html.theme-sage [class~="text-yellow-200"], html.theme-sage [class*="text-yellow-200/"], html.theme-sage [class~="text-yellow-300"], html.theme-sage [class*="text-yellow-300/"], html.theme-sage [class~="text-yellow-400"], html.theme-sage [class*="text-yellow-400/"], html.theme-sage [class~="text-yellow-500"], html.theme-sage [class*="text-yellow-500/"] { color: #756408 !important; }
+html.theme-sage [class~="text-orange-200"], html.theme-sage [class*="text-orange-200/"], html.theme-sage [class~="text-orange-300"], html.theme-sage [class*="text-orange-300/"], html.theme-sage [class~="text-orange-400"], html.theme-sage [class*="text-orange-400/"], html.theme-sage [class~="text-orange-500"], html.theme-sage [class*="text-orange-500/"] { color: #A44C11 !important; }
+html.theme-sage [class~="text-rose-200"], html.theme-sage [class*="text-rose-200/"], html.theme-sage [class~="text-rose-300"], html.theme-sage [class*="text-rose-300/"], html.theme-sage [class~="text-rose-400"], html.theme-sage [class*="text-rose-400/"], html.theme-sage [class~="text-rose-500"], html.theme-sage [class*="text-rose-500/"] { color: #B6364B !important; }
+html.theme-sage [class~="text-red-200"], html.theme-sage [class*="text-red-200/"], html.theme-sage [class~="text-red-300"], html.theme-sage [class*="text-red-300/"], html.theme-sage [class~="text-red-400"], html.theme-sage [class*="text-red-400/"], html.theme-sage [class~="text-red-500"], html.theme-sage [class*="text-red-500/"] { color: #C02A2A !important; }
+html.theme-sage [class~="text-pink-200"], html.theme-sage [class*="text-pink-200/"], html.theme-sage [class~="text-pink-300"], html.theme-sage [class*="text-pink-300/"], html.theme-sage [class~="text-pink-400"], html.theme-sage [class*="text-pink-400/"], html.theme-sage [class~="text-pink-500"], html.theme-sage [class*="text-pink-500/"] { color: #AE3977 !important; }
+html.theme-sage [class~="text-lime-200"], html.theme-sage [class*="text-lime-200/"], html.theme-sage [class~="text-lime-300"], html.theme-sage [class*="text-lime-300/"], html.theme-sage [class~="text-lime-400"], html.theme-sage [class*="text-lime-400/"], html.theme-sage [class~="text-lime-500"], html.theme-sage [class*="text-lime-500/"] { color: #46710E !important; }
+html.theme-sage [class~="text-zinc-200"], html.theme-sage [class*="text-zinc-200/"], html.theme-sage [class~="text-zinc-300"], html.theme-sage [class*="text-zinc-300/"], html.theme-sage [class~="text-zinc-400"], html.theme-sage [class*="text-zinc-400/"], html.theme-sage [class~="text-zinc-500"], html.theme-sage [class*="text-zinc-500/"] { color: var(--sage-muted) !important; }
+html.theme-sage [class~="text-slate-200"], html.theme-sage [class*="text-slate-200/"], html.theme-sage [class~="text-slate-300"], html.theme-sage [class*="text-slate-300/"], html.theme-sage [class~="text-slate-400"], html.theme-sage [class*="text-slate-400/"], html.theme-sage [class~="text-slate-500"], html.theme-sage [class*="text-slate-500/"] { color: var(--sage-muted) !important; }
 
 /* ─── Vurgu rengi: zümrüt → koyu adaçayı ──────────────────────── */
 html.theme-sage [class~="bg-emerald-500"],
@@ -150,7 +162,7 @@ html.theme-sage :is([class~="bg-violet-500"], [class~="bg-indigo-500"])[class~="
 html.theme-sage :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
   color: var(--sage-ink);
 }
-html.theme-sage ::placeholder { color: var(--sage-faint) !important; }
+html.theme-sage ::placeholder { color: var(--sage-placeholder) !important; }
 html.theme-sage select option { background: var(--sage-card); color: var(--sage-ink); }
 
 /* Kaydırma çubuğu */
@@ -271,7 +283,7 @@ html.theme-sage #water-tracker-card [class*="bg-[#132341]"] { background-color: 
 html.theme-sage #water-tracker-card :is([class~="text-blue-100"], [class~="text-blue-200"], [class~="text-blue-300"], [class~="text-cyan-300"], [class~="text-cyan-200"]) { color: #1F6E96 !important; }
 html.theme-sage #water-tracker-card [class~="bg-black/60"] { background-color: rgba(255,255,255,.85) !important; color: #1F6E96 !important; }
 html.theme-sage #water-tracker-card [class*="from-blue-950/40"] { background-image: none !important; background-color: #EEF3F5 !important; color: #1F6E96 !important; }
-html.theme-sage #water-tracker-card [class*="from-blue-600"], html.theme-sage #water-tracker-card [class*="from-cyan-600"] { background-image: none !important; background-color: #2B7FA8 !important; }
+html.theme-sage #water-tracker-card [class*="from-blue-600"], html.theme-sage #water-tracker-card [class*="from-cyan-600"] { background-image: none !important; background-color: #246B8E !important; }
 html.theme-sage #water-tracker-card [class*="bg-blue-500/25"] { background-color: #E6EEF2 !important; color: #1F6E96 !important; }
 
 /* Kapalı anahtarlar */

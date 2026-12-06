@@ -98,3 +98,9 @@ body {
 
 /* Klavye açıkken alt menü gizlenir (main.tsx yg-kb sınıfını yönetir) */
 html.yg-kb .yg-bottom-nav { display: none; }
+
+/* Erişilebilirlik (WCAG AA, ≥4.5:1): koyu temada soluk gri metinler koyu kart zeminlerinde okunur kalsın.
+   Açık tema bu sınıfları sage.css'te ayrıca eşler. */
+html:not(.theme-sage) :is(.text-gray-500, .text-gray-600) { color: #8B93A1; }
+html:not(.theme-sage) .text-teal-500\/50 { color: rgb(0 187 167 / 0.85); }
+html.theme-sage [class~="text-[#10B981]"] { color: var(--sage-accent-2) !important; }

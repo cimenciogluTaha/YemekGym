@@ -301,8 +301,8 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
           
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className={`text-[10px] font-bold uppercase tracking-wider block mb-1 ${labelText}`}>Adınız / Rumuz</label>
-              <input
+              <label htmlFor="prof-f1" className={`text-[10px] font-bold uppercase tracking-wider block mb-1 ${labelText}`}>Adınız / Rumuz</label>
+              <input id="prof-f1"
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -311,8 +311,8 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
             </div>
 
             <div>
-              <label className={`text-[10px] font-bold uppercase tracking-wider block mb-1 ${labelText}`}>Cinsiyet</label>
-              <select
+              <label htmlFor="prof-f2" className={`text-[10px] font-bold uppercase tracking-wider block mb-1 ${labelText}`}>Cinsiyet</label>
+              <select id="prof-f2"
                 value={gender}
                 onChange={(e) => setGender(e.target.value)}
                 className={`w-full rounded-xl p-3 text-sm focus:outline-none cursor-pointer ${inputBg}`}
@@ -325,8 +325,8 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
 
           <div className="grid grid-cols-3 gap-4">
             <div>
-              <label className={`text-[10px] font-bold uppercase tracking-wider block mb-1 ${labelText}`}>Yaş (Yıl)</label>
-              <input
+              <label htmlFor="prof-f3" className={`text-[10px] font-bold uppercase tracking-wider block mb-1 ${labelText}`}>Yaş (Yıl)</label>
+              <input id="prof-f3"
                 type="number"
                 value={age}
                 onChange={(e) => setAge(e.target.value === '' ? '' : parseInt(e.target.value))}
@@ -335,8 +335,8 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
             </div>
 
             <div>
-              <label className={`text-[10px] font-bold uppercase tracking-wider block mb-1 ${labelText}`}>Boy (Cm)</label>
-              <input
+              <label htmlFor="prof-f4" className={`text-[10px] font-bold uppercase tracking-wider block mb-1 ${labelText}`}>Boy (Cm)</label>
+              <input id="prof-f4"
                 type="number"
                 value={height}
                 onChange={(e) => setHeight(e.target.value === '' ? '' : parseInt(e.target.value))}
@@ -345,8 +345,8 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
             </div>
 
             <div>
-              <label className={`text-[10px] font-bold uppercase tracking-wider block mb-1 ${labelText}`}>Kilo (Kg)</label>
-              <input
+              <label htmlFor="prof-f5" className={`text-[10px] font-bold uppercase tracking-wider block mb-1 ${labelText}`}>Kilo (Kg)</label>
+              <input id="prof-f5"
                 type="number"
                 value={weight}
                 onChange={(e) => setWeight(e.target.value === '' ? '' : parseInt(e.target.value))}
@@ -357,8 +357,8 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className={`text-[10px] font-bold uppercase tracking-wider block mb-1 ${labelText}`}>Hedef Kilo (Kg)</label>
-              <input
+              <label htmlFor="prof-f6" className={`text-[10px] font-bold uppercase tracking-wider block mb-1 ${labelText}`}>Hedef Kilo (Kg)</label>
+              <input id="prof-f6"
                 type="number"
                 value={targetWeight}
                 onChange={(e) => setTargetWeight(e.target.value === '' ? '' : parseInt(e.target.value))}
@@ -367,8 +367,8 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
             </div>
 
             <div>
-              <label className={`text-[10px] font-bold uppercase tracking-wider block mb-1 ${labelText}`}>Günlük Hareketlilik</label>
-              <select
+              <label htmlFor="prof-f7" className={`text-[10px] font-bold uppercase tracking-wider block mb-1 ${labelText}`}>Günlük Hareketlilik</label>
+              <select id="prof-f7"
                 value={activityLevel}
                 onChange={(e) => setActivityLevel(e.target.value)}
                 className={`w-full rounded-xl p-3 text-sm focus:outline-none cursor-pointer ${inputBg}`}

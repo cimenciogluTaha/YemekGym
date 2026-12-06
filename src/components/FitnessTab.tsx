@@ -89,8 +89,8 @@ export default function FitnessTab({ onLogWorkout, onStartWorkout, triggerNotifi
         {/* PARAMS INPUTS FORM */}
         <div className="lg:col-span-5 bg-[#0E1116] p-6 rounded-2xl border border-white/5 space-y-4">
           <div>
-            <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1.5">Spor Seviyeniz</label>
-            <select
+            <label htmlFor="fit-f1" className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1.5">Spor Seviyeniz</label>
+            <select id="fit-f1"
               value={level}
               onChange={(e) => setLevel(e.target.value)}
               className="w-full bg-[#15181F] border border-white/15 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-emerald-500 cursor-pointer"
@@ -102,8 +102,8 @@ export default function FitnessTab({ onLogWorkout, onStartWorkout, triggerNotifi
           </div>
 
           <div>
-            <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1.5 font-mono">Hedeflenen Spor Amacı</label>
-            <select
+            <label htmlFor="fit-f2" className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1.5 font-mono">Hedeflenen Spor Amacı</label>
+            <select id="fit-f2"
               value={goal}
               onChange={(e) => setGoal(e.target.value)}
               className="w-full bg-[#15181F] border border-white/15 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-emerald-500 cursor-pointer"
@@ -116,8 +116,8 @@ export default function FitnessTab({ onLogWorkout, onStartWorkout, triggerNotifi
           </div>
 
           <div>
-            <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1.5">Mevcut Ekipman Durumu</label>
-            <select
+            <label htmlFor="fit-f3" className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1.5">Mevcut Ekipman Durumu</label>
+            <select id="fit-f3"
               value={equipment}
               onChange={(e) => setEquipment(e.target.value)}
               className="w-full bg-[#15181F] border border-white/15 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-emerald-500 cursor-pointer"

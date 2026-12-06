@@ -302,7 +302,7 @@ export default function SmartFridgePlanner({ onAddRecipeToSuggested }: SmartFrid
                       className="flex items-center gap-1.5 bg-gradient-to-r from-emerald-500/10 to-teal-500/10 text-emerald-300 border border-emerald-500/20 pl-2.5 pr-1.5 py-1 rounded-xl text-xs font-semibold scale-105"
                     >
                       <span>{item.emoji} {item.name}</span>
-                      <button 
+                      <button aria-label={`${item.name} kaldır`} 
                         onClick={() => removeCustom(item.name)}
                         className="p-1 hover:bg-white/5 rounded-md cursor-pointer"
                       >

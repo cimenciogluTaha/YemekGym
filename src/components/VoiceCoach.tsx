@@ -476,7 +476,8 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
             <button
               type="button"
               onClick={() => setShowMemory(v => !v)}
-              className="w-full flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-violet-300 cursor-pointer"
+              aria-expanded={showMemory}
+              className="w-full min-h-6 flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-violet-300 cursor-pointer"
             >
               <span className="flex items-center gap-1.5"><Brain className="w-3.5 h-3.5" /> Koçun hatırladıkları ({memory.length})</span>
               <span className="text-gray-500 normal-case font-bold">{showMemory ? 'gizle' : 'göster'}</span>
@@ -591,6 +592,7 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
             <input 
               type="text"
               placeholder="Diyet, antrenman ya da kalori hakkında sor..."
+              aria-label="Koça sor"
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
               disabled={loadingCoach || isListeningCoach}
@@ -600,6 +602,7 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
             <button
               type="submit"
               disabled={loadingCoach || isListeningCoach || !inputText.trim()}
+              aria-label="Gönder"
               className="p-3 bg-emerald-500 hover:bg-emerald-400 text-black rounded-xl transition-all cursor-pointer flex items-center justify-center shrink-0 disabled:opacity-40 shadow-inner"
             >
               <Send className="w-4 h-4" />

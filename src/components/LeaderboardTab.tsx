@@ -379,7 +379,7 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
             onClick={() => setActiveTab('global')}
             className={`flex items-center gap-2 px-6 py-2.5 rounded-xl font-bold text-sm transition-all ${
               activeTab === 'global'
-                ? 'bg-emerald-500 text-white shadow-lg'
+                ? 'bg-emerald-500 text-black shadow-lg'
                 : 'text-gray-500 hover:text-white'
             }`}
           >
@@ -468,13 +468,13 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <button 
+                    <button aria-label="İsteği kabul et" 
                       onClick={() => handleAcceptRequest(req.id, sender.displayName)}
                       className="p-2 bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500 hover:text-white rounded-xl transition-colors"
                     >
                       <Check className="w-5 h-5" />
                     </button>
-                    <button 
+                    <button aria-label="İsteği reddet" 
                       onClick={() => handleDeclineRequest(req.id, sender.displayName)}
                       className="p-2 bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white rounded-xl transition-colors"
                     >

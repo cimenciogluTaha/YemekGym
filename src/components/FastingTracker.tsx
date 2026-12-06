@@ -69,9 +69,9 @@ export default function FastingTracker() {
         <h3 className="text-sm font-bold text-white flex items-center gap-2">
           <Timer className="w-5 h-5 text-indigo-400" /> Aralıklı Oruç (16:8)
         </h3>
-        <button className="text-gray-500 hover:text-white transition-colors">
+        <span className="text-gray-500" title="16 saat aç, 8 saat yemek penceresi" aria-hidden="true">
           <Info className="w-4 h-4" />
-        </button>
+        </span>
       </div>
 
       <div className="flex-1 flex flex-col items-center justify-center relative my-4">

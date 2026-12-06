@@ -19,7 +19,7 @@ interface Props {
 }
 
 const field = 'w-full rounded-2xl px-4 py-3.5 text-base font-semibold outline-none bg-[#F4F6F5] text-[#1B1E19] focus:ring-2 focus:ring-[#2E5B43]/30';
-const label = 'text-xs font-semibold text-[#737870] mb-1.5 block';
+const label = 'text-xs font-semibold text-[#555A52] mb-1.5 block';
 
 export default function Onboarding({ uid, initialName, onDone, onSkip }: Props) {
   const [step, setStep] = useState(0);
@@ -119,7 +119,7 @@ export default function Onboarding({ uid, initialName, onDone, onSkip }: Props) 
               <motion.div className="h-full bg-[#2E5B43]" initial={false} animate={{ width: step >= i ? '100%' : '0%' }} transition={{ duration: 0.35 }} />
             </div>
           ))}
-          <button onClick={onSkip} className="ml-2 text-xs font-semibold text-[#9A9E96] hover:text-[#4A4F47] cursor-pointer shrink-0">Şimdilik geç</button>
+          <button onClick={onSkip} className="ml-2 text-xs font-semibold text-[#63675F] hover:text-[#4A4F47] cursor-pointer shrink-0">Şimdilik geç</button>
         </div>
 
         <div className="relative flex-1 overflow-y-auto overflow-x-hidden px-6 py-6">
@@ -136,7 +136,7 @@ export default function Onboarding({ uid, initialName, onDone, onSkip }: Props) 
                 <div className="space-y-4">
                   <div>
                     <h2 className="text-2xl font-bold tracking-tight">Seni tanıyalım 👋</h2>
-                    <p className="text-sm text-[#737870] mt-1">Kalori ve makro hedeflerin bu bilgilerle hesaplanır.</p>
+                    <p className="text-sm text-[#555A52] mt-1">Kalori ve makro hedeflerin bu bilgilerle hesaplanır.</p>
                   </div>
                   <div>
                     <span className={label}>Adın</span>
@@ -163,7 +163,7 @@ export default function Onboarding({ uid, initialName, onDone, onSkip }: Props) 
                 <div className="space-y-4">
                   <div>
                     <h2 className="text-2xl font-bold tracking-tight">Hedefin ne? 🎯</h2>
-                    <p className="text-sm text-[#737870] mt-1">Hedef kilona ve hareket düzenine göre günlük hedefin çıkar.</p>
+                    <p className="text-sm text-[#555A52] mt-1">Hedef kilona ve hareket düzenine göre günlük hedefin çıkar.</p>
                   </div>
                   <div>
                     <span className={label}>Hedef kilo (kg)</span>
@@ -176,7 +176,7 @@ export default function Onboarding({ uid, initialName, onDone, onSkip }: Props) 
                         <button key={a.id} onClick={() => { setActivity(a.id); tap('light'); }}
                           className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-left cursor-pointer transition-colors ${activity === a.id ? 'bg-[#1B1E19] text-[#FFFFFF]' : 'bg-[#F4F6F5] text-[#2E322C]'}`}>
                           <span className="text-sm font-semibold">{a.label}</span>
-                          <span className={`text-xs ${activity === a.id ? 'text-[#C9CCC5]' : 'text-[#9A9E96]'}`}>{a.desc}</span>
+                          <span className={`text-xs ${activity === a.id ? 'text-[#C9CCC5]' : 'text-[#63675F]'}`}>{a.desc}</span>
                         </button>
                       ))}
                     </div>
@@ -195,13 +195,13 @@ export default function Onboarding({ uid, initialName, onDone, onSkip }: Props) 
                 <div className="space-y-4">
                   <div>
                     <h2 className="text-2xl font-bold tracking-tight">Son dokunuşlar ✨</h2>
-                    <p className="text-sm text-[#737870] mt-1">İstersen şimdi, istersen sonra ayarlardan.</p>
+                    <p className="text-sm text-[#555A52] mt-1">İstersen şimdi, istersen sonra ayarlardan.</p>
                   </div>
                   <div className="rounded-2xl bg-[#F4F6F5] p-4 flex items-center gap-3">
                     <span className="w-10 h-10 rounded-full bg-[#E7E1F5] text-[#6D4FC2] flex items-center justify-center shrink-0"><Watch className="w-5 h-5" /></span>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-bold">Akıllı saat</p>
-                      <p className="text-xs text-[#737870]">
+                      <p className="text-xs text-[#555A52]">
                         {isNativeApp()
                           ? watch === 'ok' ? 'Bağlandı. Adım, uyku ve nabız okunacak.' : watch === 'fail' ? 'Bağlanamadı; sonra Özet ekranından deneyebilirsin.' : 'Adım, uyku, nabız ve antrenmanları oku'
                           : 'Saat verisi yalnızca mobil uygulamada okunur.'}
@@ -218,7 +218,7 @@ export default function Onboarding({ uid, initialName, onDone, onSkip }: Props) 
                     <span className="w-10 h-10 rounded-full bg-[#DDEBF2] text-[#1F6E96] flex items-center justify-center shrink-0"><Bell className="w-5 h-5" /></span>
                     <span className="flex-1">
                       <span className="block text-sm font-bold">Akıllı hatırlatmalar</span>
-                      <span className="block text-xs text-[#737870]">Su, protein açığı ve hareketsizlik uyarıları</span>
+                      <span className="block text-xs text-[#555A52]">Su, protein açığı ve hareketsizlik uyarıları</span>
                     </span>
                     <span className={`w-11 h-6 rounded-full p-0.5 transition-colors ${reminders ? 'bg-[#2E5B43]' : 'bg-[#CDD3CF]'}`}>
                       <span className={`block w-5 h-5 rounded-full bg-white transition-transform ${reminders ? 'translate-x-5' : ''}`} />
