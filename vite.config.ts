@@ -4,8 +4,12 @@ import path from 'path';
 import {defineConfig} from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+// Hata raporlarında hangi sürüm olduğu görünsün: Vercel/GitHub commit kısaltması ya da derleme tarihi
+const APP_VERSION = (process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA || '').slice(0, 7) || new Date().toISOString().slice(0, 10);
+
 export default defineConfig(() => {
   return {
+    define: { 'import.meta.env.VITE_APP_VERSION': JSON.stringify(APP_VERSION) },
     plugins: [
       react(), 
       tailwindcss(),

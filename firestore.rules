@@ -165,6 +165,20 @@ service cloud.firestore {
       return mine.size() == 1 && mine[0].authorId == request.auth.uid;
     }
 
+    // ─── Hata raporları: yalnızca yazılır (okuma konsoldan), kişisel veri alanı yok ───
+    match /clientErrors/{errorId} {
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly(['message', 'stack', 'where', 'page', 'platform', 'version', 'at'])
+        && isShortString(request.resource.data.message, 300)
+        && isShortString(request.resource.data.stack, 1500)
+        && isShortString(request.resource.data.where, 40)
+        && isShortString(request.resource.data.page, 100)
+        && isShortString(request.resource.data.platform, 20)
+        && isShortString(request.resource.data.version, 40)
+        && request.resource.data.at == request.time;
+      allow read, update, delete: if false;
+    }
+
     // ─── Arkadaşlık istekleri: yalnızca taraflar görür ───────────────
     match /friendRequests/{requestId} {
       allow read: if isSignedIn()

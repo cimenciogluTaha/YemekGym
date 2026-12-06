@@ -3,6 +3,9 @@ import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 import { Capacitor } from '@capacitor/core';
+import { installErrorReporting } from './utils/errorReport';
+
+installErrorReporting();
 
 // Service worker yalnızca web'de (PWA). Telefon uygulaması dosyaları zaten içinde taşır;
 // orada önbellek eski sürümü açtırdığı için varsa kaldırılır.
