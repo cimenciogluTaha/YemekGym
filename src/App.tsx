@@ -7,7 +7,6 @@ import { RecipeProvider } from './contexts/RecipeContext';
 import MainLayout from './components/MainLayout';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import SplashIntro from './components/SplashIntro';
-import AppLockGate from './components/AppLockGate';
 
 export default function App() {
   return (
@@ -19,7 +18,6 @@ export default function App() {
               <RecipeProvider>
                 <MainLayout />
                 <SplashIntro />
-                <AppLockGate />
               </RecipeProvider>
             </NutritionProvider>
           </AuthProvider>

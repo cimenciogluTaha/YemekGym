@@ -14,7 +14,6 @@
     "test:rules": "firebase emulators:exec --only firestore --project demo-yemekgym \"node tests/rules.test.mjs\""
   },
   "dependencies": {
-    "@aparajita/capacitor-biometric-auth": "10.0.0",
     "@capacitor-community/speech-recognition": "^8.0.0",
     "@capacitor-mlkit/barcode-scanning": "^8.2.2",
     "@capacitor/android": "^8.6.3",
