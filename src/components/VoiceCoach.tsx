@@ -10,7 +10,7 @@ import { useTheme } from '../contexts/ThemeContext';
 import QuickFoods from './QuickFoods';
 import BarcodeAdd, { type BarcodeFood } from './BarcodeAdd';
 import { ScanBarcode } from 'lucide-react';
-import { cleanMicros, sumMicrosStrict, type Micros } from '../utils/micros';
+import { cleanMicros, scaleMicros, sumMicrosStrict, type Micros } from '../utils/micros';
 import { rememberFoods, type QuickFood } from '../utils/quickFoods';
 
 interface ChatMessage {
@@ -389,6 +389,7 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
         ...f, grams: Math.round(grams),
         calories: Math.round(f.calories * k), protein: Math.round(f.protein * k),
         carbs: Math.round(f.carbs * k), fat: Math.round(f.fat * k),
+        micros: scaleMicros(f.micros, 100 * k),
         // Eski miktar ("2 adet", "150 g") addan çıkar, yeni gram yazılır
         name: `${f.name.replace(/\s*\(≈\d+ g\)/, '').replace(/^\s*(\d+(?:[.,]\d+)?|yarım|bir|iki|üç)\s*(adet|tane|g|gr|gram|ml|dilim|kase|porsiyon|tabak|su bardağı|çay bardağı|yemek kaşığı|tatlı kaşığı|çay kaşığı|avuç|ölçek)?\s+/iu, '')} (≈${Math.round(grams)} g)`,
       };
