@@ -59,6 +59,16 @@ service cloud.firestore {
       allow create, update: if isOwner(userId) && isValidId(userId) && isValidUserProfile(request.resource.data);
       allow delete: if isOwner(userId) && isValidId(userId);
 
+      // Telefonda tutulan kişisel verilerin yedeği (adet, uyku, kilo...): yalnızca sahibi
+      match /backup/{docId} {
+        allow get, delete: if isOwner(userId) && isValidId(userId) && docId == 'local';
+        allow create, update: if isOwner(userId) && isValidId(userId) && docId == 'local'
+          && request.resource.data.keys().hasOnly(['data', 'updatedAt', 'version'])
+          && request.resource.data.data is map
+          && request.resource.data.data.size() <= 60
+          && request.resource.data.updatedAt is number;
+      }
+
       match /logs/{logId} {
         allow get, list: if isOwner(userId) && isValidId(userId);
         allow create, update: if isOwner(userId) && isValidId(userId) && isValidId(logId) && isValidDailyLog(request.resource.data);

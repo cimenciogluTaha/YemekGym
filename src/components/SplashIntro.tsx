@@ -117,7 +117,7 @@ export default function SplashIntro() {
               <rect key={i} x={x - 7} y={y - 7} width={14} height={14} className="yg-intro__node" style={{ animationDelay: `${d}s` }} />
             ))}
           </svg>
-          <img src="/logo-512.png" alt="" className="yg-intro__logo" draggable={false} />
+          <img src="/logo-512.webp" alt="" className="yg-intro__logo" draggable={false} />
         </div>
 
         <div className="yg-intro__word">

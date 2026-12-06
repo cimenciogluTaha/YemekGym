@@ -13,6 +13,8 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <!-- WebView ilk kareyi çizene kadar görünen zemin: açılış animasyonuyla aynı koyu renk (beyaz parlama olmasın) -->
+        <item name="android:windowBackground">@drawable/splash_dark</item>
     </style>
 
 

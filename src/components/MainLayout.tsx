@@ -63,35 +63,37 @@ import HoldToDelete from './micro/HoldToDelete';
 import { hasValidConsent } from '../utils/account';
 
 // Modular Healthy living child tabs
-import Auth from './Auth';
-import ProfileTab from './ProfileTab';
-import LeaderboardTab from './LeaderboardTab';
-import PhotoAnalysisTab from './PhotoAnalysisTab';
-import FitnessTab from './FitnessTab';
-import InteractiveBody3D from './InteractiveBody3D';
 import ActiveWorkoutSession from './ActiveWorkoutSession';
-import CommunityRecipes from './CommunityRecipes';
-import DashboardStats from './DashboardStats';
 import FastingTracker from './FastingTracker';
-import BreathingZone from './BreathingZone';
-import SleepRecovery from './SleepRecovery';
 import DailySupplements from './DailySupplements';
 
 // Ekstra modüller
 import WaveWaterTracker from './WaveWaterTracker';
-import SmartFridgePlanner from './SmartFridgePlanner';
-import VoiceCoach from './VoiceCoach';
-import PremiumHub from './PremiumHub';
-import WorkoutTracker from './WorkoutTracker';
 import DeviceSync from './DeviceSync';
 import WeeklyPlanTab, { TodayPlanCard } from './WeeklyPlanTab';
-import TrendsPanel from './TrendsPanel';
 import { QuickAddCard, WeeklyReportCard } from './HabitCards';
 import RemindersCard from './RemindersCard';
 import { todayActiveCalories } from '../utils/health';
 import { updateSmartReminders } from '../utils/reminders';
 import { NotificationBanner } from './NotificationBanner';
 import { callAI } from '../utils/aiClient';
+
+// Açılışta gerekmeyen ekranlar ilk açıldıklarında yüklenir (daha hızlı başlangıç, daha küçük ilk paket)
+const Auth = lazy(() => import('./Auth'));
+const ProfileTab = lazy(() => import('./ProfileTab'));
+const LeaderboardTab = lazy(() => import('./LeaderboardTab'));
+const PhotoAnalysisTab = lazy(() => import('./PhotoAnalysisTab'));
+const FitnessTab = lazy(() => import('./FitnessTab'));
+const InteractiveBody3D = lazy(() => import('./InteractiveBody3D'));
+const CommunityRecipes = lazy(() => import('./CommunityRecipes'));
+const DashboardStats = lazy(() => import('./DashboardStats'));
+const BreathingZone = lazy(() => import('./BreathingZone'));
+const SleepRecovery = lazy(() => import('./SleepRecovery'));
+const SmartFridgePlanner = lazy(() => import('./SmartFridgePlanner'));
+const VoiceCoach = lazy(() => import('./VoiceCoach'));
+const PremiumHub = lazy(() => import('./PremiumHub'));
+const WorkoutTracker = lazy(() => import('./WorkoutTracker'));
+const TrendsPanel = lazy(() => import('./TrendsPanel'));
 
 const VITACORE_LOGO = "/logo-192.png";
 
@@ -891,12 +893,14 @@ export default function MainLayout() {
            onClose={clearNotification} 
            isFixed={true} 
          />
+        <Suspense fallback={null}>
         <Auth 
           onAuthSuccess={(userFromAuth) => {
             triggerNotification(`⚡ Giriş onaylandı! Hoş geldin, ${userFromAuth.displayName || userName}`);
           }} 
           triggerNotification={triggerNotification} 
         />
+        </Suspense>
       </div>
     );
   }
@@ -1093,6 +1097,7 @@ export default function MainLayout() {
       {/* MAIN CONTAINER */}
       <main className="flex-1 max-w-[1400px] w-full mx-auto p-4 pb-28 md:pb-10 sm:px-6 md:pl-28 md:pr-8 md:pt-4 flex flex-col gap-6 overflow-x-hidden">
         <VerifyEmailBanner />
+        <Suspense fallback={<TabFallback />}>
         <Suspense fallback={
           <div className="flex-1 flex items-center justify-center p-24">
             <div className="w-10 h-10 border-4 border-emerald-500/30 border-t-emerald-500 rounded-full animate-spin"></div>
@@ -1282,8 +1287,8 @@ export default function MainLayout() {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <SleepRecovery />
-                <BreathingZone />
+                <Suspense fallback={<CardFallback />}><SleepRecovery /></Suspense>
+                <Suspense fallback={<CardFallback />}><BreathingZone /></Suspense>
               </div>
 
               {/* Today's log records visualizer list */}
@@ -1388,13 +1393,15 @@ export default function MainLayout() {
               <DailySupplements />
             </div>
 
-            <DashboardStats 
-              stepsCount={dailyLog.stepsCount}
-              calorieGoal={dailyLog.calorieGoal}
-            />
+            <Suspense fallback={<CardFallback tall />}>
+              <DashboardStats 
+                stepsCount={dailyLog.stepsCount}
+                calorieGoal={dailyLog.calorieGoal}
+              />
+            </Suspense>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <div className="lg:col-span-2"><TrendsPanel /></div>
+              <div className="lg:col-span-2"><Suspense fallback={<CardFallback tall />}><TrendsPanel /></Suspense></div>
               <RemindersCard onChange={() => setRemindersVersion(v => v + 1)} />
             </div>
 
@@ -2101,6 +2108,7 @@ export default function MainLayout() {
 
         </div>
         </Suspense>
+        </Suspense>
       </main>
 
       {/* MOBİL ALT MENÜ: yüzen hap, sıvı cam gösterge (kayar, esner, sürüklenir) */}
@@ -2288,4 +2296,16 @@ export default function MainLayout() {
 
     </div>
   );
+}
+
+function TabFallback() {
+  return (
+    <div className="flex items-center justify-center py-16" role="status" aria-label="Yükleniyor">
+      <div className="w-6 h-6 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin" />
+    </div>
+  );
+}
+
+function CardFallback({ tall = false }: { tall?: boolean }) {
+  return <div className={`rounded-2xl bg-white/[0.03] animate-pulse ${tall ? 'h-72' : 'h-40'}`} aria-hidden="true" />;
 }

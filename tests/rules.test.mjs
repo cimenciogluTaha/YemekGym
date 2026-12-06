@@ -71,6 +71,13 @@ await t("Yabancı düelloyu göremez", async () => { await seedDuel(); return im
 await t("Arkadaşlık isteği gönderilir", () => setDoc(doc(db("bob"), "friendRequests/f1"), { senderId: "bob", receiverId: "alice", status: "pending", createdAt: serverTimestamp() }), true);
 await t("Kabul edilmiş istek uydurulamaz", () => setDoc(doc(db("bob"), "friendRequests/f1"), { senderId: "bob", receiverId: "alice", status: "accepted" }), false);
 await t("İsteğe fazla alan eklenemez", () => setDoc(doc(db("bob"), "friendRequests/f1"), { senderId: "bob", receiverId: "alice", status: "pending", note: "x".repeat(5000) }), false);
+const bk = (extra = {}) => ({ data: { vitacore_period_logs: "[]" }, updatedAt: 1, version: 1, ...extra });
+await t("Kendi yedeğini yazar", () => setDoc(doc(db("bob"), "users/bob/backup/local"), bk()), true);
+await t("Kendi yedeğini okur", async () => { await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), "users/bob/backup/local"), bk())); return import("firebase/firestore").then(m => m.getDoc(doc(db("bob"), "users/bob/backup/local"))); }, true);
+await t("Başkasının yedeği okunamaz", async () => { await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), "users/alice/backup/local"), bk())); return import("firebase/firestore").then(m => m.getDoc(doc(db("bob"), "users/alice/backup/local"))); }, false);
+await t("Başkasının yedeği yazılamaz", () => setDoc(doc(db("bob"), "users/alice/backup/local"), bk()), false);
+await t("Başka isimli yedek belgesi açılamaz", () => setDoc(doc(db("bob"), "users/bob/backup/other"), bk()), false);
+await t("Yedeğe fazla alan eklenemez", () => setDoc(doc(db("bob"), "users/bob/backup/local"), bk({ email: "x" })), false);
 console.log(`\n${pass} geçti, ${fail} kaldı`);
 await env.cleanup();
 process.exit(fail ? 1 : 0);
