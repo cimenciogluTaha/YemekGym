@@ -1,0 +1,108 @@
+/* Açılış animasyonu — zaman çizelgesi SplashIntro.tsx'teki adımlarla aynı (toplam ~3.3 sn) */
+.yg-intro {
+  position: fixed; inset: 0; z-index: 2000;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(120% 80% at 50% 42%, #1A222D 0%, #0E1319 55%, #080B0F 100%);
+  overflow: hidden; cursor: pointer;
+  animation: yg-intro-out .45s cubic-bezier(.4,0,.2,1) 2.85s forwards;
+}
+.yg-intro--leave { animation: yg-intro-out .3s ease forwards !important; }
+@keyframes yg-intro-out { to { opacity: 0; visibility: hidden; } }
+
+.yg-intro__grid {
+  position: absolute; inset: -10%;
+  background-image:
+    linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px);
+  background-size: 28px 28px;
+  mask-image: radial-gradient(circle at 50% 45%, #000 0%, transparent 62%);
+  -webkit-mask-image: radial-gradient(circle at 50% 45%, #000 0%, transparent 62%);
+  opacity: 0;
+  animation: yg-fade-in .5s ease .05s forwards, yg-fade-out .5s ease 1.6s forwards;
+}
+.yg-intro__spark { display: none; }
+
+.yg-intro__stage {
+  position: relative; display: flex; flex-direction: column; align-items: center;
+  transform: translateY(44px);
+  animation: yg-stage-up .55s cubic-bezier(.2,.8,.2,1) 1.6s forwards;
+}
+@keyframes yg-stage-up { to { transform: translateY(0); } }
+
+.yg-intro__mark {
+  position: relative; width: 184px; height: 184px;
+  animation: yg-zoom-through .55s cubic-bezier(.6,0,.8,.4) 2.78s forwards;
+}
+@keyframes yg-zoom-through { to { transform: scale(9); opacity: 0; filter: blur(6px); } }
+.yg-intro__mark::after {
+  content: ''; position: absolute; inset: 18%; border-radius: 50%;
+  background: radial-gradient(circle, rgba(52,211,153,.55), rgba(52,211,153,0) 70%);
+  filter: blur(18px); opacity: 0; z-index: -1;
+  animation: yg-glow 1.2s ease 1.3s forwards;
+}
+@keyframes yg-glow { 0% { opacity: 0; transform: scale(.6); } 40% { opacity: 1; transform: scale(1.15); } 100% { opacity: .55; transform: scale(1); } }
+
+.yg-intro__sketch { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible;
+  animation: yg-fade-out .35s ease 1.4s forwards; }
+.yg-intro__guides { fill: none; stroke: rgba(255,255,255,.09); stroke-width: 2; stroke-dasharray: 6 10;
+  opacity: 0; animation: yg-fade-in .4s ease .1s forwards; }
+.yg-intro__path {
+  fill: none; stroke: #34D399; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: 1; stroke-dashoffset: 1;
+  animation-name: yg-draw; animation-timing-function: cubic-bezier(.65,0,.35,1); animation-fill-mode: forwards;
+}
+@keyframes yg-draw { to { stroke-dashoffset: 0; } }
+.yg-intro__node {
+  fill: #0E1319; stroke: #CBD5E1; stroke-width: 3;
+  transform-box: fill-box; transform-origin: center; transform: scale(0); opacity: 0;
+  animation: yg-node .3s cubic-bezier(.2,1.6,.4,1) forwards;
+}
+@keyframes yg-node { to { transform: scale(1); opacity: .9; } }
+.yg-intro__spot { fill: #fff; filter: drop-shadow(0 0 10px #34D399); animation: yg-spot .5s ease forwards; }
+@keyframes yg-spot { 0% { opacity: 0; r: 2; } 40% { opacity: 1; r: 12; } 100% { opacity: 0; r: 4; } }
+
+.yg-intro__logo {
+  position: absolute; inset: 0; width: 100%; height: 100%; user-select: none;
+  mask-image: radial-gradient(circle, #000 58%, transparent 71%);
+  -webkit-mask-image: radial-gradient(circle, #000 58%, transparent 71%);
+  opacity: 0; transform: scale(.94); filter: blur(8px) brightness(1.4);
+  animation: yg-logo-in .55s cubic-bezier(.2,.8,.2,1) 1.3s forwards;
+}
+@keyframes yg-logo-in { to { opacity: 1; transform: scale(1); filter: blur(0) brightness(1); } }
+
+.yg-intro__word {
+  margin-top: 6px; display: flex;
+  font-family: 'Plus Jakarta Sans', Inter, system-ui, sans-serif; font-weight: 800;
+  font-size: 34px; letter-spacing: -.02em; color: #fff;
+  animation: yg-fade-out .3s ease 2.55s forwards;
+}
+.yg-intro__word span { opacity: 0; transform: translateY(10px); display: inline-block;
+  animation: yg-letter .4s cubic-bezier(.2,.8,.2,1) forwards; }
+.yg-intro__accent { color: #34D399; }
+@keyframes yg-letter { to { opacity: 1; transform: translateY(0); } }
+.yg-intro__rule { height: 2px; width: 0; margin-top: 10px; border-radius: 2px;
+  background: linear-gradient(90deg, transparent, #34D399, transparent);
+  animation: yg-rule .5s ease 2.05s forwards, yg-fade-out .3s ease 2.55s forwards; }
+@keyframes yg-rule { to { width: 64px; } }
+.yg-intro__tag { margin-top: 10px; font-size: 12.5px; color: #94A3B8; letter-spacing: .02em; opacity: 0;
+  animation: yg-fade-in .45s ease 2.15s forwards, yg-fade-out .3s ease 2.55s forwards; }
+
+@keyframes yg-fade-in { to { opacity: 1; } }
+@keyframes yg-fade-out { from { opacity: 1; } to { opacity: 0; } }
+
+/* Giriş ekranı: kart alttan gelir, başlık yukarıdan süzülür */
+.yg-auth-card { animation: yg-card-up .6s cubic-bezier(.2,.8,.2,1) both; }
+.yg-auth-head > * { animation: yg-head-in .5s cubic-bezier(.2,.8,.2,1) both; }
+.yg-auth-head > *:nth-child(2) { animation-delay: .06s; }
+.yg-auth-head > *:nth-child(3) { animation-delay: .12s; }
+@keyframes yg-card-up { from { opacity: 0; transform: translateY(48px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes yg-head-in { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+
+/* Giriş düğmesi: yükleniyorken daireye büzülür, başarıda onay işareti */
+.yg-submit { transition: max-width .35s cubic-bezier(.2,.8,.2,1), border-radius .35s ease, background-color .2s; max-width: 100%; margin-inline: auto; }
+.yg-submit--busy, .yg-submit--done { max-width: 52px; border-radius: 9999px !important; }
+.yg-check path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: yg-draw .35s ease .05s forwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .yg-auth-card, .yg-auth-head > * { animation: none; }
+}

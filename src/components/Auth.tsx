@@ -1,4 +1,5 @@
 import { useState, FormEvent } from 'react';
+import '../styles/intro.css';
 import { 
   createUserWithEmailAndPassword, 
   signInWithEmailAndPassword, 
@@ -26,6 +27,13 @@ export default function Auth({ onAuthSuccess, triggerNotification }: AuthProps) 
   const [info, setInfo] = useState('');
   const [loading, setLoading] = useState(false);
   const [consent, setConsent] = useState(false);
+  const [done, setDone] = useState(false);
+
+  // Başarıda düğme onay işaretine dönüşür; kısa bir an gösterip uygulamaya geçilir
+  const finish = (u: any) => {
+    setDone(true);
+    setTimeout(() => onAuthSuccess(u), 650);
+  };
 
   const handleEmailAuth = async (e: FormEvent) => {
     e.preventDefault();
@@ -80,12 +88,12 @@ export default function Auth({ onAuthSuccess, triggerNotification }: AuthProps) 
 
         localStorage.setItem('vitacore_username', profileData.displayName);
         triggerNotification('🎉 Kayıt başarılı! Aramıza hoş geldiniz.');
-        onAuthSuccess(user);
+        finish(user);
       } else {
         // Log in
         const credential = await signInWithEmailAndPassword(auth, email, password);
         triggerNotification('🔒 Giriş başarılı! Profil yüklendi.');
-        onAuthSuccess(credential.user);
+        finish(credential.user);
       }
     } catch (err: any) {
       console.error(err);
@@ -138,7 +146,7 @@ export default function Auth({ onAuthSuccess, triggerNotification }: AuthProps) 
 
       localStorage.setItem('vitacore_username', profileData.displayName);
       triggerNotification('🚀 Google hesabı ile güvenli giriş sağlandı.');
-      onAuthSuccess(user);
+      finish(user);
     } catch (err: any) {
       console.error(err);
       setError(err.message || 'Google ile giriş başarısız oldu.');
@@ -149,11 +157,11 @@ export default function Auth({ onAuthSuccess, triggerNotification }: AuthProps) 
 
   return (
     <div id="auth-container" className="fixed inset-0 z-50 bg-[#0A0C10]/95 backdrop-blur-md flex items-center justify-center p-4">
-      <div id="auth-card" className="w-full max-w-md bg-[#121620] border border-white/5 rounded-3xl p-8 relative overflow-hidden shadow-2xl">
+      <div id="auth-card" className="yg-auth-card w-full max-w-md bg-[#121620] border border-white/5 rounded-3xl p-8 relative overflow-hidden shadow-2xl">
         <div className="absolute -top-10 -right-10 w-40 h-40 bg-emerald-500/10 blur-3xl rounded-full"></div>
         <div className="absolute -bottom-10 -left-10 w-40 h-40 bg-teal-500/10 blur-3xl rounded-full"></div>
 
-        <div className="text-center mb-8">
+        <div className="yg-auth-head text-center mb-8">
           <img
             src="/logo-192.png"
             alt="YemekGym"
@@ -260,11 +268,16 @@ export default function Auth({ onAuthSuccess, triggerNotification }: AuthProps) 
 
           <button
             type="submit"
-            disabled={loading}
-            className="w-full py-3.5 bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-sm rounded-xl transition-all shadow-lg shadow-emerald-500/10 flex items-center justify-center gap-2"
+            disabled={loading || done}
+            aria-busy={loading}
+            className={`yg-submit w-full h-[52px] bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-sm rounded-xl shadow-lg shadow-emerald-500/10 flex items-center justify-center gap-2 overflow-hidden whitespace-nowrap ${done ? 'yg-submit--done' : loading ? 'yg-submit--busy' : ''}`}
           >
-            {loading ? (
-              <div className="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin"></div>
+            {done ? (
+              <svg viewBox="0 0 24 24" className="yg-check w-6 h-6" fill="none" stroke="black" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-label="Giriş başarılı">
+                <path d="M5 12.5l4.5 4.5L19 7.5" pathLength={1} />
+              </svg>
+            ) : loading ? (
+              <div className="w-5 h-5 border-[2.5px] border-black border-t-transparent rounded-full animate-spin"></div>
             ) : resetMode ? (
               'Sıfırlama Bağlantısı Gönder'
             ) : isSignUp ? (
@@ -272,7 +285,7 @@ export default function Auth({ onAuthSuccess, triggerNotification }: AuthProps) 
             ) : (
               'Güvenli Giriş Sağla'
             )}
-            <ChevronRight className="w-4 h-4 text-black" />
+            {!loading && !done && <ChevronRight className="w-4 h-4 text-black" />}
           </button>
         </form>
 
