@@ -10,6 +10,7 @@ export interface ReminderSettings {
   move: boolean;
   weekly: boolean;
   meals: boolean;
+  streak: boolean;
 }
 
 const SETTINGS_KEY = 'vitacore_reminders';
@@ -20,6 +21,8 @@ const ID_WATER = 1000; // 1000-1005
 const ID_PROTEIN = 2001;
 const ID_MOVE = 2002;
 const ID_WEEKLY = 3001;
+const ID_STREAK = 2201;
+const STREAK_AT: [number, number] = [21, 30];
 const PROTEIN_HOUR = 19;
 const MOVE_HOUR = 16;
 const MOVE_MIN_STEPS = 4000;
@@ -31,9 +34,9 @@ const MEALS = [
 
 export function getReminderSettings(): ReminderSettings {
   try {
-    return { water: false, protein: false, move: false, weekly: false, meals: false, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') };
+    return { water: false, protein: false, move: false, weekly: false, meals: false, streak: false, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') };
   } catch {
-    return { water: false, protein: false, move: false, weekly: false, meals: false };
+    return { water: false, protein: false, move: false, weekly: false, meals: false, streak: false };
   }
 }
 
@@ -120,8 +123,12 @@ export interface DayState {
   steps: number;
   /** Bugünkü yemek kayıtlarının saatleri ("13:05") */
   mealTimes?: string[];
+  /** Dünle biten kayıt serisi (gün) ve bugün kayıt yapıldı mı */
+  streakDays?: number;
+  loggedToday?: boolean;
 }
 
+const nowMin = () => new Date().getHours() * 60 + new Date().getMinutes();
 const hourOf = (t: string) => { const m = /^(\d{1,2})[:.](\d{2})/.exec(t || ''); return m ? Number(m[1]) + Number(m[2]) / 60 : NaN; };
 
 /**
@@ -137,12 +144,15 @@ export async function updateSmartReminders(state: DayState) {
   const moveMsg = s.move && state.steps < MOVE_MIN_STEPS
     ? `Bugün ${state.steps.toLocaleString('tr-TR')} adım attın. 15 dakikalık bir yürüyüş iyi gelir.`
     : null;
+  const streakMsg = s.streak && !state.loggedToday && (state.streakDays || 0) >= 2
+    ? `${state.streakDays} günlük serin bu gece bitiyor. Tek bir öğün kaydı seriyi korur.`
+    : null;
   // Öğün aralığında (örn. 11:00 sonrası) kayıt varsa o hatırlatma gerekmez
   const missingMeals = s.meals ? MEALS.filter((m) => !(state.mealTimes || []).some((t) => hourOf(t) >= m.from)) : [];
 
   if (isNative()) {
     const LN = plugin();
-    await LN.cancel({ notifications: [{ id: ID_PROTEIN }, { id: ID_MOVE }, ...MEALS.map((m) => ({ id: m.id }))] }).catch(() => {});
+    await LN.cancel({ notifications: [{ id: ID_PROTEIN }, { id: ID_MOVE }, { id: ID_STREAK }, ...MEALS.map((m) => ({ id: m.id }))] }).catch(() => {});
     const list: any[] = [];
     for (const m of missingMeals) {
       const at = todayAt(m.at[0], m.at[1]);
@@ -152,6 +162,8 @@ export async function updateSmartReminders(state: DayState) {
     if (proteinMsg && pAt) list.push({ id: ID_PROTEIN, title: 'Protein açığı 🥚', body: proteinMsg, extra: { action: 'log' }, schedule: { at: pAt, allowWhileIdle: true }, isExactNotification: false });
     const mAt = todayAt(MOVE_HOUR);
     if (moveMsg && mAt) list.push({ id: ID_MOVE, title: 'Biraz hareket 🚶', body: moveMsg, extra: { action: 'dashboard' }, schedule: { at: mAt, allowWhileIdle: true }, isExactNotification: false });
+    const sAt = todayAt(STREAK_AT[0], STREAK_AT[1]);
+    if (streakMsg && sAt) list.push({ id: ID_STREAK, title: 'Serin tehlikede 🔥', body: streakMsg, extra: { action: 'log' }, schedule: { at: sAt, allowWhileIdle: true }, isExactNotification: false });
     if (list.length) await LN.schedule({ notifications: list }).catch((e) => console.warn('[bildirim]', e));
     return;
   }
@@ -169,6 +181,7 @@ export async function updateSmartReminders(state: DayState) {
     new Notification(title, { body, icon: '/logo-192.png' });
   };
   if (proteinMsg && hour >= PROTEIN_HOUR) show('protein', 'Protein açığı 🥚', proteinMsg);
+  if (streakMsg && nowMin() >= STREAK_AT[0] * 60 + STREAK_AT[1]) show('streak', 'Serin tehlikede 🔥', streakMsg);
   if (moveMsg && hour >= MOVE_HOUR) show('move', 'Biraz hareket 🚶', moveMsg);
   const nowH = new Date().getHours() + new Date().getMinutes() / 60;
   for (const m of missingMeals) if (nowH >= m.at[0] + m.at[1] / 60 && nowH < m.at[0] + 2) show(m.key, m.title, m.body);

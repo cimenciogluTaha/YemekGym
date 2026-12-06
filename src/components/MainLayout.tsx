@@ -905,7 +905,7 @@ export default function MainLayout() {
     const run = () => {
       let proteinGoal = 0;
       try { proteinGoal = Number(JSON.parse(localStorage.getItem('vitacore_profile_macros') || '{}').protein) || 0; } catch { /* yok say */ }
-      updateSmartReminders({ protein: totalProtein, proteinGoal, steps: dailyLog.stepsCount || 0, mealTimes: dailyLog.foodLogs.map(f => f.time) }).catch(() => {});
+      updateSmartReminders({ protein: totalProtein, proteinGoal, steps: dailyLog.stepsCount || 0, mealTimes: dailyLog.foodLogs.map(f => f.time), ...(() => { const st = logStreak('logged'); return { streakDays: st.count, loggedToday: st.today || dailyLog.foodLogs.length > 0 }; })() }).catch(() => {});
     };
     const t = setTimeout(run, 1500);
     const iv = setInterval(run, 10 * 60 * 1000);
