@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Scan, Camera, Plus, Check, Search, Ban } from 'lucide-react';
+import type { Micros } from '../utils/micros';
+import { microsFromOFF, scaleMicros } from '../utils/micros';
 import { Html5Qrcode } from 'html5-qrcode';
 
 interface ScannedProduct {
@@ -15,7 +17,7 @@ interface ScannedProduct {
   grams?: number;
 }
 
-interface Per100 { calories: number; protein: number; carbs: number; fat: number }
+interface Per100 { calories: number; protein: number; carbs: number; fat: number; micros?: Micros }
 
 /** Açık ve ücretsiz Open Food Facts veritabanından ürün arar (barkod başına). */
 async function lookupOpenFoodFacts(barcode: string): Promise<{ brand: string; name: string; per100: Per100; servingGrams: number | null } | null> {
@@ -38,6 +40,7 @@ async function lookupOpenFoodFacts(barcode: string): Promise<{ brand: string; na
       protein: Number(n.proteins_100g) || 0,
       carbs: Number(n.carbohydrates_100g) || 0,
       fat: Number(n.fat_100g) || 0,
+      micros: microsFromOFF(n),
     },
     servingGrams: Number(p.serving_quantity) > 0 ? Number(p.serving_quantity) : null,
   };
@@ -52,7 +55,7 @@ const scale = (per100: Per100, grams: number) => ({
 
 
 interface BarcodeScannerProps {
-  onAddFoodFromBarcode: (food: { name: string; calories: number; protein: number; carbs: number; fat: number }) => void;
+  onAddFoodFromBarcode: (food: { name: string; calories: number; protein: number; carbs: number; fat: number; micros?: Micros }) => void;
 }
 
 export default function BarcodeScanner({ onAddFoodFromBarcode }: BarcodeScannerProps) {
@@ -200,7 +203,8 @@ export default function BarcodeScanner({ onAddFoodFromBarcode }: BarcodeScannerP
       calories: productResult.calories,
       protein: productResult.protein,
       carbs: productResult.carbs,
-      fat: productResult.fat
+      fat: productResult.fat,
+      micros: scaleMicros(productResult.per100?.micros, productResult.grams ?? 100),
     });
     setScannedAndSaved(true);
   };

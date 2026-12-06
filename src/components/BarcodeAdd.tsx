@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useBackCloseWhileMounted } from '../utils/backButton';
 import { ScanBarcode, X, Loader2, Search } from 'lucide-react';
+import { scaleMicros, type Micros } from '../utils/micros';
 import { canScanBarcode, lookupBarcode, scanBarcode, type LabelProduct } from '../utils/barcode';
 
 export interface BarcodeFood {
-  name: string; calories: number; protein: number; carbs: number; fat: number; grams: number;
+  name: string; calories: number; protein: number; carbs: number; fat: number; grams: number; micros?: Micros;
 }
 
 /** Paketli ürün: barkodu okut/yaz → Open Food Facts'teki ambalaj değerleri → gram gir → ekle */
@@ -139,6 +140,7 @@ export default function BarcodeAdd({ onAdd, onClose }: { onAdd: (f: BarcodeFood)
                 name: `${product.name}${product.brand ? ` (${product.brand})` : ''} (≈${grams} ${unit})`.slice(0, 120),
                 calories: Math.round(product.kcal * k), protein: Math.round(product.p * k),
                 carbs: Math.round(product.c * k), fat: Math.round(product.f * k), grams,
+                micros: scaleMicros(product.m, grams),
               })}
               className="w-full py-2.5 rounded-xl bg-emerald-500 text-black text-sm font-bold disabled:opacity-50"
             >

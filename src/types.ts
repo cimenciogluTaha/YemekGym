@@ -1,3 +1,5 @@
+import type { Micros } from './utils/micros';
+
 export interface Recipe {
   recipeName: string;
   prepTime: string;
@@ -34,6 +36,8 @@ export interface FoodLogItem {
   carbs: number;   // in grams
   fat: number;     // in grams
   time: string;    // e.g. "08:30"
+  /** Mikro besinler (porsiyon başına); yalnızca değeri bilinenler. Bkz. src/utils/micros.ts */
+  micros?: Micros;
 }
 
 export interface ExerciseLogItem {

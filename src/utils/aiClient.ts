@@ -2,7 +2,6 @@
 // Her isteğe kullanıcı bağlamını (profil, bugünkü kayıtlar, akıllı saat verisi) otomatik ekler.
 import { auth } from '../firebase';
 import { getMemoryLocal } from './userData';
-import { parseWithCatalog } from '../../lib/nutrition/index';
 
 export type AIAction =
   | 'generate-recipe'
@@ -117,7 +116,10 @@ function writeParseCache(text: string, data: any) {
 }
 
 /** İnternet yokken ya da sunucuya ulaşılamazken: telefondaki USDA tablosuyla ayrıştır (uydurma değer yok) */
-function localParse(text: string, reason: string) {
+// Besin kataloğu (~80 KB) ana pakette değil: yalnızca çevrimdışı/yedek ayrıştırmada yüklenir.
+// Android'de dosyalar uygulamanın içindedir; web'de PWA önbelleği (precache) kapsar.
+async function localParse(text: string, reason: string) {
+  const { parseWithCatalog } = await import('../../lib/nutrition/index');
   const r = parseWithCatalog(text);
   const notes = [...r.notes];
   if (r.unmatched.length) notes.push(`Tabloda bulunamadı, elle ekleyin: ${r.unmatched.join(', ')}`);
@@ -152,7 +154,7 @@ export async function callAI<T = any>(action: AIAction, body: Record<string, unk
   }
 
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-    if (action === 'parse-food-text') return localParse(String(body.text ?? ''), 'İnternet bağlantısı yok.') as T;
+    if (action === 'parse-food-text') return (await localParse(String(body.text ?? ''), 'İnternet bağlantısı yok.')) as T;
     throw new Error('İnternet bağlantısı yok. Bağlanınca tekrar dene.');
   }
   const ctrl = new AbortController();
@@ -166,7 +168,7 @@ export async function callAI<T = any>(action: AIAction, body: Record<string, unk
       signal: ctrl.signal,
     });
   } catch (e: any) {
-    if (action === 'parse-food-text') return localParse(String(body.text ?? ''), 'Sunucuya ulaşılamadı.') as T;
+    if (action === 'parse-food-text') return (await localParse(String(body.text ?? ''), 'Sunucuya ulaşılamadı.')) as T;
     throw new Error(e?.name === 'AbortError'
       ? 'Yapay zekâ çok uzun sürdü. Biraz sonra tekrar dene.'
       : 'Sunucuya ulaşılamadı. İnternet bağlantını kontrol edip tekrar dene.');
@@ -185,7 +187,7 @@ export async function callAI<T = any>(action: AIAction, body: Record<string, unk
       }
     }
     window.dispatchEvent(new Event('yemekgym-verify-email'));
-    if (action === 'parse-food-text') return localParse(String(body.text ?? ''), 'E-posta adresin doğrulanmadığı için yapay zekâ kapalı.') as T;
+    if (action === 'parse-food-text') return (await localParse(String(body.text ?? ''), 'E-posta adresin doğrulanmadığı için yapay zekâ kapalı.')) as T;
   }
   if (!response.ok) {
     const s = response.status;

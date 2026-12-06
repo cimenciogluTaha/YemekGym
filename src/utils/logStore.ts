@@ -133,7 +133,7 @@ export function takeNewBadges(badges: BadgeDef[]): BadgeDef[] {
 }
 
 // ─── Sık yenenler ────────────────────────────────────────────────
-export interface FrequentFood { name: string; calories: number; protein: number; carbs: number; fat: number; count: number }
+export interface FrequentFood { name: string; calories: number; protein: number; carbs: number; fat: number; count: number; micros?: FoodLogItem['micros'] }
 
 export function frequentFoods(days = 30, limit = 8): FrequentFood[] {
   const map = new Map<string, FrequentFood & { last: number }>();
@@ -147,6 +147,7 @@ export function frequentFoods(days = 30, limit = 8): FrequentFood[] {
       else map.set(key, {
         name: f.name.trim(), calories: Number(f.calories) || 0, protein: Number(f.protein) || 0,
         carbs: Number(f.carbs) || 0, fat: Number(f.fat) || 0, count: 1, last: i,
+        ...(f.micros ? { micros: f.micros } : {}),
       });
     }
   }

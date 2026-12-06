@@ -1,6 +1,6 @@
 // Besin değeri hesaplama: yapay zekâ "ne yenmiş, ne kadar" bilgisini çıkarır, değerler buradan gelir.
 // Kaynak tablo: USDA FoodData Central (bkz. catalog.ts). Tabloda olmayan yiyecekler "tahmini" işaretlenir.
-import { CATALOG, type CatalogFood } from "./catalog.js";
+import { CATALOG, type CatalogFood, type Micros, type MicroKey } from "./catalog.js";
 
 export type { CatalogFood };
 export type FoodSource = "usda" | "recipe" | "ai";
@@ -73,6 +73,17 @@ export function macrosFor(food: CatalogFood, grams: number): Macros {
     carbs: Math.round(food.c * s),
     fat: Math.round(food.f * s),
   };
+}
+
+/** Porsiyonun mikro besinleri (yalnızca katalogda değeri bilinenler). mg tam sayı, g/µg 1 basamak. */
+export function microsFor(food: CatalogFood, grams: number): Micros | undefined {
+  if (!food.m || !(grams > 0)) return undefined;
+  const out: Micros = {};
+  for (const [k, v] of Object.entries(food.m) as [MicroKey, number][]) {
+    const x = (v * grams) / 100;
+    out[k] = k === "sodium" || k === "potassium" || k === "calcium" || k === "vitC" ? Math.round(x) : Math.round(x * 10) / 10;
+  }
+  return Object.keys(out).length ? out : undefined;
 }
 
 /** Yapay zekâ tahmininde kalori makrolarla çelişiyorsa (4/4/9 kuralı) makrolardan hesapla. */
@@ -153,7 +164,7 @@ function parseAmount(seg: string, start: number, end: number): { amount: number;
 }
 
 export interface ResolvedFood extends Macros {
-  name: string; grams: number; source: FoodSource; ref?: string; key?: string;
+  name: string; grams: number; source: FoodSource; ref?: string; key?: string; micros?: Micros;
 }
 
 /** Varsayılan porsiyon: adet > porsiyon > dilim > 100 g */
@@ -167,7 +178,7 @@ function defaultGrams(food: CatalogFood): { grams: number; label: string } {
 export function resolve(food: CatalogFood, grams: number, label: string): ResolvedFood {
   return {
     name: label, grams: Math.round(grams), key: food.k, source: food.src,
-    ref: sourceLabel(food), ...macrosFor(food, grams),
+    ref: sourceLabel(food), ...macrosFor(food, grams), micros: microsFor(food, grams),
   };
 }
 

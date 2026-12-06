@@ -10,6 +10,7 @@ import { useTheme } from '../contexts/ThemeContext';
 import QuickFoods from './QuickFoods';
 import BarcodeAdd, { type BarcodeFood } from './BarcodeAdd';
 import { ScanBarcode } from 'lucide-react';
+import { cleanMicros, sumMicrosStrict, type Micros } from '../utils/micros';
 import { rememberFoods, type QuickFood } from '../utils/quickFoods';
 
 interface ChatMessage {
@@ -33,6 +34,7 @@ interface ParsedFood {
   source?: 'usda' | 'recipe' | 'ai' | 'label';
   grams?: number;
   ref?: string;
+  micros?: Micros;
 }
 
 const SOURCE_BADGE: Record<string, { label: string; cls: string }> = {
@@ -278,6 +280,7 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
         ...totals,
         source: foods.some(f => f.source === 'ai' || !f.source) ? 'ai' : 'usda',
         grams: foods.reduce((a, f) => a + (f.grams || 0), 0) || undefined,
+        micros: sumMicrosStrict(foods.map(f => f.micros)),
         time: foods[0].time || new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
       }];
     } else {
@@ -285,7 +288,7 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
       toAdd = foods;
     }
     onAddParsedFoods(toAdd);
-    rememberFoods(toAdd.map(({ name, calories, protein, carbs, fat, source, grams }) => ({ name, calories, protein, carbs, fat, source, grams })));
+    rememberFoods(toAdd.map(({ name, calories, protein, carbs, fat, source, grams, micros }) => ({ name, calories, protein, carbs, fat, source, grams, micros })));
     setLastAdded({ ids: toAdd.map(f => f.id), label, ...totals });
     setDescription('');
     transcriptRef.current = '';
@@ -368,10 +371,10 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
     if (!onAddParsedFoods) return;
     const food: ParsedFood = {
       id: `quick-${Date.now()}`, name: f.name, calories: f.calories, protein: f.protein, carbs: f.carbs, fat: f.fat,
-      source: f.source, grams: f.grams, time: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }),
+      source: f.source, grams: f.grams, micros: cleanMicros(f.micros), time: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }),
     };
     onAddParsedFoods([food]);
-    rememberFoods([{ name: f.name, calories: f.calories, protein: f.protein, carbs: f.carbs, fat: f.fat, source: f.source, grams: f.grams }]);
+    rememberFoods([{ name: f.name, calories: f.calories, protein: f.protein, carbs: f.carbs, fat: f.fat, source: f.source, grams: f.grams, micros: cleanMicros(f.micros) }]);
     setLastAdded({ ids: [food.id], label: f.name, calories: f.calories, protein: f.protein, carbs: f.carbs, fat: f.fat });
     triggerNotification?.(`🍳 ${f.name} günlüğe eklendi (${f.calories} kcal)`);
   };

@@ -15,6 +15,7 @@ export const PREMIUM_FEATURES = {
   sleep: 'Sirkadyen ritim ve uyku analizi',
   shopping: 'Akıllı alışveriş listesi',
   report: 'Yapay zekâ sağlık özeti',
+  micros: 'Mikro besin takibi (lif, tuz, vitamin, mineral)',
   projection: 'Hedef tarihi tahmini',
   strength: 'Güç rekorları (1RM)',
 } as const;

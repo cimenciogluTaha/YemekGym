@@ -81,6 +81,7 @@ import RemindersCard from './RemindersCard';
 import { todayActiveCalories } from '../utils/health';
 import { updateSmartReminders } from '../utils/reminders';
 import { NotificationBanner } from './NotificationBanner';
+import { cleanMicros, type Micros } from '../utils/micros';
 import { callAI } from '../utils/aiClient';
 
 // Açılışta gerekmeyen ekranlar ilk açıldıklarında yüklenir (daha hızlı başlangıç, daha küçük ilk paket)
@@ -639,7 +640,7 @@ export default function MainLayout() {
     triggerNotification(`🔥 Müthiş! "${workout.workoutName}" bitti ve ${workout.caloriesBurned} kcal yakılan haneye işlendi.`);
   };
 
-  const handleLogAnalyzedMeal = (mealName: string, calories: number, protein: number, carbs: number, fat: number) => {
+  const handleLogAnalyzedMeal = (mealName: string, calories: number, protein: number, carbs: number, fat: number, micros?: Micros) => {
     const timeNow = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
     const logItem: FoodLogItem = {
       id: `photo-${Date.now()}`,
@@ -648,7 +649,8 @@ export default function MainLayout() {
       protein: protein,
       carbs: carbs,
       fat: fat,
-      time: timeNow
+      time: timeNow,
+      ...(cleanMicros(micros) ? { micros: cleanMicros(micros) } : {}),
     };
 
     setDailyLog(prev => ({
@@ -665,7 +667,8 @@ export default function MainLayout() {
       protein: f.protein,
       carbs: f.carbs,
       fat: f.fat,
-      time: f.time || new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
+      time: f.time || new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }),
+      ...(cleanMicros(f.micros) ? { micros: cleanMicros(f.micros) } : {}),
     }));
 
     setDailyLog(prev => ({
@@ -2153,7 +2156,8 @@ export default function MainLayout() {
                   protein: food.protein,
                   carbs: food.carbs,
                   fat: food.fat,
-                  time: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
+                  time: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }),
+                  ...(cleanMicros(food.micros) ? { micros: cleanMicros(food.micros) } : {}),
                 };
                 setDailyLog(prev => ({
                   ...prev,

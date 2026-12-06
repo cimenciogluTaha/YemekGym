@@ -7,6 +7,7 @@ export interface QuickFood {
   fat: number;
   source?: 'usda' | 'recipe' | 'ai' | 'label';
   grams?: number;
+  micros?: Micros;
   fav?: boolean;
   count: number;
   last: number;
@@ -59,3 +60,4 @@ export function toggleFavorite(name: string) {
 export function forgetFood(name: string) {
   save(load().filter((x) => norm(x.name) !== norm(name)));
 }
+import type { Micros } from './micros';

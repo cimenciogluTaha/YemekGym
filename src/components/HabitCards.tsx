@@ -90,12 +90,13 @@ export function QuickAddCard() {
   const foods = useMemo(() => frequentFoods(30, 8), [dailyLog.foodLogs.length]);
   const yesterday = useMemo(() => yesterdayFoods(), []);
 
-  const add = (f: Pick<FrequentFood, 'name' | 'calories' | 'protein' | 'carbs' | 'fat'>) => {
+  const add = (f: Pick<FrequentFood, 'name' | 'calories' | 'protein' | 'carbs' | 'fat' | 'micros'>) => {
     setDailyLog(prev => ({
       ...prev,
       foodLogs: [...prev.foodLogs, {
         id: `q_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
         name: f.name, calories: f.calories, protein: f.protein, carbs: f.carbs, fat: f.fat, time: nowTime(),
+        ...(f.micros ? { micros: f.micros } : {}),
       }],
     }));
     tap('light');

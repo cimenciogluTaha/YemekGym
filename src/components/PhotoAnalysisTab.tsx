@@ -1,6 +1,7 @@
 import { useState, DragEvent, ChangeEvent } from 'react';
 import { Camera, UploadCloud, AlertCircle, Plus, Check, Sparkles, Wand2, Info } from 'lucide-react';
 import { callAI } from '../utils/aiClient';
+import { cleanMicros, scaleMicros, sumMicrosStrict, type Micros } from '../utils/micros';
 import { tap } from '../utils/native';
 
 /** Telefon fotoğrafını en uzun kenarı 1280 px olan JPEG'e küçültür (sunucu sınırı ~4 MB). */
@@ -37,14 +38,22 @@ interface FoodAnalysis {
   identifiedIngredients: string[];
   suggestions: string[];
   /** Tabaktaki bileşenler; değerler USDA tablosundan ya da (yoksa) yapay zekâ tahmininden */
-  components?: { name: string; grams: number; calories: number; protein: number; carbs: number; fat: number; source: 'usda' | 'recipe' | 'ai'; ref?: string }[];
+  components?: { name: string; grams: number; calories: number; protein: number; carbs: number; fat: number; source: 'usda' | 'recipe' | 'ai'; ref?: string; micros?: Micros }[];
   valueSource?: 'usda' | 'mixed' | 'ai';
 }
 
 interface PhotoAnalysisTabProps {
   fitnessGoal: string;
-  onLogAnalyzedMeal: (mealName: string, calories: number, protein: number, carbs: number, fat: number) => void;
+  onLogAnalyzedMeal: (mealName: string, calories: number, protein: number, carbs: number, fat: number, micros?: Micros) => void;
   triggerNotification: (msg: string) => void;
+}
+
+/** Tüm bileşenler tablodan geldiyse onların mikro besinleri; değilse yalnızca yapay zekânın lif tahmini. Porsiyonla çarpılır. */
+function photoMicros(a: { components?: { micros?: Micros }[]; fiber?: number }, portion: number): Micros | undefined {
+  const fromTable = a.components?.length ? sumMicrosStrict(a.components.map(c => cleanMicros(c.micros))) : undefined;
+  const base: Micros = { ...(fromTable ?? {}) };
+  if (base.fiber == null && typeof a.fiber === 'number' && a.fiber >= 0) base.fiber = a.fiber;
+  return scaleMicros(base, 100 * portion);
 }
 
 export default function PhotoAnalysisTab({ fitnessGoal, onLogAnalyzedMeal, triggerNotification }: PhotoAnalysisTabProps) {
@@ -136,7 +145,8 @@ export default function PhotoAnalysisTab({ fitnessGoal, onLogAnalyzedMeal, trigg
       m(analysis.calories),
       m(analysis.protein),
       m(analysis.carbs),
-      m(analysis.fat)
+      m(analysis.fat),
+      photoMicros(analysis, portion),
     );
     tap('success');
     setLogged(true);
