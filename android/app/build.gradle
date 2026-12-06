@@ -38,9 +38,15 @@ android {
         release {
             // Dağıtılan APK: hata ayıklanamaz (WebView incelemesi ve run-as kapalı)
             // Yalnızca telefon işlemcileri (ARM): x86 kitaplıkları ~12 MB ve yalnızca emülatörde gerekir
-            ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            ndk {
+                abiFilters 'arm64-v8a', 'armeabi-v7a'
+                // Yalnızca yerel emülatör testi için: ./gradlew assembleRelease -PwithX86
+                if (project.hasProperty('withX86')) abiFilters 'x86_64'
+            }
+            // R8: kullanılmayan kod atılır ve sınıf adları karartılır (APK küçülür, tersine mühendislik zorlaşır).
+            // Eklentiler yansımayla çağrıldığı için koruma kuralları proguard-rules.pro'da.
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             signingConfig signingConfigs.release.storeFile ? signingConfigs.release : signingConfigs.debug
         }
     }
