@@ -7,6 +7,8 @@ import { AnimatePresence, motion } from 'motion/react';
 import VoiceNote from './micro/VoiceNote';
 import { useVoiceNote } from './micro/useVoiceNote';
 import { useTheme } from '../contexts/ThemeContext';
+import QuickFoods from './QuickFoods';
+import { rememberFoods, type QuickFood } from '../utils/quickFoods';
 
 interface ChatMessage {
   sender: 'user' | 'coach';
@@ -240,6 +242,7 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
       toAdd = foods;
     }
     onAddParsedFoods(toAdd);
+    rememberFoods(toAdd.map(({ name, calories, protein, carbs, fat, source, grams }) => ({ name, calories, protein, carbs, fat, source, grams })));
     setLastAdded({ ids: toAdd.map(f => f.id), label, ...totals });
     setDescription('');
     transcriptRef.current = '';
@@ -309,6 +312,33 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
     } finally {
       setParsing(false);
     }
+  };
+
+  const addQuick = (f: QuickFood) => {
+    if (!onAddParsedFoods) return;
+    const food: ParsedFood = {
+      id: `quick-${Date.now()}`, name: f.name, calories: f.calories, protein: f.protein, carbs: f.carbs, fat: f.fat,
+      source: f.source, grams: f.grams, time: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }),
+    };
+    onAddParsedFoods([food]);
+    rememberFoods([{ name: f.name, calories: f.calories, protein: f.protein, carbs: f.carbs, fat: f.fat, source: f.source, grams: f.grams }]);
+    setLastAdded({ ids: [food.id], label: f.name, calories: f.calories, protein: f.protein, carbs: f.carbs, fat: f.fat });
+    triggerNotification?.(`🍳 ${f.name} günlüğe eklendi (${f.calories} kcal)`);
+  };
+
+  /** Gramı değiştirilen satırın değerleri orantılı yeniden hesaplanır (tablo değerleri gram başına doğrusal) */
+  const changeGrams = (id: string, grams: number) => {
+    if (!Number.isFinite(grams) || grams <= 0 || grams > 5000) return;
+    setResults(prev => prev.map(f => {
+      if (f.id !== id || !f.grams) return f;
+      const k = grams / f.grams;
+      return {
+        ...f, grams: Math.round(grams),
+        calories: Math.round(f.calories * k), protein: Math.round(f.protein * k),
+        carbs: Math.round(f.carbs * k), fat: Math.round(f.fat * k),
+        name: f.name.replace(/\(≈\d+ g\)/, `(≈${Math.round(grams)} g)`),
+      };
+    }));
   };
 
   const toggleSelect = (id: string) => {
@@ -720,7 +750,21 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
                                     {SOURCE_BADGE[food.source].label}
                                   </span>
                                 )}
-                                <span className="text-[9px] text-gray-500 font-mono">{food.grams ? `≈${food.grams} g · ` : ''}{food.time}</span>
+                                {food.grams ? (
+                                  <label onClick={e => e.stopPropagation()} className="flex items-center gap-0.5 text-[9px] text-gray-400 font-mono" title="Gramı düzelt">
+                                    ≈<input
+                                      type="number"
+                                      inputMode="numeric"
+                                      aria-label={`${food.name} gram`}
+                                      defaultValue={food.grams}
+                                      key={`${food.id}-${food.grams}`}
+                                      onBlur={e => changeGrams(food.id, Number(e.target.value))}
+                                      onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
+                                      className="w-11 px-1 py-0 rounded border border-white/10 bg-black/20 text-[10px] text-white text-right focus:outline-none focus:border-emerald-500/60"
+                                    />g
+                                  </label>
+                                ) : null}
+                                <span className="text-[9px] text-gray-500 font-mono">{food.time}</span>
                               </span>
                             </div>
                           </div>
@@ -737,11 +781,14 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
                   </div>
                 </>
               ) : (
+                <>
+                <QuickFoods onAdd={addQuick} />
                 <div className="text-center py-10 flex flex-col items-center justify-center border border-dashed border-white/5 bg-[#0F1117]/80 rounded-2xl h-full select-none">
                   <Mic className="w-8 h-8 text-gray-600 mb-2 animate-pulse" />
                   <p className="text-xs font-bold text-gray-400">Öğün Ayrıştırma Tablosu</p>
                   <p className="text-[9px] text-gray-500 mt-0.5 max-w-[190px] leading-relaxed mx-auto">Sesinizi kaydederek öğününüzün makro analizini buraya çıkartabilir, sağlıklı hedefinize hemen ekleyebilirsiniz.</p>
                 </div>
+                </>
               )}
             </div>
 
