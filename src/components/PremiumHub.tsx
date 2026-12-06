@@ -1,13 +1,13 @@
-import { useState } from 'react';
+import { useState, lazy, Suspense } from 'react';
 import { Sparkles, Scale, Moon, Scan, ShoppingBag, FileText, Heart, Crown } from 'lucide-react';
 import PremiumGate from './PremiumGate';
 import { PREMIUM_FEATURES, usePremium } from '../utils/premium';
-import ProgressCharts from './ProgressCharts';
-import SleepCircadianTracker from './SleepCircadianTracker';
-import BarcodeScanner from './BarcodeScanner';
-import ShoppingListTab from './ShoppingListTab';
-import ReportGenerator from './ReportGenerator';
-import PeriodCycleTracker from './PeriodCycleTracker';
+const ProgressCharts = lazy(() => import('./ProgressCharts'));
+const SleepCircadianTracker = lazy(() => import('./SleepCircadianTracker'));
+const BarcodeScanner = lazy(() => import('./BarcodeScanner'));
+const ShoppingListTab = lazy(() => import('./ShoppingListTab'));
+const ReportGenerator = lazy(() => import('./ReportGenerator'));
+const PeriodCycleTracker = lazy(() => import('./PeriodCycleTracker'));
 import { FoodLogItem, ExerciseLogItem } from '../types';
 
 interface PremiumHubProps {
@@ -96,6 +96,8 @@ export default function PremiumHub({
       </div>
 
       {/* RENDER ACTIVE MODULAR WORKSPACE */}
+      {/* Her araç ayrı yüklenir: sayfa açılışında yalnızca seçili araç iner */}
+      <Suspense fallback={<div className="h-64 rounded-3xl bg-white/[0.03] animate-pulse" aria-hidden="true" />}>
       <div className="transition-all duration-300">
         {activeSection === 'charts' && (
           <PremiumGate feature="charts">
@@ -139,6 +141,7 @@ export default function PremiumHub({
           <PeriodCycleTracker />
         )}
       </div>
+      </Suspense>
 
     </div>
   );

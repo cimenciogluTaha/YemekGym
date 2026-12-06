@@ -89,24 +89,18 @@ export default function WaveWaterTracker({ waterConsumed, waterLimit, onAddWater
         >
           {/* Waves on top of the dynamic water level */}
           <div className="absolute w-[200%] h-8 left-[-50%] -top-6 pointer-events-none">
-            <svg 
-              viewBox="0 0 120 28" 
-              className="absolute left-0 w-full h-8 fill-blue-400/30"
-              style={{ 
-                animation: 'waveHorizontal 6s linear infinite',
-              }}
-            >
-              <path d="M0,15 C30,15 30,5 60,5 C90,5 90,15 120,15 L120,30 L0,30 Z" />
-            </svg>
-            <svg 
-              viewBox="0 0 120 28" 
-              className="absolute left-0 w-full h-8 fill-blue-300/50"
-              style={{ 
-                animation: 'waveHorizontalDouble 4s linear infinite',
-              }}
-            >
-              <path d="M0,10 C30,10 30,20 60,20 C90,20 90,10 120,10 L120,30 L0,30 Z" />
-            </svg>
+            {/* Animasyon SVG'de değil sarmalayıcı kutuda: tarayıcı böylece ekran kartında oynatır
+                (SVG'ye uygulanınca her kare işlemcide yeniden çiziliyordu). */}
+            <div className="absolute left-0 w-full h-8 will-change-transform" style={{ animation: 'waveHorizontal 6s linear infinite' }}>
+              <svg viewBox="0 0 120 28" className="w-full h-8 fill-blue-400/30">
+                <path d="M0,15 C30,15 30,5 60,5 C90,5 90,15 120,15 L120,30 L0,30 Z" />
+              </svg>
+            </div>
+            <div className="absolute left-0 w-full h-8 will-change-transform" style={{ animation: 'waveHorizontalDouble 4s linear infinite' }}>
+              <svg viewBox="0 0 120 28" className="w-full h-8 fill-blue-300/50">
+                <path d="M0,10 C30,10 30,20 60,20 C90,20 90,10 120,10 L120,30 L0,30 Z" />
+              </svg>
+            </div>
           </div>
         </div>
 

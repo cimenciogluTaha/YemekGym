@@ -86,3 +86,12 @@ body {
   50% { height: 38px; }
 }
 
+
+/* ─── Telefon performansı ───────────────────────────────────────
+   Arka plan bulanıklığı (backdrop-filter) mobil GPU'larda en pahalı efekt: kaydırırken her karede
+   yeniden hesaplanır ve takılmaya yol açar. Dokunmatik cihazlarda kapatıp zemini biraz koyulaştırıyoruz. */
+@media (pointer: coarse) {
+  [class*="backdrop-blur"] { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .yg-header.bg-\[\#0A0B0E\]\/80 { background-color: rgb(10 11 14 / 0.97) !important; }
+  .yg-header.bg-\[\#EDF0EE\]\/80 { background-color: rgb(237 240 238 / 0.97) !important; }
+}
