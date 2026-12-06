@@ -5,7 +5,7 @@ export interface QuickFood {
   protein: number;
   carbs: number;
   fat: number;
-  source?: 'usda' | 'recipe' | 'ai';
+  source?: 'usda' | 'recipe' | 'ai' | 'label';
   grams?: number;
   fav?: boolean;
   count: number;
