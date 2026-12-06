@@ -370,6 +370,7 @@ const parseFoodText: Handler = async (body) => {
         prompt,
         schema: FOODS_SCHEMA,
         temperature: 0.1,
+        speed: "fast",
       }),
     () => null as any
   );
@@ -555,6 +556,7 @@ const voiceCoach: Handler = async (body, ctx) => {
         history: sanitizeHistory(body.history),
         schema: COACH_SCHEMA,
         temperature: 0.8,
+        speed: "fast",
       }),
     () => ({ reply: OFFLINE_COACH_REPLY, remember: [] })
   );
@@ -655,7 +657,7 @@ const analyzeTrends: Handler = async (body, ctx) => {
     contextBlock(ctx);
   const r = await withFallback(
     "eğilim",
-    () => generateJSON({ system: system("Görevin: sağlık verisi eğilimlerini yorumlamak."), prompt, schema: TRENDS_SCHEMA }),
+    () => generateJSON({ system: system("Görevin: sağlık verisi eğilimlerini yorumlamak."), prompt, schema: TRENDS_SCHEMA, speed: "fast" }),
     () => ruleBasedTrends(days)
   );
   return ok({ analysis: r.data, isAI: r.isAI, provider: r.provider, error: r.error });
