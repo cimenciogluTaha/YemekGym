@@ -2,6 +2,7 @@
 // server.ts ve api/gemini/[action].ts yalnızca handleAIRequest'i çağırır.
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { runAction, type ActionResult } from "./handlers.js";
+import { countDailyUsage } from "./quota.js";
 
 // Firebase ID token'larını imzalayan Google anahtarları (önbelleğe alınır).
 const FIREBASE_JWKS = createRemoteJWKSet(
@@ -97,6 +98,11 @@ export async function handleAIRequest(
             : "Bugünkü yapay zekâ kullanım sınırınıza ulaştınız. Yarın tekrar deneyin.",
       },
     };
+  }
+  // Kalıcı günlük kota (tüm sunucu örnekleri ortak): bellek sınırını aşan dağıtık kullanımı da durdurur
+  const used = await countDailyUsage(uid);
+  if (used != null && used > WINDOWS[1].max) {
+    return { status: 429, headers: { "Retry-After": "3600" }, body: { error: "Bugünkü yapay zekâ kullanım sınırınıza ulaştınız. Yarın tekrar deneyin." } };
   }
   return runAction(action, body);
 }

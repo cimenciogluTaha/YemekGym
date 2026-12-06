@@ -58,3 +58,11 @@ test('düello: meydan okuyan tetikler, isim kırpılır', async () => {
   assert.ok(p!.body.length < 80);
   assert.equal(await planFor('duel', 'd1', 'bob', 't', NOW), null);
 });
+
+import { dayKey, usageDocId } from '../lib/ai/quota.ts';
+test('günlük kota anahtarı Türkiye saatine göre', () => {
+  // 2026-12-06 22:30 UTC = 7 Aralık 01:30 İstanbul
+  assert.equal(dayKey(new Date(Date.UTC(2026, 11, 6, 22, 30))), '2026-12-07');
+  assert.equal(dayKey(new Date(Date.UTC(2026, 11, 6, 20, 0))), '2026-12-06');
+  assert.equal(usageDocId('abc', new Date(Date.UTC(2026, 11, 6, 12))), 'abc_2026-12-06');
+});

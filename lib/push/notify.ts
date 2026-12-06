@@ -4,46 +4,14 @@
 //
 // Güvenlik: istemci yalnızca "şu belge için bildir" der. Sunucu belgeyi kendisi okur, çağıranın gerçekten
 // gönderen taraf olduğunu doğrular, alıcıyı belgeden alır ve aynı olay için ikinci bildirimi engeller.
-import { SignJWT, importPKCS8 } from "jose";
+import { accessToken, DB, projectId } from "../google/serviceAccount.js";
 import { verifyFirebaseUser, checkRateLimit } from "../ai/gateway.js";
 
 type Result = { status: number; body: unknown; headers?: Record<string, string> };
 type Fields = Record<string, any>;
 
-const projectId = () => process.env.FIREBASE_PROJECT_ID || "yemekgym-48c92";
-const DB = () => `https://firestore.googleapis.com/v1/projects/${projectId()}/databases/(default)/documents`;
 const ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
 const FRESH_MS = 15 * 60_000; // yalnızca yeni oluşturulmuş belgeler için bildirim
-
-// ─── Google erişim belirteci (servis hesabı) ──────────────────────
-let cached: { token: string; exp: number } | null = null;
-
-async function accessToken(): Promise<string> {
-  if (cached && cached.exp - 60_000 > Date.now()) return cached.token;
-  const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
-  if (!raw) throw new Error("push_not_configured");
-  const sa = JSON.parse(raw);
-  const key = await importPKCS8(String(sa.private_key).replace(/\\n/g, "\n"), "RS256");
-  const now = Math.floor(Date.now() / 1000);
-  const assertion = await new SignJWT({
-    scope: "https://www.googleapis.com/auth/firebase.messaging https://www.googleapis.com/auth/datastore",
-  })
-    .setProtectedHeader({ alg: "RS256", typ: "JWT" })
-    .setIssuer(sa.client_email)
-    .setAudience("https://oauth2.googleapis.com/token")
-    .setIssuedAt(now)
-    .setExpirationTime(now + 3600)
-    .sign(key);
-  const r = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion }),
-  });
-  if (!r.ok) throw new Error(`oauth_${r.status}`);
-  const j: any = await r.json();
-  cached = { token: j.access_token, exp: Date.now() + Number(j.expires_in || 3600) * 1000 };
-  return cached.token;
-}
 
 // ─── Firestore REST yardımcıları ──────────────────────────────────
 const val = (v: any): any =>
