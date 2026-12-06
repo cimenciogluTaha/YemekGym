@@ -6,6 +6,7 @@ import { NutritionProvider } from './contexts/NutritionContext';
 import { RecipeProvider } from './contexts/RecipeContext';
 import MainLayout from './components/MainLayout';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import SplashIntro from './components/SplashIntro';
 
 export default function App() {
   return (
@@ -16,6 +17,7 @@ export default function App() {
             <NutritionProvider>
               <RecipeProvider>
                 <MainLayout />
+                <SplashIntro />
               </RecipeProvider>
             </NutritionProvider>
           </AuthProvider>
