@@ -12,3 +12,16 @@ coverage/
 *.keystore
 keystore.properties
 __pycache__/
+
+# Yerel araçlar ve raporlar (depoda tutulmaz)
+/firebase-applet-config.json
+/firebase-blueprint.json
+/check_buttons.js
+/fix_imports.cjs
+/replace_main.cjs
+/replace_main.py
+/list-models.js
+/lighthouse-report.json
+/vercel-lighthouse.json
+/metadata.json
+/YemekGym_QR_Kodu.png

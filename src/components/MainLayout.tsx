@@ -279,6 +279,7 @@ export default function MainLayout() {
   useEffect(() => {
     setIsAdmin(false);
     if (!currentUser?.uid || !currentUser.emailVerified) return;
+    if (!currentUser.providerData.some(p => p.providerId === 'google.com')) return;
     let alive = true;
     import('../utils/admin').then(m => m.checkIsAdmin(currentUser.uid)).then(ok => { if (alive) setIsAdmin(ok); });
     return () => { alive = false; };

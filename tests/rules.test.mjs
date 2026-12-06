@@ -116,7 +116,7 @@ await t("Aşırı uzun belirteç yazılamaz", () => tok("bob", "bob", { token: "
 await t("Kendi belirteci silinir", async () => { await tok("bob"); return import("firebase/firestore").then(m => m.deleteDoc(doc(db("bob"), "pushTokens/bob"))); }, true);
 await t("Bildirim kayıtları (pushSent) istemciye kapalı", () => setDoc(doc(db("bob"), "pushSent/fr_bob_alice_2026-12-06"), { at: serverTimestamp() }), false);
 // ─── Yönetici ───
-const adb = (u = "boss", verified = true) => env.authenticatedContext(u, { email_verified: verified }).firestore();
+const adb = (u = "boss", verified = true, provider = "google.com") => env.authenticatedContext(u, { email_verified: verified, firebase: { sign_in_provider: provider } }).firestore();
 const mkAdmin = (u = "boss") => env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), `admins/${u}`), { at: new Date() }));
 const fs = await import("firebase/firestore");
 const seedEnt = (data) => env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), "entitlements/bob"), data));
@@ -135,6 +135,8 @@ await t("Yönetici olmayan kod listesini okuyamaz", () => fs.getDocs(collection(
 await t("Yönetici olmayan başkasının tarifini silemez", () => fs.deleteDoc(doc(adb("bob"), "recipes/r1")), false);
 await t("Yönetici premium verir", async () => { await mkAdmin(); return grant(adb()); }, true);
 await t("E-postası doğrulanmamış yönetici premium veremez", async () => { await mkAdmin(); return grant(adb("boss", false)); }, false);
+await t("Şifreyle giriş yapmış yönetici premium veremez", async () => { await mkAdmin(); return grant(adb("boss", true, "password")); }, false);
+await t("Şifreyle giriş yapmış yönetici hata raporlarını okuyamaz", async () => { await mkAdmin(); return fs.getDocs(collection(adb("boss", true, "password"), "clientErrors")); }, false);
 await t("Yönetici başkası adına (grantedBy) yazamaz", async () => { await mkAdmin(); return grant(adb(), "bob", { grantedBy: "alice" }); }, false);
 await t("Yönetici fazladan alan yazamaz", async () => { await mkAdmin(); return grant(adb(), "bob", { admin: true }); }, false);
 await t("Yönetici 400 günden uzun veremez", async () => { await mkAdmin(); return grant(adb(), "bob", { days: 5000 }); }, false);

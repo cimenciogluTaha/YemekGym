@@ -1,269 +1,98 @@
 <div align="center">
 
-# 🏋️‍♂️ Vitacore (YemekGym)
+<img src="public/logo-192.png" alt="YemekGym" width="96" height="96" />
 
-### Yapay Zeka Destekli Sağlıklı Yaşam & Fitness Asistanı
+# YemekGym
 
-[![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=white)](https://react.dev)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
-[![Vite](https://img.shields.io/badge/Vite-6-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev)
-[![Firebase](https://img.shields.io/badge/Firebase-12-FFCA28?style=for-the-badge&logo=firebase&logoColor=black)](https://firebase.google.com)
-[![Gemini AI](https://img.shields.io/badge/Gemini_AI-3.5_Flash-4285F4?style=for-the-badge&logo=google&logoColor=white)](https://ai.google.dev)
-[![TailwindCSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
-[![License: MIT](https://img.shields.io/badge/License-MIT-10B981?style=for-the-badge)](LICENSE)
+**Yapay zekâ destekli beslenme ve antrenman asistanı**
 
-**Vitacore**, kullanıcıların beslenme, egzersiz, uyku, su tüketimi ve genel sağlık durumlarını yapay zeka ile takip edip optimize etmelerini sağlayan kapsamlı bir **Progressive Web App (PWA)** platformudur.
+Ne yediğini yaz, söyle ya da fotoğrafını çek; kalorisi, makroları ve mikro besinleri hesaplansın.
+Antrenmanını planla, ilerlemeni izle, arkadaşlarınla yarış.
 
-[Özellikler](#-özellikler) •
-[Kurulum](#-kurulum) •
-[Teknolojiler](#%EF%B8%8F-teknoloji-yığını) •
-[API Dokümantasyonu](#-api-endpointleri) •
-[Proje Yapısı](#-proje-yapısı) •
-[Lisans](#-lisans)
+[![Web](https://img.shields.io/badge/Web-yemek--gym.vercel.app-10B981?style=for-the-badge&logo=vercel&logoColor=white)](https://yemek-gym.vercel.app)
+[![Android](https://img.shields.io/badge/Android-APK-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/cimenciogluTaha/YemekGym/releases/tag/android-latest)
+[![Testler](https://img.shields.io/github/actions/workflow/status/cimenciogluTaha/YemekGym/tests.yml?branch=main&style=for-the-badge&label=Testler)](https://github.com/cimenciogluTaha/YemekGym/actions/workflows/tests.yml)
+[![Lisans: MIT](https://img.shields.io/badge/Lisans-MIT-0F172A?style=for-the-badge)](LICENSE)
 
 </div>
 
 ---
 
-## ✨ Özellikler
+## Özellikler
 
-### 🍽️ Beslenme & Tarif Yönetimi
-- **AI Tarif Oluşturucu** — Elinizdeki malzemeleri yazın veya fotoğrafını çekin, Gemini AI size makro-dengeli sağlıklı tarifler üretsin
-- **Fotoğrafla Yemek Analizi** — Tabağınızın fotoğrafını çekin, AI kalori ve makro besin değerlerini otomatik hesaplasın
-- **Sesli/Yazılı Kalori Takibi** — "3 yumurta, 1 dilim peynir, 2 dilim ekmek yedim" gibi doğal dilde besinleri parse edip kalori hesaplama
-- **Barkod Tarayıcı** — Kamera ile ürün barkodlarını okuyarak besin değerlerini otomatik ekleme
-- **Akıllı Buzdolabı Planlayıcı** — Buzdolabınızdaki malzemelere göre haftalık yemek planı oluşturma
-- **Topluluk Tarifleri** — Kullanıcıların paylaştığı sağlıklı tarifleri keşfetme
-- **Imagen 4.0 ile Görsel Üretimi** — Oluşturulan tariflerin profesyonel stüdyo kalitesinde fotoğraflarını AI ile üretme
+### 🍽️ Beslenme
+- **Doğal dille kayıt** — "2 yumurta, 30 g beyaz peynir, 1 kase mercimek çorbası" yaz ya da söyle; porsiyonlar grama çevrilir.
+- **Fotoğrafla analiz** — Tabağın fotoğrafından yemekler ve porsiyonlar tahmin edilir.
+- **Barkod** — Paketli ürünlerin değerleri ambalaj etiketinden (Open Food Facts) gelir.
+- **Güvenilir besin tablosu** — 200'den fazla temel gıda ve Türk mutfağı tarifi, USDA FoodData Central verisiyle; internet yokken de çalışır.
+- **Mikro besinler** — Lif, şeker, doymuş yağ, sodyum, potasyum, kalsiyum, demir, C ve D vitamini; DSÖ/EFSA önerileriyle karşılaştırma.
+- **Akıllı dolap ve tarifler** — Elindeki malzemelerle tarif önerisi, alışveriş listesi, topluluk tarifleri.
 
-### 💪 Fitness & Egzersiz
-- **Kişiselleştirilmiş Antrenman Planları** — Seviye, hedef ve ekipman durumuna göre AI destekli egzersiz programları
-- **Bölgesel Kas Hedefleme** — Karın, bacak, göğüs, sırt ve omuz için özel antrenmanlar
-- **Aktif Antrenman Seansı** — Zamanlayıcı ve set takibi ile canlı egzersiz modu
-- **3D İnteraktif Vücut Haritası** — Kas gruplarını görselleştirme ve hedef bölge seçimi
-- **İlerleme Grafikleri** — Recharts ile detaylı performans ve vücut ölçüm grafikleri
+### 💪 Antrenman
+- Seviyene, hedefine ve ekipmanına göre haftalık program
+- Bölgesel kas çalışmaları ve 3B etkileşimli vücut haritası
+- Set/tekrar takibiyle canlı antrenman, güç rekorları (tahmini 1RM)
 
-### 🧘 Sağlık & Wellness
-- **Su Tüketim Takibi** — Animasyonlu dalga efektli su bardağı ile günlük su takibi
-- **Uyku & Sirkadiyen Ritim Takibi** — Uyku kalitesi ve düzeni analizi
-- **Nefes Egzersizleri** — Stres yönetimi için rehberli nefes seansları
-- **Aralıklı Oruç (IF) Takibi** — Oruç pencerelerini zamanlayıcı ile takip etme
-- **Regl Döngüsü Takibi** — Kadın sağlığı için döngü ve semptom takibi
-- **Takviye Takibi** — Günlük vitamin ve takviye hatırlatıcı
-- **Wellness Çarkı** — Genel sağlık durumunun 360° görselleştirmesi
-- **Kozmik Burç & Wellness** — Eğlenceli burç bazlı sağlık önerileri
+### 📈 Takip
+- Günlük özet, su, adım, uyku, aralıklı oruç ve takviye takibi
+- Kilo eğilimi ve hedefe ulaşma tarihi tahmini
+- Haftalık rapor, rozetler, seri takibi
+- Arkadaşlar, liderlik tablosu ve düellolar; anlık bildirimler
 
-### 📊 Takip & Raporlama
-- **Dashboard İstatistikleri** — Anlık BMI, TDEE ve makro özet paneli
-- **Giriş Takvimi** — Günlük giriş takibi ve tutarlılık istatistikleri
-- **Liderlik Tablosu** — Topluluk bazlı sıralama ve motivasyon
-- **Rozet Sistemi** — Başarılar için ödül rozetleri
-- **Detaylı PDF Rapor Üretici** — Haftalık/aylık sağlık raporları oluşturma
-- **Alışveriş Listesi** — Tariflere göre otomatik market listesi çıkarma
-
-### 🎙️ Gelişmiş Özellikler
-- **Sesli Koç** — AI destekli sesli antrenman ve beslenme koçluğu
-- **Premium Hub** — Özel içerik ve gelişmiş özellikler merkezi
-- **PWA Desteği** — Telefona yüklenebilir, çevrimdışı çalışabilir uygulama
-- **Çevrimdışı Mod** — API anahtarı olmadan da yerel fallback verilerle çalışabilme
+### 🎙️ Koç
+- Sorularını yanıtlayan, son 7 gününü yorumlayan yapay zekâ koç
+- Sesle kayıt (Türkçe konuşma tanıma)
 
 ---
 
-## 🛠️ Teknoloji Yığını
+## Gizlilik ve güvenlik
 
-| Katman | Teknoloji |
-|--------|-----------|
-| **Frontend** | React 19, TypeScript 5.8, Vite 6 |
-| **Stil** | Tailwind CSS 4, Lucide React İkonları |
-| **Animasyon** | Motion (Framer Motion) |
-| **Grafikler** | Recharts |
-| **Backend** | Express.js, Node.js, TSX |
-| **Veritabanı** | Firebase Firestore |
-| **Kimlik Doğrulama** | Firebase Authentication (Google Sign-In) |
-| **Yapay Zeka** | Google Gemini 3.5 Flash, Imagen 4.0 |
-| **PWA** | Service Worker, Web App Manifest |
+- Sağlık verilerin yalnızca senin hesabında tutulur; Firestore güvenlik kuralları başka hiç kimsenin (uygulama yöneticisi dahil) bu verileri okumasına izin vermez.
+- Yapay zekâ anahtarları yalnızca sunucuda durur; istekler oturum doğrulaması ve kullanıcı başına kota ile korunur.
+- Hesabını ve tüm verilerini uygulama içinden kalıcı olarak silebilirsin.
+- [KVKK aydınlatma metni](https://yemek-gym.vercel.app/kvkk.html) · [Gizlilik politikası](https://yemek-gym.vercel.app/privacy.html)
+
+Bir güvenlik açığı bulursan lütfen herkese açık bir issue açmak yerine depo sahibine GitHub üzerinden özel olarak bildir.
 
 ---
 
-## 🚀 Kurulum
+## Teknolojiler
 
-### Gereksinimler
-- **Node.js** ≥ 18.x
-- **npm** ≥ 9.x
-- Bir **Firebase** projesi (Authentication + Firestore aktif)
-- *(İsteğe bağlı)* **Gemini API Key** — AI özellikleri için
+| Katman | Kullanılan |
+|---|---|
+| Arayüz | React 19, TypeScript, Vite, Tailwind CSS, Motion |
+| Mobil | Capacitor (Android), PWA |
+| Veri ve kimlik | Firebase Authentication, Cloud Firestore, Cloud Messaging |
+| Sunucu | Vercel sunucusuz fonksiyonlar |
+| Yapay zekâ | Google Gemini, Groq (yedek sağlayıcı) |
+| Besin verisi | USDA FoodData Central, Open Food Facts |
 
-### 1. Depoyu Klonlayın
+---
+
+## Yerelde çalıştırma
+
+Gereksinimler: Node.js 20+, bir Firebase projesi (Authentication + Firestore) ve en az bir yapay zekâ anahtarı (Gemini ya da Groq, ikisinin de ücretsiz katmanı var).
+
 ```bash
 git clone https://github.com/cimenciogluTaha/YemekGym.git
 cd YemekGym
-```
-
-### 2. Bağımlılıkları Yükleyin
-```bash
 npm install
+cp .env.example .env   # değerleri kendi anahtarlarınla doldur
+npm run dev            # http://localhost:3000
 ```
 
-### 3. Ortam Değişkenlerini Ayarlayın
-Proje kökünde `.env` dosyası oluşturun:
-```env
-# Gemini AI API anahtarı (ai.google.dev adresinden alınır)
-GEMINI_API_KEY="YOUR_GEMINI_API_KEY"
+> `.env` dosyası Git'e eklenmez; anahtarlarını asla commit etme. Değişkenlerin açıklamaları `.env.example` içindedir.
 
-# Uygulamanın barındırıldığı URL
-APP_URL="http://localhost:3000"
-```
-> **Not:** Gemini API key olmadan da uygulama çalışır — AI özellikleri yerel fallback verilerle otomatik olarak devreye girer.
-
-### 4. Firebase Yapılandırması
-`src/firebase.ts` dosyasındaki `firebaseConfig` objesini kendi Firebase projenizin bilgileriyle güncelleyin:
-```typescript
-const firebaseConfig = {
-  apiKey: "YOUR_FIREBASE_API_KEY",
-  authDomain: "YOUR_PROJECT.firebaseapp.com",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_PROJECT.appspot.com",
-  messagingSenderId: "YOUR_SENDER_ID",
-  appId: "YOUR_APP_ID"
-};
-```
-
-### 5. Geliştirme Sunucusunu Başlatın
-```bash
-npm run dev
-```
-Uygulama `http://localhost:3000` adresinde çalışacaktır.
-
-### 6. Production Build
-```bash
-npm run build
-npm start
-```
-
----
-
-## 📡 API Endpointleri
-
-Tüm API rotaları Express.js sunucusu üzerinden Gemini AI'a bağlanır. API anahtarı yoksa otomatik olarak yerel fallback verileri döner.
-
-| Metot | Endpoint | Açıklama |
-|-------|----------|----------|
-| `POST` | `/api/gemini/generate-recipe` | Malzeme veya fotoğraftan sağlıklı tarif oluşturma |
-| `POST` | `/api/gemini/generate-workout` | Kas bölgesine göre egzersiz programı üretme |
-| `POST` | `/api/gemini/analyze-meal-photo` | Yemek fotoğrafından makro analizi yapma |
-| `POST` | `/api/gemini/parse-food-text` | Doğal dildeki yemek metnini parse edip kalori hesaplama |
-| `POST` | `/api/gemini/generate-fitness-plan` | Seviye ve hedefe göre antrenman planı oluşturma |
-| `POST` | `/api/gemini/generate-recipe-image` | Imagen 4.0 ile tarif görseli üretme |
-
----
-
-## 📁 Proje Yapısı
-
-```
-YemekGym/
-├── public/
-│   ├── manifest.json          # PWA manifest
-│   ├── sw.js                  # Service Worker
-│   ├── logo-192.png           # PWA ikonu (192x192)
-│   ├── logo-512.png           # PWA ikonu (512x512)
-│   └── logo-apple.png         # Apple Touch ikonu
-├── src/
-│   ├── components/
-│   │   ├── ActiveWorkoutSession.tsx   # Canlı antrenman seansı
-│   │   ├── Auth.tsx                   # Giriş/kayıt ekranı
-│   │   ├── Badges.tsx                 # Rozet sistemi
-│   │   ├── BarcodeScanner.tsx         # Barkod tarayıcı
-│   │   ├── BreathingZone.tsx          # Nefes egzersizleri
-│   │   ├── CommunityRecipes.tsx       # Topluluk tarifleri
-│   │   ├── CosmicHoroscopeWellness.tsx # Burç & wellness
-│   │   ├── DailySupplements.tsx       # Günlük takviyeler
-│   │   ├── DashboardStats.tsx         # Dashboard istatistikleri
-│   │   ├── FastingTracker.tsx         # Aralıklı oruç takibi
-│   │   ├── FitnessTab.tsx             # Fitness sekmesi
-│   │   ├── InteractiveBody3D.tsx      # 3D vücut haritası
-│   │   ├── LeaderboardTab.tsx         # Liderlik tablosu
-│   │   ├── LoginCalendar.tsx          # Giriş takvimi
-│   │   ├── PeriodCycleTracker.tsx     # Regl döngüsü takibi
-│   │   ├── PhotoAnalysisTab.tsx       # Fotoğraf analizi
-│   │   ├── PremiumHub.tsx             # Premium özellikler
-│   │   ├── ProfileTab.tsx             # Profil sayfası
-│   │   ├── ProgressCharts.tsx         # İlerleme grafikleri
-│   │   ├── ReportGenerator.tsx        # Rapor oluşturucu
-│   │   ├── ShoppingListTab.tsx        # Alışveriş listesi
-│   │   ├── SleepCircadianTracker.tsx  # Uyku & sirkadiyen ritim
-│   │   ├── SleepRecovery.tsx          # Uyku & iyileşme
-│   │   ├── SmartFridgePlanner.tsx     # Akıllı buzdolabı planlayıcı
-│   │   ├── VoiceCoach.tsx             # Sesli koç
-│   │   ├── WaveWaterTracker.tsx       # Su takibi (dalga animasyonu)
-│   │   └── WellnessWheel.tsx          # Wellness çarkı
-│   ├── App.tsx                # Ana uygulama bileşeni
-│   ├── data.ts                # Statik veri ve sabitler
-│   ├── firebase.ts            # Firebase yapılandırması
-│   ├── index.css              # Global stiller
-│   ├── main.tsx               # Uygulama giriş noktası
-│   └── types.ts               # TypeScript tip tanımları
-├── server.ts                  # Express.js backend & Gemini AI API
-├── firestore.rules            # Firestore güvenlik kuralları
-├── vite.config.ts             # Vite yapılandırması
-├── tsconfig.json              # TypeScript yapılandırması
-├── package.json               # Proje bağımlılıkları ve scriptler
-├── .env.example               # Ortam değişkenleri şablonu
-└── .gitignore                 # Git'in yoksayacağı dosyalar
-```
-
----
-
-## 🔒 Güvenlik
-
-### Firebase API Key Hakkında
-Projedeki `firebaseConfig` içindeki `apiKey`, istemci tarafı (client-side) bir anahtardır ve uygulamanın Firebase servislerine bağlanabilmesi için gereklidir. Bu anahtarın GitHub'da görünmesi Firebase mimarisinde **normaldir ve bir güvenlik açığı değildir**.
-
-### Firestore Güvenlik Kuralları
-Gerçek veri güvenliği, Firestore Security Rules ile sağlanmaktadır:
-- ✅ Varsayılan olarak tüm erişim **reddedilir** (deny-by-default)
-- ✅ Kullanıcılar yalnızca **kendi verilerine** okuma/yazma yapabilir
-- ✅ Veri şeması doğrulama (validation) kuralları aktiftir
-- ✅ Document ID formatı kontrol edilmektedir
-
-### Hassas Bilgiler
-- `GEMINI_API_KEY` — **asla** commit etmeyin, `.env` dosyasında tutun
-- `.env` dosyası `.gitignore` ile korunmaktadır
-
----
-
-## 📜 Scriptler
-
-| Script | Açıklama |
-|--------|----------|
-| `npm run dev` | Geliştirme sunucusunu başlatır (TSX + Vite HMR) |
-| `npm run build` | Production build oluşturur (Vite + esbuild) |
-| `npm start` | Production sunucusunu başlatır |
-| `npm run preview` | Build önizlemesi |
+| Komut | Ne yapar |
+|---|---|
+| `npm run dev` | Geliştirme sunucusu |
+| `npm run build` | Üretim derlemesi |
 | `npm run lint` | TypeScript tip kontrolü |
-| `npm run clean` | Build dosyalarını temizler |
+| `npm test` | Birim testleri |
+| `npm run test:rules` | Firestore güvenlik kuralı testleri (Firebase emülatörü gerekir) |
 
 ---
 
-## 🤝 Katkıda Bulunma
+## Lisans
 
-1. Bu depoyu **fork** edin
-2. Yeni bir **feature branch** oluşturun (`git checkout -b feature/yeni-ozellik`)
-3. Değişikliklerinizi **commit** edin (`git commit -m 'feat: yeni özellik eklendi'`)
-4. Branch'inizi **push** edin (`git push origin feature/yeni-ozellik`)
-5. Bir **Pull Request** açın
-
----
-
-## 📝 Lisans
-
-Bu proje [MIT Lisansı](LICENSE) ile lisanslanmıştır.
-
----
-
-<div align="center">
-
-**Taha Çimencioğlu** tarafından ❤️ ile geliştirilmiştir.
-
-[![GitHub](https://img.shields.io/badge/GitHub-cimenciogluTaha-181717?style=for-the-badge&logo=github)](https://github.com/cimenciogluTaha)
-
-</div>
+[MIT](LICENSE) © Taha Çimencioğlu

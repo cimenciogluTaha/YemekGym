@@ -29,9 +29,12 @@ service cloud.firestore {
     }
 
     // Yönetici: admins/{uid} belgesi YALNIZCA Firebase konsolundan oluşturulur (istemci yazamaz).
-    // Doğrulanmış e-posta şarttır. Ek bir okuma maliyeti olduğu için koşullarda hep en sona yazılır.
+    // Üç şart birlikte: konsoldaki kayıt + doğrulanmış e-posta + Google ile açılmış oturum
+    // (yetki Google hesabının güvenliğine, iki adımlı doğrulamaya bağlıdır; şifreyle giriş yetmez).
+    // Ek bir okuma maliyeti olduğu için koşullarda hep en sona yazılır.
     function isAdmin() {
       return isSignedIn() && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
         && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
