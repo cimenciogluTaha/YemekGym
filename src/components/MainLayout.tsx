@@ -268,12 +268,26 @@ export default function MainLayout() {
   }, []);
 
   // Uygulama kısayolları / widget / ?action= bağlantıları
-  useEffect(() => listenShortcuts((a) => {
+  useEffect(() => listenShortcuts((a, source) => {
     if (a === 'water') {
       setDailyLog(prev => ({ ...prev, waterConsumed: Math.min(prev.waterConsumed + 250, 7500) }));
       tap('success');
-      triggerNotification('💦 +250 ml su eklendi.');
       setActiveTab('dashboard');
+      if (source === 'notification') { triggerNotification('💦 +250 ml su eklendi.'); return; }
+      // Bağlantı/kısayol başka bir uygulamadan da açılabilir: onay yerine "Geri al" sun
+      toast((tt) => (
+        <span className="flex items-center gap-3">
+          💦 +250 ml su eklendi
+          <button
+            type="button"
+            className="font-bold text-emerald-600 underline"
+            onClick={() => {
+              setDailyLog(prev => ({ ...prev, waterConsumed: Math.max(prev.waterConsumed - 250, 0) }));
+              toast.dismiss(tt.id);
+            }}
+          >Geri al</button>
+        </span>
+      ), { duration: 6000, id: 'water-undo' });
     } else if (a === 'photo') { setActiveTab('recipes'); setRecipesSubTab('photo'); }
     else if (a === 'log' || a === 'coach') setActiveTab('voice');
     else setActiveTab('dashboard');

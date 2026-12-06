@@ -36,13 +36,16 @@ function parseAction(url: string): ShortcutAction | null {
   return a === 'water' || a === 'log' || a === 'coach' || a === 'photo' || a === 'dashboard' ? a : null;
 }
 
-export function listenShortcuts(onAction: (a: ShortcutAction) => void): () => void {
+/** source: 'link' = bağlantı/kısayol/?action= (dışarıdan tetiklenebilir), 'notification' = bizim bildirimimizin düğmesi */
+export type ActionSource = 'link' | 'notification';
+
+export function listenShortcuts(onAction: (a: ShortcutAction, source: ActionSource) => void): () => void {
   if (!isNativeApp()) {
     // Web/PWA: ?action=water gibi
     const a = new URLSearchParams(location.search).get('action');
     const parsed = a ? parseAction(`yemekgym://action/${a}`) : null;
     if (parsed) {
-      onAction(parsed);
+      onAction(parsed, 'link');
       history.replaceState(null, '', location.pathname);
     }
     return () => {};
@@ -52,12 +55,12 @@ export function listenShortcuts(onAction: (a: ShortcutAction) => void): () => vo
   registerReminderActions();
   // Bildirime dokunma: ilgili ekranı aç; "+250 ml içtim" düğmesi: su ekle
   LocalNotifications.addListener('localNotificationActionPerformed', (e) => {
-    if (e.actionId === WATER_ADD_ACTION) { onAction('water'); return; }
+    if (e.actionId === WATER_ADD_ACTION) { onAction('water', 'notification'); return; }
     const a = parseAction(`yemekgym://action/${e.notification?.extra?.action ?? 'dashboard'}`);
-    onAction(a ?? 'dashboard');
+    onAction(a ?? 'dashboard', 'notification');
   }).then((h) => { notifHandle = h; }).catch(() => {});
-  App.getLaunchUrl().then((r) => { const a = r?.url && parseAction(r.url); if (a) onAction(a); }).catch(() => {});
-  App.addListener('appUrlOpen', (e) => { const a = parseAction(e.url); if (a) onAction(a); }).then((h) => { handle = h; });
+  App.getLaunchUrl().then((r) => { const a = r?.url && parseAction(r.url); if (a) onAction(a, 'link'); }).catch(() => {});
+  App.addListener('appUrlOpen', (e) => { const a = parseAction(e.url); if (a) onAction(a, 'link'); }).then((h) => { handle = h; });
   return () => { handle?.remove(); notifHandle?.remove(); };
 }
 
