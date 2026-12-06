@@ -8,6 +8,8 @@ import VoiceNote from './micro/VoiceNote';
 import { useVoiceNote } from './micro/useVoiceNote';
 import { useTheme } from '../contexts/ThemeContext';
 import QuickFoods from './QuickFoods';
+import BarcodeAdd, { type BarcodeFood } from './BarcodeAdd';
+import { ScanBarcode } from 'lucide-react';
 import { rememberFoods, type QuickFood } from '../utils/quickFoods';
 
 interface ChatMessage {
@@ -24,7 +26,7 @@ interface ParsedFood {
   fat: number;
   time: string;
   /** Değerin kaynağı: USDA tablosu, USDA malzemeleriyle standart tarif ya da yapay zekâ tahmini */
-  source?: 'usda' | 'recipe' | 'ai';
+  source?: 'usda' | 'recipe' | 'ai' | 'label';
   grams?: number;
   ref?: string;
 }
@@ -33,6 +35,7 @@ const SOURCE_BADGE: Record<string, { label: string; cls: string }> = {
   usda: { label: 'USDA', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/25' },
   recipe: { label: 'Tarif', cls: 'bg-sky-500/15 text-sky-300 border-sky-500/25' },
   ai: { label: 'Tahmini', cls: 'bg-amber-500/15 text-amber-300 border-amber-500/30' },
+  label: { label: 'Etiket', cls: 'bg-violet-500/15 text-violet-300 border-violet-500/25' },
 };
 
 interface VoiceCoachProps {
@@ -100,6 +103,7 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
   // Konuşma bitince otomatik hesapla + günlüğe ekle
   const [autoAdd, setAutoAdd] = useState<boolean>(() => localStorage.getItem(AUTO_ADD_KEY) !== 'false');
   const [lastAdded, setLastAdded] = useState<AddedSummary | null>(null);
+  const [showBarcode, setShowBarcode] = useState(false);
   const transcriptRef = useRef('');
   const heardRef = useRef(false);
   const [parserError, setParserError] = useState('');
@@ -314,6 +318,11 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
     } finally {
       setParsing(false);
     }
+  };
+
+  const addBarcode = (b: BarcodeFood) => {
+    setShowBarcode(false);
+    addQuick({ ...b, source: 'label', count: 0, last: 0 });
   };
 
   const addQuick = (f: QuickFood) => {
@@ -614,7 +623,16 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
                 </AnimatePresence>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 mt-2">
+              <div className="grid grid-cols-[auto_1fr_1fr] gap-2 mt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowBarcode(true)}
+                  aria-label="Barkodla ekle"
+                  title="Paketli ürün: barkodla ekle"
+                  className="py-2 px-3 border border-white/5 hover:border-emerald-500/30 bg-[#1A1E29]/20 text-gray-300 hover:text-emerald-300 rounded-xl flex items-center justify-center"
+                >
+                  <ScanBarcode className="w-4 h-4" />
+                </button>
                 <button
                   type="button"
                   onClick={() => setDescription('')}
@@ -642,6 +660,8 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
                   )}
                 </button>
               </div>
+
+              {showBarcode && <BarcodeAdd onAdd={addBarcode} onClose={() => setShowBarcode(false)} />}
 
               {lastAdded && (
                 <div className="p-2.5 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-emerald-300 text-[11px] flex items-center justify-between gap-2 mt-2">
