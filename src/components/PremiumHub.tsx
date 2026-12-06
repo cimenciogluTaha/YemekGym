@@ -122,7 +122,7 @@ export default function PremiumHub({
         )}
 
         {activeSection === 'projection' && (
-          <PremiumGate feature="projection"><GoalProjection currentWeight={currentWeight} /></PremiumGate>
+          <PremiumGate feature="projection"><GoalProjection currentWeight={currentWeight} calorieGoal={calorieGoal} /></PremiumGate>
         )}
 
         {activeSection === 'strength' && (

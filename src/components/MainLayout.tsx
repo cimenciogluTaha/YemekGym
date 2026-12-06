@@ -923,7 +923,7 @@ export default function MainLayout() {
         date: dailyLog.date, kcalEaten: Math.round(totalCaloriesEarned), kcalGoal: Math.round(effectiveCalorieGoal),
         water: dailyLog.waterConsumed, waterGoal: dailyLog.waterLimit,
         steps: Math.max(dailyLog.stepsCount || 0, watchSteps), stepsGoal: dailyLog.stepsGoal,
-        protein: Math.round(totalProtein), proteinGoal,
+        protein: Math.round(totalProtein), proteinGoal, streak: logStreak('logged').count,
       });
     }, 800);
     return () => clearTimeout(t);

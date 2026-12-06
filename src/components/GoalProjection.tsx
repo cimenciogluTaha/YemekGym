@@ -1,6 +1,7 @@
 import { useMemo, type ReactNode } from 'react';
-import { Target, TrendingDown, TrendingUp, Minus, CalendarCheck, Info } from 'lucide-react';
-import { weightTrend, projectGoal, type WeightPoint } from '../utils/progress';
+import { Target, TrendingDown, TrendingUp, Minus, CalendarCheck, Info, Gauge } from 'lucide-react';
+import { weightTrend, projectGoal, adaptiveTarget, type WeightPoint } from '../utils/progress';
+import { readLog, daysAgo } from '../utils/logStore';
 import { PROFILE_STORAGE_KEY } from '../utils/aiClient';
 
 function readJson<T>(key: string, fallback: T): T {
@@ -8,7 +9,14 @@ function readJson<T>(key: string, fallback: T): T {
 }
 
 /** Kilo kayıtlarındaki eğilimden hedef kiloya ulaşma tarihini tahmin eder. */
-export default function GoalProjection({ currentWeight }: { currentWeight: number }) {
+/** Son 28 günde kaydedilen günlük kalori toplamları (kayıt yoksa 0). */
+function recentIntakes(n = 28): number[] {
+  const out: number[] = [];
+  for (let i = 1; i <= n; i++) out.push((readLog(daysAgo(i))?.foodLogs || []).reduce((a, f) => a + (Number(f.calories) || 0), 0));
+  return out;
+}
+
+export default function GoalProjection({ currentWeight, calorieGoal }: { currentWeight: number; calorieGoal?: number }) {
   const { target, history } = useMemo(() => ({
     target: Number(readJson<any>(PROFILE_STORAGE_KEY, {})?.targetWeight) || 0,
     history: readJson<WeightPoint[]>('vitacore_weight_history', []),
@@ -16,6 +24,8 @@ export default function GoalProjection({ currentWeight }: { currentWeight: numbe
 
   const trend = useMemo(() => weightTrend(history), [history]);
   const p = target ? projectGoal(currentWeight, target, trend) : null;
+  const direction: -1 | 0 | 1 = !target || Math.abs(target - currentWeight) < 0.5 ? 0 : target < currentWeight ? -1 : 1;
+  const adapt = useMemo(() => adaptiveTarget(recentIntakes(), trend, direction), [trend, direction]);
   const fmtDate = (d: Date) => d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
   const TrendIcon = !trend ? Minus : trend.perDay < 0 ? TrendingDown : TrendingUp;
 
@@ -74,6 +84,22 @@ export default function GoalProjection({ currentWeight }: { currentWeight: numbe
 
       {p?.status === 'flat' && (
         <Note>Kilon son kayıtlarda neredeyse sabit; bu hızla hedefe ulaşmak çok uzun sürer.</Note>
+      )}
+
+      {adapt && (
+        <div className="rounded-2xl bg-white/[0.03] border border-white/5 p-4 space-y-1.5">
+          <p className="text-[11px] text-gray-400 font-bold uppercase tracking-wider flex items-center gap-1.5">
+            <Gauge className="w-3.5 h-3.5" aria-hidden /> Uyarlanan kalori hedefi
+          </p>
+          <p className="text-sm text-white">
+            Gerçek günlük harcaman yaklaşık <b>{adapt.tdee.toLocaleString('tr-TR')} kcal</b>. Önerilen hedef:{' '}
+            <b>{adapt.target.toLocaleString('tr-TR')} kcal</b>
+            {calorieGoal ? <span className="text-gray-400"> (şu an {calorieGoal.toLocaleString('tr-TR')})</span> : null}
+          </p>
+          <p className="text-[11px] text-gray-400">
+            Son {adapt.days} günlük kaydın (ort. {adapt.avgIntake.toLocaleString('tr-TR')} kcal) ve tartı eğilimine göre. Hedefi ayarlardan değiştirebilirsin.
+          </p>
+        </div>
       )}
 
       {(!trend || trend.points < 4) && target > 0 && p?.status !== 'reached' && (

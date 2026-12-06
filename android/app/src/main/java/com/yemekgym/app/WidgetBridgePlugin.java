@@ -30,6 +30,7 @@ public class WidgetBridgePlugin extends Plugin {
         e.putInt("stepsGoal", call.getInt("stepsGoal", 0));
         e.putInt("protein", call.getInt("protein", 0));
         e.putInt("proteinGoal", call.getInt("proteinGoal", 0));
+        e.putInt("streak", call.getInt("streak", 0));
         e.apply();
         TodayWidget.refreshAll(ctx);
         call.resolve(new JSObject());

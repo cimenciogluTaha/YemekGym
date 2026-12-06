@@ -85,6 +85,8 @@ public class TodayWidget extends AppWidgetProvider {
         int stepsGoal = p.getInt("stepsGoal", 0);
         int protein = fresh ? p.getInt("protein", 0) : 0;
         int proteinGoal = p.getInt("proteinGoal", 0);
+        // Seri dünden taşınabilir; gün değişse de gösterilir (bugün kayıt yoksa "koru" uyarısı)
+        int streak = p.getInt("streak", 0);
 
         RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.widget_today);
         if (goal > 0) {
@@ -103,6 +105,9 @@ public class TodayWidget extends AppWidgetProvider {
         v.setTextViewText(R.id.w_protein, protein + (proteinGoal > 0 ? " / " + proteinGoal + " g" : " g"));
         v.setProgressBar(R.id.w_protein_bar, 100, pct(protein, proteinGoal), false);
 
+        v.setTextViewText(R.id.w_title, streak >= 2
+            ? (fresh && eaten > 0 ? "YemekGym · 🔥 " + streak + " gün seri" : "🔥 " + streak + " günlük seriyi koru")
+            : "YemekGym · Bugün");
         v.setOnClickPendingIntent(R.id.w_root, deepLink(ctx, "dashboard", 1));
         Intent add = new Intent(ctx, TodayWidget.class).setAction(ACTION_ADD_WATER);
         v.setOnClickPendingIntent(R.id.w_add_water,

@@ -70,6 +70,8 @@ import { registerPlugin } from '@capacitor/core';
 interface WidgetData {
   date: string; kcalEaten: number; kcalGoal: number; water: number; waterGoal: number;
   steps: number; stepsGoal: number; protein: number; proteinGoal: number;
+  /** Kayıt serisi (gün); eski APK alanı yok sayar */
+  streak?: number;
 }
 const WidgetBridge = registerPlugin<{
   update(d: WidgetData): Promise<void>;

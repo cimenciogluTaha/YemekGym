@@ -48,3 +48,19 @@ test('1RM: Epley, 1 tekrar = ağırlık, 12 tekrarda kesilir', () => {
   assert.equal(estimate1RM(0, 5), 0);
   assert.equal(estimate1RM(60, 0), 0);
 });
+
+import { adaptiveTarget } from '../src/utils/progress.ts';
+test('uyarlanan hedef: eğilimden gerçek harcama', () => {
+  // 2200 kcal yiyip haftada 0,5 kg veriyor → harcama ≈ 2200 + 550 = 2750
+  const r = adaptiveTarget(Array(14).fill(2200), { perDay: -0.5 / 7, spanDays: 21 }, -1)!;
+  assert.equal(r.tdee, 2750);
+  assert.equal(r.target, 2250); // 2750 − 500
+  assert.equal(adaptiveTarget(Array(14).fill(2200), { perDay: 0, spanDays: 21 }, 0)!.target, 2200);
+  assert.equal(adaptiveTarget(Array(14).fill(2200), { perDay: 0, spanDays: 21 }, 1)!.target, 2500);
+});
+test('uyarlanan hedef: yetersiz veri ya da eksik günler', () => {
+  assert.equal(adaptiveTarget(Array(9).fill(2000), { perDay: 0, spanDays: 21 }, 0), null);
+  assert.equal(adaptiveTarget(Array(14).fill(2000), { perDay: 0, spanDays: 10 }, 0), null);
+  assert.equal(adaptiveTarget([...Array(10).fill(2000), 300, 400], { perDay: 0, spanDays: 21 }, 0)!.days, 10);
+  assert.equal(adaptiveTarget(Array(14).fill(900), { perDay: 0, spanDays: 21 }, 0), null);
+});

@@ -77,3 +77,28 @@ export function estimate1RM(kg: number, reps: number): number {
 }
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
+
+/** 1 kg vücut ağırlığı değişimi ≈ 7700 kcal. */
+export const KCAL_PER_KG = 7700;
+
+export interface AdaptiveTarget { tdee: number; target: number; avgIntake: number; days: number }
+
+/**
+ * Uyarlanan kalori hedefi: kaydedilen ortalama alım ve tartı eğiliminden gerçek günlük harcamayı
+ * (TDEE ≈ alım − kilo değişimi × 7700) hesaplar, hedef yönüne göre güvenli bir hedef önerir.
+ * Eksik kayıtlı günler (< 800 kcal) yanıltmasın diye dışarıda kalır; en az 10 gün ve 14 günlük eğilim gerekir.
+ */
+export function adaptiveTarget(
+  dailyIntakes: number[],
+  trend: { perDay: number; spanDays: number } | null,
+  direction: -1 | 0 | 1,
+): AdaptiveTarget | null {
+  const days = dailyIntakes.filter((k) => k >= 800 && k <= 8000);
+  if (days.length < 10 || !trend || trend.spanDays < 14) return null;
+  const avgIntake = days.reduce((a, b) => a + b, 0) / days.length;
+  const tdee = Math.round(avgIntake - trend.perDay * KCAL_PER_KG);
+  if (tdee < 1200 || tdee > 5000) return null; // gerçekçi değil: kayıtlar eksik ya da tartı hatalı
+  const delta = direction < 0 ? -Math.min(500, Math.round(tdee * 0.2)) : direction > 0 ? 300 : 0;
+  const target = Math.max(1200, Math.round((tdee + delta) / 10) * 10);
+  return { tdee, target, avgIntake: Math.round(avgIntake), days: days.length };
+}
