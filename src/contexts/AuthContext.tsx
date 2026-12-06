@@ -3,6 +3,7 @@ import { User, onAuthStateChanged, signOut } from 'firebase/auth';
 import { doc, setDoc } from 'firebase/firestore';
 import { auth, db } from '../firebase';
 import { claimLocalData } from '../utils/localOwner';
+import { startCloudBackup } from '../utils/cloudBackup';
 
 interface AuthContextType {
   currentUser: User | null;
@@ -20,7 +21,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [userName, setUserName] = useState('');
 
   useEffect(() => {
+    let stopBackup: (() => void) | null = null;
     const unsubscribe = onAuthStateChanged(auth, (user) => {
+      stopBackup?.();
+      stopBackup = null;
       // Önceki hesabın yerel verileri temizlendiyse, bellekteki eski durumla devam etmemek için yeniden yükle
       if (user && claimLocalData(user.uid)) {
         window.location.reload();
@@ -28,6 +32,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       setCurrentUser(user);
       if (user) {
+        // Telefonda tutulan kişisel veriler kullanıcının kendi bulut yedeğine (yeni cihazda geri yüklenir)
+        stopBackup = startCloudBackup(user.uid);
         const pending = sessionStorage.getItem('vitacore_pending_name');
         if (pending) sessionStorage.removeItem('vitacore_pending_name');
         const name = user.displayName || pending || user.email?.split('@')[0] || 'Sporcu';
@@ -39,7 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setCheckingAuth(false);
     });
 
-    return () => unsubscribe();
+    return () => { unsubscribe(); stopBackup?.(); };
   }, []);
 
   const logout = async () => {

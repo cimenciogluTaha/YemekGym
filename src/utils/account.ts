@@ -1,6 +1,7 @@
 // KVKK onayı ve hesabın kalıcı olarak silinmesi
 import { deleteUser, signOut } from 'firebase/auth';
 import { collection, deleteDoc, doc, getDocs, increment, query, setDoc, where, writeBatch } from 'firebase/firestore';
+import { deleteCloudBackup } from './cloudBackup';
 import { auth, db } from '../firebase';
 
 /** Metinler değişirse sürümü artır: kullanıcılardan yeniden onay istenir. */
@@ -62,6 +63,7 @@ export async function deleteAccountAndData(): Promise<void> {
   if (!u) throw new Error('Oturum bulunamadı.');
   const uid = u.uid;
 
+  await deleteCloudBackup(uid).catch(() => {});
   const logs = await getDocs(collection(db, 'users', uid, 'logs'));
   await Promise.all(logs.docs.map((d) => deleteDoc(d.ref)));
   await deleteRecipeComments(uid);
