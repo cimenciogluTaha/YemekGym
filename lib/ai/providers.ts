@@ -46,6 +46,7 @@ const isSet = (v?: string) => !!v && v.trim() !== "" && !v.startsWith("MY_");
 export const S = {
   str: (description?: string): Schema => ({ type: Type.STRING, description }),
   int: (description?: string): Schema => ({ type: Type.INTEGER, description }),
+  num: (description?: string): Schema => ({ type: Type.NUMBER, description }),
   arr: (items: Schema, description?: string): Schema => ({ type: Type.ARRAY, items, description }),
   obj: (properties: Record<string, Schema>, description?: string): Schema => ({
     type: Type.OBJECT,
@@ -100,6 +101,12 @@ export function conform(schema: Schema, value: any, path = "$"): any {
       const n = cleaned === null ? value : cleaned === "" ? NaN : Number(cleaned);
       if (typeof n !== "number" || !Number.isFinite(n)) throw new Error(`${path}: sayı bekleniyordu`);
       return Math.round(n);
+    }
+    case Type.NUMBER: {
+      const cleaned = typeof value === "string" ? value.replace(",", ".").replace(/[^\d.-]/g, "") : null;
+      const n = cleaned === null ? value : cleaned === "" ? NaN : Number(cleaned);
+      if (typeof n !== "number" || !Number.isFinite(n)) throw new Error(`${path}: sayı bekleniyordu`);
+      return n;
     }
     case Type.STRING:
       if (typeof value === "number") return String(value);

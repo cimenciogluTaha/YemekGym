@@ -1,6 +1,6 @@
 // KVKK onayı ve hesabın kalıcı olarak silinmesi
 import { deleteUser, signOut } from 'firebase/auth';
-import { collection, deleteDoc, doc, getDocs, query, setDoc, where } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDocs, increment, query, setDoc, where, writeBatch } from 'firebase/firestore';
 import { auth, db } from '../firebase';
 
 /** Metinler değişirse sürümü artır: kullanıcılardan yeniden onay istenir. */
@@ -35,6 +35,23 @@ async function deleteWhere(col: string, field: string, uid: string) {
   await Promise.all(snap.docs.map((d) => deleteDoc(d.ref)));
 }
 
+/** Kullanıcının tüm tariflere yazdığı yorumları ve kendi tariflerinin yorumlarını siler. */
+async function deleteRecipeComments(uid: string) {
+  const recipes = await getDocs(collection(db, 'recipes'));
+  for (const r of recipes.docs) {
+    const own = r.data().authorId === uid;
+    const cRef = collection(db, 'recipes', r.id, 'comments');
+    const snap = await getDocs(own ? cRef : query(cRef, where('authorId', '==', uid)));
+    for (const c of snap.docs) {
+      if (own) { await deleteDoc(c.ref); continue; }
+      const b = writeBatch(db);
+      b.delete(c.ref);
+      b.update(r.ref, { comments: increment(-1), lastCommentId: c.id });
+      await b.commit();
+    }
+  }
+}
+
 /**
  * Hesabı ve Firestore'daki tüm verisini siler. Önce veriler silinir, en son hesap.
  * Firebase hesap silmek için yakın zamanda giriş ister: bu durumda veriler silinmiş olur,
@@ -47,6 +64,7 @@ export async function deleteAccountAndData(): Promise<void> {
 
   const logs = await getDocs(collection(db, 'users', uid, 'logs'));
   await Promise.all(logs.docs.map((d) => deleteDoc(d.ref)));
+  await deleteRecipeComments(uid);
   await Promise.all([
     deleteWhere('recipes', 'authorId', uid),
     deleteWhere('friendRequests', 'senderId', uid),

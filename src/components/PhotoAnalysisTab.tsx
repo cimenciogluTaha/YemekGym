@@ -36,6 +36,9 @@ interface FoodAnalysis {
   fiber: number;
   identifiedIngredients: string[];
   suggestions: string[];
+  /** Tabaktaki bileşenler; değerler USDA tablosundan ya da (yoksa) yapay zekâ tahmininden */
+  components?: { name: string; grams: number; calories: number; protein: number; carbs: number; fat: number; source: 'usda' | 'recipe' | 'ai'; ref?: string }[];
+  valueSource?: 'usda' | 'mixed' | 'ai';
 }
 
 interface PhotoAnalysisTabProps {
@@ -113,7 +116,9 @@ export default function PhotoAnalysisTab({ fitnessGoal, onLogAnalyzedMeal, trigg
       });
       if (data.analysis) {
         setAnalysis(data.analysis);
-        triggerNotification('✨ Görsel başarıyla süzüldü ve besin makroları hesaplandı!');
+        triggerNotification(data.analysis.valueSource === 'ai'
+          ? '✨ Analiz edildi — değerler yapay zekâ tahmini'
+          : '✨ Analiz edildi — değerler USDA tablosundan, porsiyon fotoğraftan tahmini');
       } else {
         setError(data.error || 'Görsel süzülürken bir sorun oluştu. Lütfen tekrar deneyin.');
       }
@@ -313,6 +318,35 @@ export default function PhotoAnalysisTab({ fitnessGoal, onLogAnalyzedMeal, trigg
                 </div>
               </div>
 
+              {/* BİLEŞENLER: gram + kaynak */}
+              {analysis.components && analysis.components.length > 0 ? (
+                <div>
+                  <h4 className="text-xs font-bold text-gray-300 uppercase tracking-widest block mb-2 font-mono">📸 Tabaktakiler</h4>
+                  <div className="space-y-1.5">
+                    {analysis.components.map((c, i) => (
+                      <div key={i} className="flex items-center justify-between gap-3 px-3 py-2 bg-[#15181F] border border-white/5 rounded-lg">
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-gray-200 truncate">{c.name}</p>
+                          <span className="flex items-center gap-1.5 mt-0.5">
+                            <span title={c.ref || ''} className={`text-[8px] font-bold uppercase tracking-wide px-1.5 py-[1px] rounded-full border ${
+                              c.source === 'ai' ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                                : c.source === 'recipe' ? 'bg-sky-500/15 text-sky-300 border-sky-500/25'
+                                : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/25'
+                            }`}>{c.source === 'ai' ? 'Tahmini' : c.source === 'recipe' ? 'Tarif' : 'USDA'}</span>
+                            {c.grams > 0 && <span className="text-[10px] text-gray-500 font-mono">≈{Math.round(c.grams * portion)} g</span>}
+                          </span>
+                        </div>
+                        <span className="text-xs font-bold text-emerald-400 shrink-0">{m(c.calories)} kcal</span>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="text-[10px] text-gray-500 mt-2 leading-snug">
+                    Porsiyonlar fotoğraftan tahmin edilir (±%20-30 sapabilir); besin değerleri <b className="text-emerald-400/90">USDA FoodData Central</b> tablosundan hesaplanır.
+                    {analysis.valueSource !== 'usda' && <> <b className="text-amber-300/90">Tahmini</b> etiketliler tabloda olmadığı için yapay zekâ tahminidir.</>}
+                  </p>
+                </div>
+              ) : (
+              <>
               {/* INGREDIENTS DETECTED */}
               <div>
                 <h4 className="text-xs font-bold text-gray-300 uppercase tracking-widest block mb-2 font-mono">📸 Tespit Edilen Malzemeler</h4>
@@ -325,6 +359,8 @@ export default function PhotoAnalysisTab({ fitnessGoal, onLogAnalyzedMeal, trigg
                   ))}
                 </div>
               </div>
+              </>
+              )}
 
               {/* HEALT-SUGGESTIONS ACCORDING TO USER WEIGHT GOAL */}
               <div className="p-4 bg-gradient-to-tr from-[#162230]/50 to-[#121620]/50 border border-blue-500/10 rounded-xl relative">

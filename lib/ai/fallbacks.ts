@@ -77,18 +77,6 @@ export const FALLBACK_PHOTO_RECIPE = {
   tips: "Yüksek proteinli, az yağlı bir alternatif."
 };
 
-export const FALLBACK_MEAL_ANALYSIS = {
-  mealName: "Analiz Edilemeyen Tabak (Tahmini)",
-  estimatedWeight: "1 porsiyon",
-  calories: 400, protein: 28, carbs: 35, fat: 14, fiber: 5,
-  identifiedIngredients: ["Yapay zekâ şu an kullanılamıyor — değerler ortalama bir öğün tahminidir"],
-  suggestions: [
-    "Tabağın yarısını sebzeyle doldurmak lif ve doygunluğu artırır.",
-    "Avuç içi büyüklüğünde bir protein kaynağı hedefleyin.",
-    "Yağ ve sos miktarını ölçerek ekleyin; kalorinin en çok kaçtığı yer burasıdır."
-  ]
-};
-
 export const FALLBACK_FITNESS_PLAN = (level?: string, goal?: string, equipment?: string) => ({
   workoutName: `${goal || "Fit"} - ${level || "Başlangıç"} Rutini (${equipment || "Ekipmansız"})`,
   difficulty: level || "Başlangıç",
@@ -120,42 +108,6 @@ export function pickStockImage(name: string): string {
   let h = 0;
   for (const c of key) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return STOCK_IMAGES[h % STOCK_IMAGES.length];
-}
-
-/** Çevrimdışı basit metin ayrıştırıcı ("3 yumurta, 2 dilim ekmek"). */
-export function offlineParseFood(text: string) {
-  const time = new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" });
-  const table: [string[], number, number, number, number][] = [
-    [["yumurta"], 75, 6, 0, 5],
-    [["peynir"], 90, 7, 1, 7],
-    [["zeytin"], 45, 0, 1, 4],
-    [["ekmek", "tost"], 140, 4, 28, 1],
-    [["tavuk"], 220, 30, 0, 6],
-    [["pilav", "makarna"], 250, 5, 45, 3],
-    [["yoğurt"], 120, 8, 10, 5],
-    [["muz"], 105, 1, 27, 0],
-    [["elma"], 95, 0, 25, 0],
-    [["yulaf"], 150, 5, 27, 3],
-  ];
-  return text
-    .toLocaleLowerCase("tr-TR")
-    .split(/,|\bveya\b|\bve\b|\+/)
-    .map((w) => w.trim())
-    .filter(Boolean)
-    .map((clean, idx) => {
-      // "3 yumurta" → 3 porsiyon; "150g tavuk" gibi gram/ml miktarlarında 1 porsiyon say.
-      const m = clean.match(/^(\d+(?:[.,]\d+)?)\s*(\S*)/);
-      const isUnit = !!m && /^(g|gr|gram|kg|ml|lt|litre)$/.test(m[2]);
-      const qty = m && !isUnit ? Math.min(Number(m[1].replace(",", ".")) || 1, 10) : 1;
-      const row = table.find(([keys]) => keys.some((k) => clean.includes(k)));
-      const [cal, p, c, f] = row ? row.slice(1) as number[] : [150, 6, 15, 4];
-      return {
-        id: `offline-${Date.now()}-${idx}`,
-        name: clean.charAt(0).toLocaleUpperCase("tr-TR") + clean.slice(1),
-        calories: Math.round(cal * qty), protein: Math.round(p * qty), carbs: Math.round(c * qty), fat: Math.round(f * qty),
-        time
-      };
-    });
 }
 
 export const OFFLINE_COACH_REPLY =

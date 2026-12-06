@@ -2,15 +2,14 @@
 // yalnızca runAction'ı çağırır.
 import { generateJSON, generateImage, NoProviderError, S, type ChatTurn, type ImageInput } from "./providers.js";
 import { contextBlock, sanitizeContext, computeTargets, type UserContext } from "./context.js";
+import { BY_KEY, catalogForPrompt, parseWithCatalog, reconcileEstimate, resolve, toGrams } from "../nutrition/index.js";
 import {
   FALLBACK_RECIPES,
   FALLBACK_WORKOUTS,
   FALLBACK_PHOTO_RECIPE,
-  FALLBACK_MEAL_ANALYSIS,
   FALLBACK_FITNESS_PLAN,
   OFFLINE_COACH_REPLY,
   FALLBACK_WEEKLY_PLAN,
-  offlineParseFood,
   pickStockImage,
 } from "./fallbacks.js";
 
@@ -126,6 +125,18 @@ const MEAL_ANALYSIS_SCHEMA = S.obj({
   fat: S.int("g"),
   fiber: S.int("g"),
   identifiedIngredients: S.arr(S.str(), "Fotoğrafta gerçekten görülen malzemeler"),
+  components: S.arr(
+    S.obj({
+      name: S.str("Bileşen adı ve tahmini miktarı, örn. 'Pirinç pilavı (≈150 g)'"),
+      key: S.str("Katalogdaki en uygun anahtar; yoksa boş string"),
+      grams: S.num("Bu bileşenin tabaktaki tahmini ağırlığı (gram)"),
+      calories: S.int("kcal tahmini (katalogda yoksa kullanılır)"),
+      protein: S.int("g"),
+      carbs: S.int("g"),
+      fat: S.int("g"),
+    }),
+    "Tabaktaki her ayrı bileşen (pilav, et, salata, sos/yağ...) ayrı satır"
+  ),
   suggestions: S.arr(S.str(), "Kullanıcının hedefine ve günlük kalan bütçesine göre 3-4 somut öneri"),
 });
 
@@ -139,7 +150,11 @@ const FOODS_SCHEMA = S.obj({
   foods: S.arr(
     S.obj({
       name: S.str("Porsiyonuyla besin adı, örn. '3 adet haşlanmış yumurta'"),
-      calories: S.int("kcal"),
+      key: S.str("Katalogdaki en uygun anahtar (örn. 'yumurta_haslanmis'); katalogda karşılığı yoksa boş string"),
+      amount: S.num("Metindeki miktar, örn. 3 ya da 150"),
+      unit: S.str("Birim: g, ml, adet, dilim, yemek kaşığı, tatlı kaşığı, çay kaşığı, su bardağı, çay bardağı, kase, porsiyon, tabak, avuç, fincan, kepçe, ölçek"),
+      grams: S.num("Toplam ağırlık tahmini (gram)"),
+      calories: S.int("kcal (kendi tahminin; katalogda yoksa kullanılır)"),
       protein: S.int("g"),
       carbs: S.int("g"),
       fat: S.int("g"),
@@ -267,56 +282,132 @@ const analyzeMealPhoto: Handler = async (body, ctx) => {
   const image = parseImage(body.image);
   if (!image) return bad("Fotoğraf okunamadı. Lütfen 6 MB'den küçük bir JPEG, PNG veya WEBP görsel yükleyin.");
 
+  // Yapay zekâ bileşenleri ve gramlarını tahmin eder; besin değerleri USDA tablosundan hesaplanır.
   const prompt =
-    `Bu yemek fotoğrafını analiz et. Sadece fotoğrafta gerçekten görünen besinleri tanımla; porsiyonu tabak/çatal boyutuna göre tahmin et.\n` +
-    `Kullanıcının amacı: ${text(body.fitnessGoal, "Dengeli yaşam", 60)}.\n` +
-    `Önerilerde bu öğünden sonra günlük hedefe kalan kalori/protein miktarını belirt.` +
+    `Bu yemek fotoğrafını analiz et. Sadece fotoğrafta gerçekten görünen besinleri tanımla; porsiyonu tabak/çatal boyutuna göre tahmin et.
+` +
+    `Tabaktaki her bileşeni components listesine ayrı yaz (görünen yağ/sos dahil), her biri için gram tahmini ver ve KATALOG'daki ` +
+    `en uygun anahtarı seç (pişirme şekline dikkat et; yoksa key boş, değerleri kendin tahmin et).
+` +
+    `Kullanıcının amacı: ${text(body.fitnessGoal, "Dengeli yaşam", 60)}.
+` +
+    `Önerilerde bu öğünden sonra günlük hedefe kalan kalori/protein miktarını belirt.
+` +
+    `KATALOG (anahtar: ad):
+${catalogForPrompt()}` +
     contextBlock(ctx);
 
   const r = await withFallback(
     "fotoğraf analizi",
-    () => generateJSON({ system: system("Görevin: yemek fotoğraflarından porsiyon ve makro tahmini yapmak."), prompt, schema: MEAL_ANALYSIS_SCHEMA, image, temperature: 0.2 }),
-    () => FALLBACK_MEAL_ANALYSIS
+    () => generateJSON<any>({ system: system("Görevin: yemek fotoğraflarından bileşen ve porsiyon tahmini yapmak."), prompt, schema: MEAL_ANALYSIS_SCHEMA, image, temperature: 0.2 }),
+    () => null
   );
-  return ok({ analysis: r.data, isAI: r.isAI, provider: r.provider, error: r.error });
+  // Uydurma "ortalama öğün" gösterme: yapay zekâ yoksa açıkça söyle
+  if (!r.isAI || !r.data) {
+    return ok({ isAI: false, error: "Yapay zekâ şu an yanıt veremedi, fotoğraf analiz edilemedi. Biraz sonra tekrar dene ya da öğünü yazarak ekle." });
+  }
+  const a = r.data;
+  const comps = (a.components ?? []).map((c: any) => {
+    const food = c.key ? BY_KEY[String(c.key).trim()] : undefined;
+    const grams = Number(c.grams);
+    if (food && grams > 0 && grams < 3000) return resolve(food, grams, String(c.name || food.n));
+    const est = reconcileEstimate({
+      calories: Math.max(0, Math.round(c.calories || 0)), protein: Math.max(0, Math.round(c.protein || 0)),
+      carbs: Math.max(0, Math.round(c.carbs || 0)), fat: Math.max(0, Math.round(c.fat || 0)),
+    });
+    return { name: String(c.name || "Bileşen"), grams: Math.round(grams || 0), source: "ai", ref: "Yapay zekâ tahmini", ...est };
+  });
+  let valueSource = "ai";
+  if (comps.length) {
+    const sum = (k: "calories" | "protein" | "carbs" | "fat") => comps.reduce((t: number, c: any) => t + (c[k] || 0), 0);
+    a.calories = sum("calories"); a.protein = sum("protein"); a.carbs = sum("carbs"); a.fat = sum("fat");
+    const tableCount = comps.filter((c: any) => c.source !== "ai").length;
+    valueSource = tableCount === comps.length ? "usda" : tableCount > 0 ? "mixed" : "ai";
+    const totalG = comps.reduce((t: number, c: any) => t + (c.grams || 0), 0);
+    if (totalG > 0) a.estimatedWeight = `≈${Math.round(totalG)} g`;
+  }
+  a.components = comps;
+  a.valueSource = valueSource;
+  return ok({ analysis: a, isAI: true, provider: r.provider });
 };
 
 const parseFoodText: Handler = async (body) => {
   const input = text(body.text, "", 1000);
   if (!input) return bad("İçerik boş olamaz.");
 
+  // Yapay zekâ yalnızca "ne, ne kadar" bilgisini çıkarır; besin değerleri USDA tablosundan hesaplanır.
   const prompt =
-    `Aşağıdaki metindeki tüm yiyecekleri ve malzemeleri miktarlarıyla çıkar; her biri için kalori ve makroları hesapla.\n` +
+    `Aşağıdaki metindeki tüm yiyecekleri ve malzemeleri miktarlarıyla çıkar.\n` +
+    `Her biri için KATALOG'daki en uygun anahtarı seç (key). Pişirme şekli önemli: "haşlanmış" ile "çiğ", "pilav" ile "haşlanmış pirinç" farklıdır.\n` +
+    `Katalogda karşılığı olmayan yiyecekte key boş olsun ve kalori/makroları kendin tahmin et. Hazır yemek katalogda yoksa ` +
+    `(örn. karnıyarık, mantı) yemeği tek satır olarak yaz, key boş bırak ve kendi tahminini ver.\n` +
+    `Miktarı metindeki gibi amount + unit olarak yaz ("2 adet", "150 g", "1 yemek kaşığı"); grams alanına toplam gram tahminini yaz.\n` +
     `Kurallar:\n` +
-    `- Metin tek bir yemeğin/tarifin malzemelerini anlatıyorsa (örn. "muzlu pankek yaptım, içinde 3 yumurta...") mealName'e yemeğin adını yaz ve foods'a her malzemeyi ayrı satır olarak koy.\n` +
-    `- SADECE metinde miktarıyla birlikte açıkça sayılan malzemeleri ekle. Yemeğin adında geçen ama malzeme listesinde olmayan bir şeyi (örn. "muzlu" denip muz sayılmadıysa muz) EKLEME, uydurma; bunu assumptions'ta belirt.\n` +
-    `- Kişi yemeğin bir kısmını yediğini söylüyorsa (örn. "yarısını yedim") tüm malzemeleri o oranla ölçekle ve bunu assumptions'ta belirt.\n` +
-    `- Su, sade çay, sade kahve gibi kalorisizleri 0 kcal olarak yaz.\n` +
-    `- "ölçek/scoop" gibi markaya göre değişen birimlerde yaygın değeri kullan (protein tozu 1 ölçek ≈ 30 g, cream of rice 1 ölçek ≈ 25 g) ve assumptions'ta belirt.\n` +
-    `- Türk mutfağı standart porsiyonları: 1 dilim ekmek ≈ 25-30 g, 1 su bardağı ≈ 200 ml, 1 çay bardağı ≈ 100 ml, 1 yemek kaşığı ≈ 15 g.\n` +
-    `- Malzeme adlarını miktarıyla yaz (örn. "3 adet yumurta", "2.5 ölçek (≈62 g) cream of rice").\n` +
+    `- Metin tek bir yemeğin/tarifin malzemelerini anlatıyorsa mealName'e yemeğin adını yaz ve foods'a her malzemeyi ayrı satır olarak koy.\n` +
+    `- SADECE metinde açıkça geçen yiyecekleri ekle; yemeğin adında geçip malzeme olarak sayılmayan şeyi uydurma, assumptions'ta belirt.\n` +
+    `- Kişi yemeğin bir kısmını yediğini söylüyorsa (örn. "yarısını yedim") miktarları o oranla ölçekle ve assumptions'ta belirt.\n` +
+    `- Su, sade çay, sade kahve gibi kalorisizleri de yaz (katalogda çay/kahve var).\n` +
+    `- Miktar belirtilmemişse makul bir porsiyon seç (unit: porsiyon ya da adet) ve assumptions'ta belirt.\n` +
+    `- "ölçek/scoop" gibi markaya göre değişen birimlerde yaygın değeri kullan (protein tozu 1 ölçek ≈ 30 g) ve assumptions'ta belirt.\n` +
+    `KATALOG (anahtar: ad):\n${catalogForPrompt()}\n\n` +
     `Metin: """${input}"""`;
 
   const r = await withFallback(
     "metin ayrıştırma",
     () =>
       generateJSON<{ foods: any[]; mealName?: string; assumptions?: string }>({
-        system: system("Görevin: doğal dildeki öğünleri ve tarifleri besin değerlerine çevirmek."),
+        system: system("Görevin: doğal dildeki öğünleri ve tarifleri yiyecek + miktar listesine çevirmek."),
         prompt,
         schema: FOODS_SCHEMA,
         temperature: 0.1,
       }),
-    () => ({ foods: offlineParseFood(input), mealName: "", assumptions: "" })
+    () => null as any
   );
   const time = nowTime();
-  const foods = (r.data.foods ?? []).map((f: any, i: number) => ({ ...f, id: f.id ?? `ai-${Date.now()}-${i}`, time: f.time ?? time }));
+  const stamp = Date.now();
+
+  // Yapay zekâ yanıt vermediyse: yalnızca tablodan bulunabilenler (uydurma değer yok)
+  if (!r.isAI || !r.data) {
+    const off = parseWithCatalog(input);
+    const notes = [...off.notes];
+    if (off.unmatched.length) notes.push(`Tabloda bulunamadı, elle ekleyin: ${off.unmatched.join(", ")}`);
+    if (!off.foods.length) {
+      return ok({
+        foods: [], mealName: "", assumptions: notes.join(". "), isAI: false,
+        error: "Yapay zekâ şu an yanıt veremedi ve yazdıkların besin tablosunda bulunamadı. Biraz sonra tekrar dene ya da değerleri elle gir.",
+      });
+    }
+    return ok({
+      foods: off.foods.map((f, i) => ({ ...f, id: `tbl-${stamp}-${i}`, time })),
+      mealName: "",
+      assumptions: notes.join(". "),
+      isAI: false,
+      partial: off.unmatched.length > 0,
+      error: r.error,
+    });
+  }
+
+  const foods = (r.data.foods ?? []).map((f: any, i: number) => {
+    const id = `ai-${stamp}-${i}`;
+    const food = f.key ? BY_KEY[String(f.key).trim()] : undefined;
+    if (food) {
+      const grams = toGrams(food, Number(f.amount), String(f.unit || "")) ?? (Number(f.grams) > 0 ? Number(f.grams) : null);
+      if (grams != null && grams > 0 && grams < 5000) {
+        return { ...resolve(food, grams, String(f.name || food.n)), id, time };
+      }
+    }
+    const est = reconcileEstimate({
+      calories: Math.max(0, Math.round(f.calories || 0)), protein: Math.max(0, Math.round(f.protein || 0)),
+      carbs: Math.max(0, Math.round(f.carbs || 0)), fat: Math.max(0, Math.round(f.fat || 0)),
+    });
+    return { name: String(f.name || "Yiyecek"), grams: Math.round(Number(f.grams) || 0), source: "ai", ref: "Yapay zekâ tahmini", ...est, id, time };
+  });
   return ok({
     foods,
     mealName: (r.data.mealName ?? "").trim(),
     assumptions: (r.data.assumptions ?? "").trim(),
-    isAI: r.isAI,
+    isAI: true,
     provider: r.provider,
-    error: r.error,
   });
 };
 

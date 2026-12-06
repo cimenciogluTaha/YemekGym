@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Users, Heart, Share2, Search, Star, X, Send, MessageCircle, Trash2, Edit2 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { collection, query, orderBy, getDocs, addDoc, updateDoc, deleteDoc, doc, onSnapshot, serverTimestamp, arrayUnion, arrayRemove } from 'firebase/firestore';
+import { collection, query, orderBy, getDocs, addDoc, updateDoc, deleteDoc, doc, onSnapshot, serverTimestamp, arrayUnion, arrayRemove, writeBatch, increment } from 'firebase/firestore';
 import { db } from '../firebase';
 
 interface RecipeComment {
@@ -9,7 +9,9 @@ interface RecipeComment {
   author: string;
   authorId?: string;
   text: string;
-  createdAt: number;
+  createdAt: any;
+  /** Eski sürümde tarif belgesinin içine gömülen yorumlar */
+  legacy?: boolean;
 }
 
 interface RecipePost {
@@ -39,6 +41,16 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
 
   const [feed, setFeed] = useState<RecipePost[]>([]);
   const [loading, setLoading] = useState(true);
+  const [postComments, setPostComments] = useState<RecipeComment[]>([]);
+
+  // Açık yorum penceresinin yorumları (ayrı belgeler) canlı izlenir
+  useEffect(() => {
+    if (!activeCommentPost) { setPostComments([]); return; }
+    const q = query(collection(db, 'recipes', activeCommentPost, 'comments'), orderBy('createdAt', 'asc'));
+    return onSnapshot(q, (snap) => {
+      setPostComments(snap.docs.map(d => ({ id: d.id, ...(d.data() as any) })));
+    }, (e) => console.error('Yorumlar çekilemedi:', e));
+  }, [activeCommentPost]);
 
   useEffect(() => {
     const recipesRef = collection(db, 'recipes');
@@ -102,27 +114,19 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
   };
 
   const handleAddComment = async () => {
-    if (!newCommentText || !activeCommentPost || !currentUserId) return;
-    
-    const currentName = localStorage.getItem('vitacore_username') || 'Kullanıcı';
-    const newComment = {
-      id: Date.now().toString(),
-      author: currentName,
-      authorId: currentUserId,
-      text: newCommentText,
-      createdAt: Date.now()
-    };
+    const text = newCommentText.trim().slice(0, 1000);
+    if (!text || !activeCommentPost || !currentUserId) return;
+    const currentName = (localStorage.getItem('vitacore_username') || 'Kullanıcı').slice(0, 60);
 
     try {
+      // Yorum ayrı belge olarak eklenir; sayaç aynı işlemde +1 artar (kurallar bunu birlikte doğrular)
       const postRef = doc(db, 'recipes', activeCommentPost);
-      const post = feed.find(p => p.id === activeCommentPost);
-      if (!post) return;
+      const commentRef = doc(collection(db, 'recipes', activeCommentPost, 'comments'));
+      const batch = writeBatch(db);
+      batch.set(commentRef, { authorId: currentUserId, author: currentName, text, createdAt: serverTimestamp() });
+      batch.update(postRef, { comments: increment(1), lastCommentId: commentRef.id });
+      await batch.commit();
 
-      await updateDoc(postRef, {
-        commentsList: arrayUnion(newComment),
-        comments: post.comments + 1
-      });
-      
       setNewCommentText('');
       toast.success("Yorum eklendi.");
     } catch (err) {
@@ -144,17 +148,13 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
     const postRef = doc(db, 'recipes', postId);
 
     try {
-      if (isLiked) {
-        await updateDoc(postRef, {
-          likedBy: arrayRemove(currentUserId),
-          likes: post.likes - 1
-        });
-      } else {
-        await updateDoc(postRef, {
-          likedBy: arrayUnion(currentUserId),
-          likes: post.likes + 1
-        });
-      }
+      // Beğeni sayısı her zaman beğenenlerin listesinin uzunluğudur (kurallar bunu zorunlu kılar)
+      const current = (post.likedBy || []).filter((id, i, arr) => arr.indexOf(id) === i);
+      const next = isLiked ? current.filter(id => id !== currentUserId) : [...current, currentUserId];
+      await updateDoc(postRef, {
+        likedBy: isLiked ? arrayRemove(currentUserId) : arrayUnion(currentUserId),
+        likes: next.length
+      });
     } catch (err) {
       console.error(err);
     }
@@ -176,13 +176,17 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
     if (!window.confirm("Bu yorumu silmek istediğinize emin misiniz?")) return;
     try {
       const postRef = doc(db, 'recipes', postId);
-      const post = feed.find(p => p.id === postId);
-      if (!post) return;
-
-      await updateDoc(postRef, {
-        commentsList: arrayRemove(comment),
-        comments: Math.max(0, post.comments - 1)
-      });
+      if (comment.legacy) {
+        const post = feed.find(p => p.id === postId);
+        const original = post?.commentsList?.find(c => c.id === comment.id);
+        if (!original) return;
+        await updateDoc(postRef, { commentsList: arrayRemove(original), comments: increment(-1) });
+      } else {
+        const batch = writeBatch(db);
+        batch.delete(doc(db, 'recipes', postId, 'comments', comment.id));
+        batch.update(postRef, { comments: increment(-1), lastCommentId: comment.id });
+        await batch.commit();
+      }
       toast.success("Yorum silindi.");
     } catch (err) {
       console.error(err);
@@ -406,14 +410,20 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
             </h3>
             
             <div className={`flex-1 overflow-y-auto p-4 rounded-2xl mb-6 flex flex-col gap-3 ${theme === 'light' ? 'bg-zinc-50' : 'bg-[#0E1116]'}`}>
-              {feed.find(p => p.id === activeCommentPost)?.commentsList?.length ? (
-                feed.find(p => p.id === activeCommentPost)?.commentsList?.map(c => (
+              {(() => {
+                const post = feed.find(p => p.id === activeCommentPost);
+                const all: RecipeComment[] = [
+                  ...(post?.commentsList || []).map(c => ({ ...c, legacy: true })),
+                  ...postComments,
+                ];
+                const isPostOwner = post?.authorId === currentUserId;
+                return all.length ? all.map(c => (
                   <div key={c.id} className={`p-3 border rounded-xl flex items-start justify-between gap-2 ${theme === 'light' ? 'bg-white border-zinc-200' : 'bg-[#15181F] border-white/5'}`}>
                     <div>
                       <span className={`block text-xs font-bold mb-1 ${theme === 'light' ? 'text-zinc-900' : 'text-emerald-400'}`}>{c.author}</span>
                       <p className={`text-sm ${theme === 'light' ? 'text-zinc-700' : 'text-gray-300'}`}>{c.text}</p>
                     </div>
-                    {c.authorId === currentUserId && (
+                    {(c.authorId === currentUserId || isPostOwner) && (
                       <button 
                         onClick={() => handleDeleteComment(activeCommentPost, c)}
                         className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-colors shrink-0"
@@ -423,14 +433,13 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
                       </button>
                     )}
                   </div>
-                ))
-              ) : (
+                )) : (
                 <div className="flex flex-col items-center justify-center text-center h-full opacity-50 space-y-2 mt-10">
                   <MessageCircle className="w-8 h-8 mb-3" />
                   <p className="font-medium text-sm">Henüz yorum yok</p>
                   <p className="text-xs">İlk yorumu sen yap!</p>
                 </div>
-              )}
+              ); })()}
             </div>
 
             <div className="relative shrink-0">
