@@ -46,13 +46,32 @@ jobs:
       - name: Capacitor senkron (Android)
         run: npx cap sync android
 
+      - name: İmza anahtarını gizli değişkenlerden yaz
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error title=İmza anahtarı yok::ANDROID_KEYSTORE_BASE64 ve ANDROID_KEYSTORE_PASSWORD GitHub Secrets'a eklenmeli"
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/sign"
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/sign/release.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/sign/release.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=yemekgym"
+            echo "keyPassword=$KEYSTORE_PASSWORD"
+          } > "$RUNNER_TEMP/sign/keystore.properties"
+          echo "YEMEKGYM_KEYSTORE_PROPS=$RUNNER_TEMP/sign/keystore.properties" >> "$GITHUB_ENV"
+
       - name: APK derle
         working-directory: android
         env:
           VERSION_CODE: ${{ github.run_number }}
         run: |
           chmod +x gradlew
-          if ! ./gradlew assembleDebug --no-daemon --console=plain > gradle.log 2>&1; then
+          if ! ./gradlew assembleRelease --no-daemon --console=plain > gradle.log 2>&1; then
             tail -n 150 gradle.log
             # Hatanın özetini derleme notu olarak yaz (giriş yapmadan da görülebilsin)
             MSG=$(grep -A 25 "What went wrong" gradle.log | head -n 40 | tr '\n' ' ' | cut -c1-3000)
@@ -61,7 +80,8 @@ jobs:
             exit 1
           fi
           tail -n 20 gradle.log
-          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/YemekGym.apk"
+          rm -rf "$RUNNER_TEMP/sign"
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/YemekGym.apk"
 
       - name: APK'yı derleme çıktısı olarak sakla
         uses: actions/upload-artifact@v4

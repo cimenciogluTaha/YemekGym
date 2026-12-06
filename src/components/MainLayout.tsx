@@ -1,4 +1,5 @@
 import { useAuth } from '../contexts/AuthContext';
+import VerifyEmailBanner from './VerifyEmailBanner';
 import { useTheme } from '../contexts/ThemeContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { useNutrition } from '../contexts/NutritionContext';
@@ -1091,6 +1092,7 @@ export default function MainLayout() {
 
       {/* MAIN CONTAINER */}
       <main className="flex-1 max-w-[1400px] w-full mx-auto p-4 pb-28 md:pb-10 sm:px-6 md:pl-28 md:pr-8 md:pt-4 flex flex-col gap-6 overflow-x-hidden">
+        <VerifyEmailBanner />
         <Suspense fallback={
           <div className="flex-1 flex items-center justify-center p-24">
             <div className="w-10 h-10 border-4 border-emerald-500/30 border-t-emerald-500 rounded-full animate-spin"></div>

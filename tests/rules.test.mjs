@@ -59,6 +59,18 @@ await t("Hata raporu okunamaz", () => import("firebase/firestore").then(m => m.g
 await t("Hata raporuna kişisel alan eklenemez", () => addDoc(collection(db("bob"), "clientErrors"), errDoc({ email: "a@b.c" })), false);
 await t("Girişsiz hata raporu yazılamaz", () => addDoc(collection(env.unauthenticatedContext().firestore(), "clientErrors"), errDoc()), false);
 await t("Başkasının profili okunamaz", () => import("firebase/firestore").then(m => m.getDoc(doc(db("bob"), "users/alice"))), false);
+const duel = (extra = {}) => ({ challengerId: "bob", challengerName: "B", challengedId: "alice", challengedName: "A", status: "active", challengerScore: 0, challengedScore: 0, createdAt: serverTimestamp(), ...extra });
+const seedDuel = () => env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), "duels/d1"), { ...duel(), createdAt: 1 }));
+await t("Düello başlatılır", () => setDoc(doc(db("bob"), "duels/d2"), duel()), true);
+await t("Puanlı düello başlatılamaz", () => setDoc(doc(db("bob"), "duels/d2"), duel({ challengerScore: 999 })), false);
+await t("Başkası adına düello başlatılamaz", () => setDoc(doc(db("bob"), "duels/d2"), duel({ challengerId: "carol" })), false);
+await t("Düello puanı elle değiştirilemez", async () => { await seedDuel(); return updateDoc(doc(db("alice"), "duels/d1"), { challengedScore: 500 }); }, false);
+await t("Düello tarafları değiştirilemez", async () => { await seedDuel(); return updateDoc(doc(db("alice"), "duels/d1"), { challengerId: "carol" }); }, false);
+await t("Düello bitirilebilir", async () => { await seedDuel(); return updateDoc(doc(db("alice"), "duels/d1"), { status: "finished" }); }, true);
+await t("Yabancı düelloyu göremez", async () => { await seedDuel(); return import("firebase/firestore").then(m => m.getDoc(doc(db("carol"), "duels/d1"))); }, false);
+await t("Arkadaşlık isteği gönderilir", () => setDoc(doc(db("bob"), "friendRequests/f1"), { senderId: "bob", receiverId: "alice", status: "pending", createdAt: serverTimestamp() }), true);
+await t("Kabul edilmiş istek uydurulamaz", () => setDoc(doc(db("bob"), "friendRequests/f1"), { senderId: "bob", receiverId: "alice", status: "accepted" }), false);
+await t("İsteğe fazla alan eklenemez", () => setDoc(doc(db("bob"), "friendRequests/f1"), { senderId: "bob", receiverId: "alice", status: "pending", note: "x".repeat(5000) }), false);
 console.log(`\n${pass} geçti, ${fail} kaldı`);
 await env.cleanup();
 process.exit(fail ? 1 : 0);

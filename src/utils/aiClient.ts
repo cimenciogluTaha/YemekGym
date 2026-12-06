@@ -138,7 +138,7 @@ function freshFoods(data: any) {
   return { ...data, cached: true, foods: (data.foods || []).map((f: any, i: number) => ({ ...f, id: `c-${stamp}-${i}`, time })) };
 }
 
-export async function callAI<T = any>(action: AIAction, body: Record<string, unknown> = {}): Promise<T> {
+export async function callAI<T = any>(action: AIAction, body: Record<string, unknown> = {}, _retried = false): Promise<T> {
   if (action === 'parse-food-text') {
     const cached = readParseCache(body.text as string);
     if (cached) return freshFoods(cached) as T;
@@ -174,6 +174,19 @@ export async function callAI<T = any>(action: AIAction, body: Record<string, unk
     clearTimeout(timer);
   }
   const data = await response.json().catch(() => ({}));
+  if (!response.ok && response.status === 403 && (data as any)?.code === 'verify_email') {
+    // Kullanıcı bağlantıya az önce tıklamış olabilir: oturumu tazeleyip bir kez daha dene
+    const u = auth.currentUser;
+    if (u && !_retried) {
+      await u.reload().catch(() => {});
+      if (u.emailVerified) {
+        await u.getIdToken(true).catch(() => {});
+        return callAI<T>(action, body, true);
+      }
+    }
+    window.dispatchEvent(new Event('yemekgym-verify-email'));
+    if (action === 'parse-food-text') return localParse(String(body.text ?? ''), 'E-posta adresin doğrulanmadığı için yapay zekâ kapalı.') as T;
+  }
   if (!response.ok) {
     const s = response.status;
     const msg = s === 429 ? 'Kısa sürede çok fazla istek gönderildi. Bir dakika bekleyip tekrar dene.'

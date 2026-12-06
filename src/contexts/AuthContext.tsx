@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useEffect, ReactNode } from 'react
 import { User, onAuthStateChanged, signOut } from 'firebase/auth';
 import { doc, setDoc } from 'firebase/firestore';
 import { auth, db } from '../firebase';
+import { claimLocalData } from '../utils/localOwner';
 
 interface AuthContextType {
   currentUser: User | null;
@@ -20,6 +21,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
+      // Önceki hesabın yerel verileri temizlendiyse, bellekteki eski durumla devam etmemek için yeniden yükle
+      if (user && claimLocalData(user.uid)) {
+        window.location.reload();
+        return;
+      }
       setCurrentUser(user);
       if (user) {
         const pending = sessionStorage.getItem('vitacore_pending_name');
