@@ -1,5 +1,5 @@
 import { useState, lazy, Suspense } from 'react';
-import { Sparkles, Scale, Moon, Scan, ShoppingBag, FileText, Heart, Crown } from 'lucide-react';
+import { Sparkles, Scale, Moon, Scan, ShoppingBag, FileText, Heart, Crown, Target, Dumbbell } from 'lucide-react';
 import PremiumGate from './PremiumGate';
 import { PREMIUM_FEATURES, usePremium } from '../utils/premium';
 const ProgressCharts = lazy(() => import('./ProgressCharts'));
@@ -8,6 +8,8 @@ const BarcodeScanner = lazy(() => import('./BarcodeScanner'));
 const ShoppingListTab = lazy(() => import('./ShoppingListTab'));
 const ReportGenerator = lazy(() => import('./ReportGenerator'));
 const PeriodCycleTracker = lazy(() => import('./PeriodCycleTracker'));
+const GoalProjection = lazy(() => import('./GoalProjection'));
+const StrengthPRs = lazy(() => import('./StrengthPRs'));
 import { FoodLogItem, ExerciseLogItem } from '../types';
 
 interface PremiumHubProps {
@@ -21,7 +23,7 @@ interface PremiumHubProps {
   onAddFoodFromBarcode: (food: { name: string; calories: number; protein: number; carbs: number; fat: number }) => void;
 }
 
-type PremiumSection = 'charts' | 'sleep' | 'barcode' | 'shopping' | 'report' | 'cycle';
+type PremiumSection = 'charts' | 'projection' | 'strength' | 'sleep' | 'barcode' | 'shopping' | 'report' | 'cycle';
 
 export default function PremiumHub({
   currentWeight,
@@ -39,6 +41,8 @@ export default function PremiumHub({
 
   const SECTIONS = [
     { id: 'charts', label: 'Biyometrik Grafikler', desc: 'Ağırlık & Kalori Dengesi', icon: Scale, color: 'text-emerald-400 border-emerald-500/10' },
+    { id: 'projection', label: 'Hedef Tahmini', desc: 'Hedef kiloya varış tarihi', icon: Target, color: 'text-emerald-400 border-emerald-500/10' },
+    { id: 'strength', label: 'Güç Rekorları', desc: 'Tahmini 1RM & rekorlar', icon: Dumbbell, color: 'text-violet-400 border-violet-500/10' },
     { id: 'sleep', label: 'Sirkadyen Saat & Uyku', desc: 'Biyolojik Uyum Raporu', icon: Moon, color: 'text-indigo-400 border-indigo-500/10' },
     { id: 'barcode', label: 'Barkod Tarayıcı', desc: 'Canlı Kamera Gıda Analizi', icon: Scan, color: 'text-violet-400 border-violet-500/10' },
     { id: 'shopping', label: 'Akıllı Alışveriş', desc: 'Tarif Bazlı Liste', icon: ShoppingBag, color: 'text-teal-400 border-teal-500/10' },
@@ -62,13 +66,13 @@ export default function PremiumHub({
             Takibini derinleştir
           </h2>
           <p className="text-xs text-violet-200/70 font-sans max-w-[480px]">
-            Kilo ve kalori grafikleri, uyku ritmi, barkod okuyucu, alışveriş listesi ve yapay zekâ ile sağlık özeti.
+            Kilo ve kalori grafikleri, hedef tarihi tahmini, güç rekorları, uyku ritmi, barkod okuyucu, alışveriş listesi ve yapay zekâ ile sağlık özeti.
           </p>
         </div>
       </div>
 
       {/* HORIZONTAL SECTIONS NAVIGATION SELECTOR */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 no-print">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 no-print">
         {SECTIONS.map(sec => {
           const Icon = sec.icon;
           const active = activeSection === sec.id;
@@ -108,6 +112,14 @@ export default function PremiumHub({
               dailyLogCalBurned={totalCaloriesBurned}
             />
           </PremiumGate>
+        )}
+
+        {activeSection === 'projection' && (
+          <PremiumGate feature="projection"><GoalProjection currentWeight={currentWeight} /></PremiumGate>
+        )}
+
+        {activeSection === 'strength' && (
+          <PremiumGate feature="strength"><StrengthPRs /></PremiumGate>
         )}
 
         {activeSection === 'sleep' && (

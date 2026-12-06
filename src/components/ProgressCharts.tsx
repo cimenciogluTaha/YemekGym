@@ -2,8 +2,10 @@ import { useState, useEffect } from 'react';
 import { Scale, TrendingDown, TrendingUp, Calendar, AlertTriangle, ChevronRight, Plus } from 'lucide-react';
 
 interface WeightEntry {
-  date: string; // YYYY-MM-DD
+  date: string; // grafikte gösterilen etiket, örn. "5 Ara"
   weight: number;
+  /** YYYY-MM-DD (yeni kayıtlarda; hedef tahmini bunu kullanır) */
+  iso?: string;
 }
 
 interface ProgressChartsProps {
@@ -85,13 +87,15 @@ export default function ProgressCharts({ currentWeight, onWeightUpdated, dailyLo
     const today = new Date();
     const dayStr = `${today.getDate()} ${today.toLocaleString('tr-TR', { month: 'short' })}`;
 
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const iso = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
     const existsIndex = weightHistory.findIndex(h => h.date === dayStr);
     let updated: WeightEntry[] = [];
     if (existsIndex > -1) {
       updated = [...weightHistory];
-      updated[existsIndex].weight = val;
+      updated[existsIndex] = { ...updated[existsIndex], weight: val, iso };
     } else {
-      updated = [...weightHistory, { date: dayStr, weight: val }];
+      updated = [...weightHistory, { date: dayStr, weight: val, iso }];
       if (updated.length > 10) {
         updated.shift(); // Keep last 10
       }

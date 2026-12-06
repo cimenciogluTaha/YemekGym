@@ -1,0 +1,50 @@
+// Premium ilerleme hesapları: kilo eğilimi, hedef tarihi, tahmini 1RM.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { entryTime, weightTrend, projectGoal, estimate1RM, SAFE_RATE_PER_DAY } from '../src/utils/progress.ts';
+
+const NOW = new Date(2026, 11, 6); // 6 Aralık 2026
+
+test('tarih: iso ve eski "5 Ara" biçimi', () => {
+  assert.equal(entryTime({ date: 'x', weight: 80, iso: '2026-12-01' }, NOW), new Date(2026, 11, 1).getTime());
+  assert.equal(entryTime({ date: '5 Ara', weight: 80 }, NOW), new Date(2026, 11, 5).getTime());
+  assert.equal(entryTime({ date: '3 Şub', weight: 80 }, NOW), new Date(2026, 1, 3).getTime());
+  // gelecekte kalıyorsa geçen yıl
+  assert.equal(entryTime({ date: '20 Ara', weight: 80 }, NOW), new Date(2025, 11, 20).getTime());
+  assert.equal(entryTime({ date: 'bozuk', weight: 80 }, NOW), null);
+});
+
+test('eğilim: az kayıt veya kısa aralıkta yok', () => {
+  assert.equal(weightTrend([{ date: '1 Ara', weight: 80 }], NOW), null);
+  assert.equal(weightTrend([{ date: '1 Ara', weight: 80 }, { date: '4 Ara', weight: 79 }], NOW), null);
+});
+
+test('eğilim: haftada 0,5 kg düşüş', () => {
+  const h = [0, 7, 14, 21].map((d, i) => ({ date: '', weight: 80 - i * 0.5, iso: `2026-11-${String(1 + d).padStart(2, '0')}` }));
+  const t = weightTrend(h, NOW)!;
+  assert.ok(Math.abs(t.perDay * 7 + 0.5) < 1e-9);
+  assert.equal(t.spanDays, 21);
+});
+
+test('hedef: eğilime göre tarih', () => {
+  const p = projectGoal(78, 75, { perDay: -0.5 / 7 }, NOW);
+  assert.equal(p.status, 'eta');
+  if (p.status === 'eta') { assert.equal(p.days, 42); assert.equal(p.basis, 'trend'); assert.equal(p.perWeek, -0.5); }
+});
+
+test('hedef: ters yön, yatay, ulaşıldı, güvenli hız', () => {
+  assert.equal(projectGoal(78, 75, { perDay: 0.05 }, NOW).status, 'wrongWay');
+  assert.equal(projectGoal(78, 75, { perDay: -0.001 }, NOW).status, 'flat');
+  assert.equal(projectGoal(75.1, 75, null, NOW).status, 'reached');
+  const s = projectGoal(70, 72, null, NOW);
+  assert.equal(s.status, 'eta');
+  if (s.status === 'eta') { assert.equal(s.basis, 'safe'); assert.equal(s.days, Math.ceil(2 / SAFE_RATE_PER_DAY)); }
+});
+
+test('1RM: Epley, 1 tekrar = ağırlık, 12 tekrarda kesilir', () => {
+  assert.equal(estimate1RM(100, 1), 100);
+  assert.equal(estimate1RM(100, 5), 116.7);
+  assert.equal(estimate1RM(50, 20), estimate1RM(50, 12));
+  assert.equal(estimate1RM(0, 5), 0);
+  assert.equal(estimate1RM(60, 0), 0);
+});
