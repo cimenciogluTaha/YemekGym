@@ -521,7 +521,8 @@ export default function MainLayout() {
   useEffect(() => {
     const uid = currentUser?.uid;
     if (!uid) { setShowOnboarding(false); setNeedsConsent(false); return; }
-    const skipped = !!localStorage.getItem(onboardedKey(uid)) || !!sessionStorage.getItem('vitacore_onboarding_skipped');
+    const snoozeUntil = Number(localStorage.getItem(`yemekgym_onboarding_snooze_${uid}`) || 0);
+    const skipped = !!localStorage.getItem(onboardedKey(uid)) || !!sessionStorage.getItem('vitacore_onboarding_skipped') || snoozeUntil > Date.now();
     let cancelled = false;
     fsGetDoc(fsDoc(db, 'users', uid))
       .then((snap) => {
@@ -945,8 +946,9 @@ export default function MainLayout() {
             triggerNotification(`🎯 Hazırsın ${name.split(' ')[0]}! Günlük hedefin ${cal} kcal.`);
           }}
           onSkip={() => {
-            // Bu oturumda tekrar sorma; bir sonraki açılışta yeniden gösterilir
+            // 3 gün tekrar sorma (her açılışta çıkması telefonda can sıkıcı); Özet'teki "Hedefini ayarla" kartı hatırlatmaya devam eder
             sessionStorage.setItem('vitacore_onboarding_skipped', '1');
+            localStorage.setItem(`yemekgym_onboarding_snooze_${currentUser.uid}`, String(Date.now() + 3 * 86_400_000));
             setShowOnboarding(false);
           }}
         />

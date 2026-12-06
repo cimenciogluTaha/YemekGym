@@ -13,6 +13,7 @@ const config: CapacitorConfig = {
       logLevel: 1,
     },
     LocalNotifications: {
+      smallIcon: 'ic_stat_yemekgym',
       iconColor: '#10B981',
     },
   },

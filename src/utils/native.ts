@@ -5,6 +5,8 @@
 import { Capacitor } from '@capacitor/core';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { App } from '@capacitor/app';
+import { LocalNotifications } from '@capacitor/local-notifications';
+import { registerReminderActions, WATER_ADD_ACTION } from './reminders';
 
 export const isNativeApp = () => Capacitor.isNativePlatform();
 
@@ -46,9 +48,17 @@ export function listenShortcuts(onAction: (a: ShortcutAction) => void): () => vo
     return () => {};
   }
   let handle: { remove: () => void } | null = null;
+  let notifHandle: { remove: () => void } | null = null;
+  registerReminderActions();
+  // Bildirime dokunma: ilgili ekranı aç; "+250 ml içtim" düğmesi: su ekle
+  LocalNotifications.addListener('localNotificationActionPerformed', (e) => {
+    if (e.actionId === WATER_ADD_ACTION) { onAction('water'); return; }
+    const a = parseAction(`yemekgym://action/${e.notification?.extra?.action ?? 'dashboard'}`);
+    onAction(a ?? 'dashboard');
+  }).then((h) => { notifHandle = h; }).catch(() => {});
   App.getLaunchUrl().then((r) => { const a = r?.url && parseAction(r.url); if (a) onAction(a); }).catch(() => {});
   App.addListener('appUrlOpen', (e) => { const a = parseAction(e.url); if (a) onAction(a); }).then((h) => { handle = h; });
-  return () => handle?.remove();
+  return () => { handle?.remove(); notifHandle?.remove(); };
 }
 
 // ─── Android ana ekran widget'ı ──────────────────────────────────

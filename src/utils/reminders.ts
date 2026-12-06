@@ -44,6 +44,18 @@ function plugin() {
   return LocalNotifications;
 }
 
+/** Su bildirimindeki "+250 ml içtim" düğmesi (native.ts dinler). */
+export const WATER_ACTION_TYPE = 'WATER';
+export const WATER_ADD_ACTION = 'add250';
+let actionsRegistered = false;
+export async function registerReminderActions() {
+  if (!isNative() || actionsRegistered) return;
+  actionsRegistered = true;
+  await plugin().registerActionTypes({
+    types: [{ id: WATER_ACTION_TYPE, actions: [{ id: WATER_ADD_ACTION, title: '+250 ml içtim' }] }],
+  }).catch(() => { actionsRegistered = false; });
+}
+
 /** Bildirim izni ister. Verildiyse true. */
 export async function requestReminderPermission(): Promise<boolean> {
   if (isNative()) {
@@ -58,6 +70,7 @@ export async function requestReminderPermission(): Promise<boolean> {
 export async function saveReminderSettings(s: ReminderSettings) {
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
   if (isNative()) {
+    await registerReminderActions();
     await scheduleWater(s.water);
     await scheduleWeekly(s.weekly);
   }
@@ -73,6 +86,7 @@ async function scheduleWeekly(enabled: boolean) {
       id: ID_WEEKLY,
       title: 'Haftalık raporun hazır 📊',
       body: 'Geçen haftanın özetine ve koçunun bu haftaki önerisine bak.',
+      extra: { action: 'dashboard' },
       schedule: { on: { weekday: 2, hour: 9, minute: 0 }, allowWhileIdle: true }, isExactNotification: false,
     }],
   });
@@ -87,6 +101,7 @@ async function scheduleWater(enabled: boolean) {
       id: ID_WATER + i,
       title: 'Su zamanı 💧',
       body: 'Bir bardak su iç ve uygulamadan kaydet.',
+      actionTypeId: WATER_ACTION_TYPE, extra: { action: 'dashboard' },
       schedule: { on: { hour, minute: 0 }, allowWhileIdle: true }, isExactNotification: false,
     })),
   });
@@ -131,12 +146,12 @@ export async function updateSmartReminders(state: DayState) {
     const list: any[] = [];
     for (const m of missingMeals) {
       const at = todayAt(m.at[0], m.at[1]);
-      if (at) list.push({ id: m.id, title: m.title, body: m.body, schedule: { at, allowWhileIdle: true }, isExactNotification: false });
+      if (at) list.push({ id: m.id, title: m.title, body: m.body, extra: { action: 'log' }, schedule: { at, allowWhileIdle: true }, isExactNotification: false });
     }
     const pAt = todayAt(PROTEIN_HOUR);
-    if (proteinMsg && pAt) list.push({ id: ID_PROTEIN, title: 'Protein açığı 🥚', body: proteinMsg, schedule: { at: pAt, allowWhileIdle: true }, isExactNotification: false });
+    if (proteinMsg && pAt) list.push({ id: ID_PROTEIN, title: 'Protein açığı 🥚', body: proteinMsg, extra: { action: 'log' }, schedule: { at: pAt, allowWhileIdle: true }, isExactNotification: false });
     const mAt = todayAt(MOVE_HOUR);
-    if (moveMsg && mAt) list.push({ id: ID_MOVE, title: 'Biraz hareket 🚶', body: moveMsg, schedule: { at: mAt, allowWhileIdle: true }, isExactNotification: false });
+    if (moveMsg && mAt) list.push({ id: ID_MOVE, title: 'Biraz hareket 🚶', body: moveMsg, extra: { action: 'dashboard' }, schedule: { at: mAt, allowWhileIdle: true }, isExactNotification: false });
     if (list.length) await LN.schedule({ notifications: list }).catch((e) => console.warn('[bildirim]', e));
     return;
   }
