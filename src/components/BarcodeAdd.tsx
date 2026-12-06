@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useBackCloseWhileMounted } from '../utils/backButton';
 import { ScanBarcode, X, Loader2, Search } from 'lucide-react';
 import { canScanBarcode, lookupBarcode, scanBarcode, type LabelProduct } from '../utils/barcode';
 
@@ -9,6 +10,7 @@ export interface BarcodeFood {
 
 /** Paketli ürün: barkodu okut/yaz → Open Food Facts'teki ambalaj değerleri → gram gir → ekle */
 export default function BarcodeAdd({ onAdd, onClose }: { onAdd: (f: BarcodeFood) => void; onClose: () => void }) {
+  useBackCloseWhileMounted(onClose);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');

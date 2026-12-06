@@ -106,3 +106,15 @@
 @media (prefers-reduced-motion: reduce) {
   .yg-auth-card, .yg-auth-head > * { animation: none; }
 }
+
+/* Kısa açılış (ilk kurulumdan sonraki açılışlar): yalnızca logo belirip ekrana doğru açılır, ~0,7 sn */
+.yg-intro--quick { animation: yg-intro-out .25s ease .45s forwards; }
+.yg-intro--quick .yg-intro__grid,
+.yg-intro--quick .yg-intro__sketch,
+.yg-intro--quick .yg-intro__word,
+.yg-intro--quick .yg-intro__rule,
+.yg-intro--quick .yg-intro__tag { display: none; }
+.yg-intro--quick .yg-intro__stage { transform: none; animation: none; }
+.yg-intro--quick .yg-intro__mark { animation: yg-zoom-through .3s cubic-bezier(.6,0,.8,.4) .4s forwards; }
+.yg-intro--quick .yg-intro__mark::after { animation: yg-glow .4s ease forwards; }
+.yg-intro--quick .yg-intro__logo { animation: yg-logo-in .25s cubic-bezier(.2,.8,.2,1) forwards; }

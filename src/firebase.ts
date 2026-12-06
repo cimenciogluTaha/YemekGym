@@ -1,5 +1,9 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider } from 'firebase/auth';
+import {
+  getAuth, initializeAuth, GoogleAuthProvider,
+  indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence, type Auth,
+} from 'firebase/auth';
+import { Capacitor } from '@capacitor/core';
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, getFirestore, type Firestore } from 'firebase/firestore';
 
 const firebaseConfig = {
@@ -22,7 +26,18 @@ try {
   firestore = getFirestore(app);
 }
 export const db = firestore;
-export const auth = getAuth(app);
+// Telefonda Google girişi yerel yöntemle yapılır (nativeGoogleSignIn); açılır pencere çözümleyicisi gereksiz.
+// getAuth() onu yükler ve açılışta internetten Google iframe'i (api.js) çeker; initializeAuth bunu atlar.
+// Kalıcılık sırası getAuth'un varsayılanıyla aynı: mevcut oturumlar korunur.
+let authInstance: Auth;
+try {
+  authInstance = Capacitor.isNativePlatform()
+    ? initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence] })
+    : getAuth(app);
+} catch {
+  authInstance = getAuth(app);
+}
+export const auth = authInstance;
 export const googleProvider = new GoogleAuthProvider();
 
 // Error logger structure mandated by task lifecycle guidelines

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useBackClose } from '../utils/backButton';
 import { Users, Heart, Share2, Search, Star, X, Send, MessageCircle, Trash2, Edit2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { collection, query, orderBy, getDocs, addDoc, updateDoc, deleteDoc, doc, onSnapshot, serverTimestamp, arrayUnion, arrayRemove, writeBatch, increment } from 'firebase/firestore';
@@ -34,6 +35,8 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
   const [showShareModal, setShowShareModal] = useState(false);
   const [editingPostId, setEditingPostId] = useState<string | null>(null);
   const [activeCommentPost, setActiveCommentPost] = useState<string | null>(null);
+  useBackClose(showShareModal, () => setShowShareModal(false));
+  useBackClose(activeCommentPost !== null, () => setActiveCommentPost(null));
   
   const [newRecipeTitle, setNewRecipeTitle] = useState('');
   const [newRecipeDesc, setNewRecipeDesc] = useState('');

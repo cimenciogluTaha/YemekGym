@@ -4,6 +4,7 @@ import { Crown, Check, Gift, Sparkles, X, Lock } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { PREMIUM_FEATURES, TRIAL_DAYS, startTrial, redeemInviteCode, usePremium, type PremiumFeature } from '../utils/premium';
 import { BILLING_ENABLED, PLANS, purchase } from '../utils/billing';
+import { useBackCloseWhileMounted } from '../utils/backButton';
 
 const BENEFITS = [
   ...Object.values(PREMIUM_FEATURES),
@@ -45,6 +46,7 @@ export default function PremiumGate({ feature, children }: { feature: PremiumFea
 }
 
 export function Paywall({ onClose }: { onClose: () => void }) {
+  useBackCloseWhileMounted(onClose);
   const p = usePremium();
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState('');

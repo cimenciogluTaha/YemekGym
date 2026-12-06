@@ -95,3 +95,6 @@ body {
   .yg-header.bg-\[\#0A0B0E\]\/80 { background-color: rgb(10 11 14 / 0.97) !important; }
   .yg-header.bg-\[\#EDF0EE\]\/80 { background-color: rgb(237 240 238 / 0.97) !important; }
 }
+
+/* Klavye açıkken alt menü gizlenir (main.tsx yg-kb sınıfını yönetir) */
+html.yg-kb .yg-bottom-nav { display: none; }

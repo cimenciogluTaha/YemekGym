@@ -9,11 +9,14 @@ import '../styles/intro.css';
  *  3. Gerçek logo parlayarak çizimin üstüne gelir
  *  4. Logo yukarı kayar, "YemekGym" harf harf ve slogan belirir
  *  5. Logo ekrana doğru büyüyerek "içinden geçilir", uygulama açılır
- * Oturum başına bir kez; dokununca geçilir; "hareketi azalt" açıksa hiç gösterilmez.
+ * Tam animasyon yalnızca ilk açılışta (kurulumdan sonra) oynar; sonraki açılışlarda ~0,7 sn'lik
+ * kısa logo geçişi gösterilir. Oturum başına bir kez; dokununca geçilir; "hareketi azalt" açıksa hiç gösterilmez.
  */
 
 const SEEN_KEY = 'yemekgym_intro_seen';
+const FULL_SEEN_KEY = 'yemekgym_intro_full_seen';
 const TOTAL_MS = 3300;
+const QUICK_MS = 700;
 
 // Logonun 1024×1024 görseline göre elle çıkarılmış hatlar (yalnızca çizim aşaması için)
 const PATHS: { d: string; delay: number; dur: number; color?: string }[] = [
@@ -49,8 +52,13 @@ function shouldShow() {
   return true;
 }
 
+function isQuick() {
+  try { return !!localStorage.getItem(FULL_SEEN_KEY); } catch { return false; }
+}
+
 export default function SplashIntro() {
   const [show, setShow] = useState(shouldShow);
+  const [quick] = useState(isQuick);
   const [leaving, setLeaving] = useState(false);
 
   // Açılışta konan koyu zemini, animasyon yoksa hemen, varsa bitince kaldır
@@ -60,12 +68,12 @@ export default function SplashIntro() {
 
   useEffect(() => {
     if (!show) return;
-    try { sessionStorage.setItem(SEEN_KEY, '1'); } catch { /* yok say */ }
-    const t = setTimeout(() => setShow(false), TOTAL_MS);
+    try { sessionStorage.setItem(SEEN_KEY, '1'); localStorage.setItem(FULL_SEEN_KEY, '1'); } catch { /* yok say */ }
+    const t = setTimeout(() => setShow(false), quick ? QUICK_MS : TOTAL_MS);
     // Geçiş başlarken alttaki sayfa kendi temasına dönsün
-    const z = setTimeout(() => document.documentElement.classList.remove('yg-boot'), 2750);
+    const z = setTimeout(() => document.documentElement.classList.remove('yg-boot'), quick ? 400 : 2750);
     return () => { clearTimeout(t); clearTimeout(z); };
-  }, [show]);
+  }, [show, quick]);
 
   if (!show) return null;
 
@@ -77,7 +85,7 @@ export default function SplashIntro() {
 
   return createPortal(
     <div
-      className={`yg-intro ${leaving ? 'yg-intro--leave' : ''}`}
+      className={`yg-intro ${quick ? 'yg-intro--quick' : ''} ${leaving ? 'yg-intro--leave' : ''}`}
       onClick={skip}
       role="presentation"
       aria-hidden="true"

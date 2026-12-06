@@ -26,6 +26,25 @@ import { Toaster } from 'react-hot-toast';
 
 import { ErrorBoundary } from './components/ErrorBoundary';
 
+// Telefon klavyesi açıkken alt menüyü gizle (yoksa klavyenin üstüne çıkıp ekranı daraltıyor).
+// Klavye, pencere yüksekliğinin belirgin biçimde azalmasından ve odakta bir yazı alanı olmasından anlaşılır.
+{
+  let maxH = window.innerHeight, lastW = window.innerWidth;
+  const typing = () => {
+    const el = document.activeElement as HTMLElement | null;
+    return !!el && (el.tagName === 'TEXTAREA' || el.isContentEditable
+      || (el.tagName === 'INPUT' && !['checkbox', 'radio', 'button', 'submit', 'range', 'file'].includes((el as HTMLInputElement).type)));
+  };
+  const check = () => {
+    if (window.innerWidth !== lastW) { lastW = window.innerWidth; maxH = window.innerHeight; } // yön değişti
+    maxH = Math.max(maxH, window.innerHeight);
+    document.documentElement.classList.toggle('yg-kb', typing() && window.innerHeight < maxH * 0.8);
+  };
+  window.addEventListener('resize', check);
+  document.addEventListener('focusin', () => setTimeout(check, 300));
+  document.addEventListener('focusout', () => setTimeout(check, 100));
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>

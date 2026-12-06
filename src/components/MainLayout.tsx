@@ -56,6 +56,8 @@ import { onAuthStateChanged, signOut, User as FirebaseUser } from 'firebase/auth
 import { auth, db } from '../firebase';
 import { doc as fsDoc, getDoc as fsGetDoc, setDoc as fsSetDoc } from 'firebase/firestore';
 import Onboarding, { onboardedKey } from './Onboarding';
+import { useBackClose, listenBackButton } from '../utils/backButton';
+import toast from 'react-hot-toast';
 import ConsentGate from './ConsentGate';
 import LiquidNav from './LiquidNav';
 import ThemeSwitch from './micro/ThemeSwitch';
@@ -186,10 +188,8 @@ export default function MainLayout() {
   };
 
   const [logoError, setLogoError] = useState(false);
-  // Oturum başına bir kez gösterilen açılış animasyonu
-  const [showSplash, setShowSplash] = useState(() => {
-    try { return !sessionStorage.getItem('vitacore_splash_seen'); } catch { return false; }
-  });
+  // Eski ikinci logo ekranı (1,9 sn) kapalı: açılış animasyonu SplashIntro'da; bu, açılışı uzatıyordu
+  const [showSplash, setShowSplash] = useState(false);
   useEffect(() => {
     if (!showSplash) return;
     try { sessionStorage.setItem('vitacore_splash_seen', '1'); } catch { /* yok say */ }
@@ -274,6 +274,17 @@ export default function MainLayout() {
 
   // Custom Goal Adjustment Panel
   const [showSettings, setShowSettings] = useState(false);
+
+  // Android geri tuşu: pencereler → Özet → "tekrar bas" ile çıkış
+  useBackClose(moreOpen, () => setMoreOpen(false));
+  useBackClose(showSettings, () => setShowSettings(false));
+  const activeTabRef = useRef(activeTab);
+  activeTabRef.current = activeTab;
+  useEffect(() => listenBackButton(
+    () => { if (activeTabRef.current !== 'dashboard') { setActiveTab('dashboard'); return true; } return false; },
+    () => toast('Çıkmak için tekrar geri bas', { id: 'exit-hint', duration: 2000 }),
+  ), []);
+
   const [settingsForm, setSettingsForm] = useState({
     calorieGoal: dailyLog.calorieGoal,
     waterLimit: dailyLog.waterLimit,
@@ -2129,7 +2140,7 @@ export default function MainLayout() {
 
       {/* MOBİL ALT MENÜ: yüzen hap, sıvı cam gösterge (kayar, esner, sürüklenir) */}
       <nav
-        className="md:hidden fixed left-0 right-0 z-40 flex justify-center px-3 pointer-events-none"
+        className="yg-bottom-nav md:hidden fixed left-0 right-0 z-40 flex justify-center px-3 pointer-events-none"
         style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 10px)' }}
       >
         <LiquidNav
