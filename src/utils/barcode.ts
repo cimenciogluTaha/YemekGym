@@ -49,7 +49,9 @@ export async function lookupBarcode(code: string): Promise<LabelProduct> {
   if (!Number.isFinite(kcal) && Number.isFinite(num(n['energy_100g']))) kcal = num(n['energy_100g']) / 4.184; // kJ → kcal
   const prot = num(n.proteins_100g), carb = num(n.carbohydrates_100g), fat = num(n.fat_100g);
   if (![kcal, prot, carb, fat].every(Number.isFinite)) {
-    throw new Error('Ürün bulundu ama besin tablosu eksik. Değerleri ambalajdan elle girebilirsin.');
+    const err: any = new Error('Ürün bulundu ama besin tablosu eksik. Ambalajdaki 100 g değerlerini aşağıya gir.');
+    err.productName = String(p.product_name_tr || p.product_name || '').trim();
+    throw err;
   }
   const serving = num(p.serving_quantity);
   return {

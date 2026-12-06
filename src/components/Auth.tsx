@@ -9,7 +9,7 @@ import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { auth, db, googleProvider, handleFirestoreError, OperationType } from '../firebase';
 import { KVKK_URL, EXPLICIT_CONSENT_URL, newConsent } from '../utils/account';
 import { isNativeApp, nativeGoogleSignIn } from '../utils/nativeGoogleSignIn';
-import { Mail, Lock, User as UserIcon, Sparkles, LogIn, ChevronRight, AlertCircle, Info } from 'lucide-react';
+import { Mail, Lock, User as UserIcon, LogIn, ChevronRight, AlertCircle, Info } from 'lucide-react';
 
 interface AuthProps {
   onAuthSuccess: (user: FirebaseUser) => void;
@@ -154,9 +154,13 @@ export default function Auth({ onAuthSuccess, triggerNotification }: AuthProps) 
         <div className="absolute -bottom-10 -left-10 w-40 h-40 bg-teal-500/10 blur-3xl rounded-full"></div>
 
         <div className="text-center mb-8">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-600 flex items-center justify-center mx-auto mb-4 shadow-lg shadow-emerald-500/20">
-            <Sparkles className="w-6 h-6 text-black" />
-          </div>
+          <img
+            src="/logo-192.png"
+            alt="YemekGym"
+            width={64}
+            height={64}
+            className="w-16 h-16 rounded-2xl mx-auto mb-4 shadow-lg shadow-emerald-500/20"
+          />
           <h2 className="text-2xl font-extrabold text-white tracking-tight">YemekGym</h2>
           <p className="text-gray-400 text-xs mt-1.5">Yapay zekâ destekli beslenme ve spor takibi</p>
         </div>
