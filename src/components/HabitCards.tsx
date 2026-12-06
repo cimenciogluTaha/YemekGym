@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Flame, Droplets, Beef, Footprints, NotebookPen, Zap, RotateCcw, Plus, CalendarCheck2, Sparkles, Loader2, Award, Lock } from 'lucide-react';
+import { Flame, Droplets, Beef, Footprints, NotebookPen, Zap, RotateCcw, Plus, CalendarCheck2, Sparkles, Loader2, Award, Lock, Share2 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import toast from 'react-hot-toast';
 import { useNutrition } from '../contexts/NutritionContext';
@@ -9,6 +9,7 @@ import {
 } from '../utils/logStore';
 import { callAI } from '../utils/aiClient';
 import { tap } from '../utils/native';
+import { shareCard } from '../utils/shareCard';
 
 const nowTime = () => new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
 
@@ -204,7 +205,22 @@ export function WeeklyReportCard() {
         <h3 className="text-sm font-bold text-white flex items-center gap-2">
           <CalendarCheck2 className="w-5 h-5 text-emerald-400" /> Geçen haftan
         </h3>
-        <span className="text-[11px] text-gray-500">{fmtDate(range.start)} – {fmtDate(range.end)}</span>
+        <div className="flex items-center gap-2">
+          <span className="text-[11px] text-gray-500">{fmtDate(range.start)} – {fmtDate(range.end)}</span>
+          {hasData && (
+            <button
+              onClick={() => shareCard({
+                title: 'Haftam', range: `${fmtDate(range.start)} – ${fmtDate(range.end)}`, tiles,
+                highlight: analysis?.headline,
+                footer: `Hedef tutturulan gün — su ${summary.waterDays}, protein ${summary.proteinDays}, adım ${summary.stepsDays}`,
+              }).catch((e) => { if (e?.name !== 'AbortError' && !/cancel/i.test(e?.message || '')) toast.error('Paylaşılamadı'); })}
+              aria-label="Haftalık özeti görsel olarak paylaş"
+              className="p-1.5 rounded-lg text-gray-400 hover:text-emerald-400 hover:bg-emerald-500/10 cursor-pointer"
+            >
+              <Share2 className="w-4 h-4" />
+            </button>
+          )}
+        </div>
       </div>
 
       {!hasData ? (
