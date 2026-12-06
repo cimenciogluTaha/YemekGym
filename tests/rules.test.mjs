@@ -150,6 +150,10 @@ await t("Yönetici hata raporlarını okur ve siler", async () => { await mkAdmi
 await t("Yönetici yorum silebilir (sayaçla)", async () => { await mkAdmin(); const f = adb(); const b = writeBatch(f);
   b.delete(doc(f, "recipes/r1/comments/c1")); b.update(doc(f, "recipes/r1"), { comments: increment(-1), lastCommentId: "c1" }); return b.commit(); }, true);
 await t("Yönetici tarif silebilir", async () => { await mkAdmin(); return fs.deleteDoc(doc(adb(), "recipes/r1")); }, true);
+for (const n of [25, 200]) await t(`Yönetici ${n} yorumu tek işlemde, sonra tarifi siler`, async () => { await mkAdmin();
+  await env.withSecurityRulesDisabled(async (c) => { const b = writeBatch(c.firestore()); for (let i = 0; i < n; i++) b.set(doc(c.firestore(), `recipes/r1/comments/k${i}`), { authorId: "x", author: "X", text: "t", createdAt: new Date() }); await b.commit(); });
+  const f = adb(); const s = await fs.getDocs(collection(f, "recipes/r1/comments")); const b = writeBatch(f); s.docs.forEach(d => b.delete(d.ref)); await b.commit();
+  return fs.deleteDoc(doc(f, "recipes/r1")); }, true);
 await t("Yönetici başkasının tarifini düzenleyemez", async () => { await mkAdmin(); return updateDoc(doc(adb(), "recipes/r1"), { title: "x" }); }, false);
 await t("Yönetici sağlık verisini okuyamaz", async () => { await mkAdmin(); await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), "users/bob"), { uid: "bob", email: "b@b.c", weight: 80 })); return fs.getDoc(doc(adb(), "users/bob")); }, false);
 await t("Yönetici bildirim belirteçlerini okuyamaz", async () => { await mkAdmin(); await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), "pushTokens/bob"), { token: "x", platform: "android" })); return fs.getDoc(doc(adb(), "pushTokens/bob")); }, false);

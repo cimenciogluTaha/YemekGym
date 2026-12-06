@@ -42,3 +42,10 @@ export function describeEntitlement(data: any, now = Date.now()): { label: strin
   return { label: active ? `${name} · ${daysLeft} gün` : `${name} (bitti)`, active, daysLeft };
 }
 
+
+/** Yönetici ekleme sonrası toplam gün: etkin hakkın kalan günü + eklenen (en çok 400). 0 → geri al. */
+export function premiumDaysAfter(current: any, addDays: number, now = Date.now()): number {
+  if (!(addDays > 0)) return 0;
+  const left = describeEntitlement(current, now).daysLeft;
+  return Math.min(400, left + Math.round(addDays));
+}

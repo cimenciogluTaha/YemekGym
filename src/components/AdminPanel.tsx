@@ -116,9 +116,9 @@ function Premium() {
   };
   const apply = async (days: number) => {
     if (!sel) return;
-    if (!window.confirm(days > 0 ? `${sel.name} için bugünden itibaren ${days} gün premium verilsin mi?` : `${sel.name} kullanıcısının hakkı geri alınsın mı?`)) return;
+    if (!window.confirm(days > 0 ? `${sel.name} için ${days} gün premium eklensin mi? (Kalan süresi varsa üstüne eklenir, en çok 400 gün.)` : `${sel.name} kullanıcısının hakkı geri alınsın mı?`)) return;
     setBusy(true);
-    try { await setPremium(sel.uid, days); toast.success(days > 0 ? 'Premium verildi' : 'Hak geri alındı'); await pick(sel); list.reload(); }
+    try { const total = await setPremium(sel.uid, days); toast.success(days > 0 ? `Premium: toplam ${total} gün` : 'Hak geri alındı'); await pick(sel); list.reload(); }
     catch (e) { toast.error(errMsg(e)); } finally { setBusy(false); }
   };
 
@@ -151,7 +151,7 @@ function Premium() {
               {[30, 90, 365].map(d => <span key={d}><Btn tone="ok" disabled={busy || ent === undefined} onClick={() => apply(d)}>+{d} gün</Btn></span>)}
               <Btn tone="danger" disabled={busy || !ent} onClick={() => apply(0)}>Geri al</Btn>
             </div>
-            <p className="text-[10px] text-gray-500">Süre bugünden başlar. Deneme hakkı bilgisi korunur.</p>
+            <p className="text-[10px] text-gray-500">Etkin hakkın kalan günü korunur, eklenen gün üstüne yazılır. Geri alınan kullanıcı davet kodu kullanamaz; gerekirse buradan yeniden verilir.</p>
           </div>
         )}
       </Card>

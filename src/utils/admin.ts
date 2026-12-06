@@ -6,7 +6,7 @@ import {
   setDoc, deleteDoc, writeBatch, increment, serverTimestamp, startAt, endAt, documentId,
 } from 'firebase/firestore';
 import { db, auth } from '../firebase';
-import { genInviteCode } from './entitlement';
+import { genInviteCode, premiumDaysAfter } from './entitlement';
 export { genInviteCode, describeEntitlement } from './entitlement';
 
 export async function checkIsAdmin(uid: string): Promise<boolean> {
@@ -50,15 +50,18 @@ export async function getEntitlement(uid: string): Promise<any | null> {
   return d.exists() ? d.data() : null;
 }
 
-/** Premium ver (days > 0) ya da geri al (days = 0). Deneme hakkı bilgisi korunur (kural da bunu şart koşar). */
-export async function setPremium(uid: string, days: number): Promise<void> {
+/** Premium ekle (addDays > 0: kalan süreye eklenir, en çok 400 gün) ya da geri al (0).
+ *  Başlangıç her zaman sunucu saatidir (kural); deneme hakkı bilgisi korunur. Dönen değer: yeni toplam gün. */
+export async function setPremium(uid: string, addDays: number): Promise<number> {
   const me = auth.currentUser?.uid;
   if (!me) throw new Error('Giriş yok');
   const cur = await getEntitlement(uid);
+  const days = premiumDaysAfter(cur, addDays);
   await setDoc(doc(db, 'entitlements', uid), {
-    plan: 'premium', startedAt: serverTimestamp(), days: Math.max(0, Math.min(400, Math.round(days))),
+    plan: 'premium', startedAt: serverTimestamp(), days,
     trialUsed: cur ? cur.trialUsed === true : false, grantedBy: me,
   });
+  return days;
 }
 
 export interface EntRow { uid: string; name: string; data: any }
@@ -140,7 +143,7 @@ export async function deleteComment(recipeId: string, commentId: string): Promis
 /** Tarif: önce yorumları (tarif silinince yorum kuralı tarifi okuyamaz), sonra tarifin kendisi. */
 export async function deleteRecipe(recipeId: string): Promise<void> {
   for (;;) {
-    const s = await getDocs(query(collection(db, 'recipes', recipeId, 'comments'), limit(400)));
+    const s = await getDocs(query(collection(db, 'recipes', recipeId, 'comments'), limit(100)));
     if (s.empty) break;
     const b = writeBatch(db);
     s.docs.forEach(d => b.delete(d.ref));
