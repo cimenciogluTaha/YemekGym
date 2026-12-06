@@ -20,7 +20,7 @@ export const MICRO_META: Record<MicroKey, Meta> = {
   fiber: { label: 'Lif', unit: 'g', kind: 'min', ref: () => 25 },
   sugar: { label: 'Şeker', unit: 'g', kind: 'max', ref: () => 50, note: 'Meyve ve sütteki doğal şekerler de dahil' },
   satFat: { label: 'Doymuş yağ', unit: 'g', kind: 'max', ref: (_s, kcal) => Math.round(((kcal || 2000) * 0.1) / 9) },
-  sodium: { label: 'Sodyum', unit: 'mg', kind: 'max', ref: () => 2000, note: '2000 mg sodyum ≈ 5 g tuz. Ev yemeği tariflerinde eklenen tuz hesaba katılmaz' },
+  sodium: { label: 'Sodyum', unit: 'mg', kind: 'max', ref: () => 2000, note: '2000 mg sodyum ≈ 5 g tuz. Ev yemeklerinde ortalama tuz varsayılır' },
   potassium: { label: 'Potasyum', unit: 'mg', kind: 'min', ref: () => 3500 },
   calcium: { label: 'Kalsiyum', unit: 'mg', kind: 'min', ref: () => 1000 },
   iron: { label: 'Demir', unit: 'mg', kind: 'min', ref: (s) => (s === 'Kadın' ? 18 : 8) },

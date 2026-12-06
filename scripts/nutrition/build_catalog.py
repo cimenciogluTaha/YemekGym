@@ -22,7 +22,11 @@ for key, name, al, desc, units, dens in m.FOODS:
     out.append({"k": key, "n": name, "a": al, "src": "usda", "ref": desc, "id": int(fid),
                 "kcal": r1(v["kcal"]), "p": r1(v["protein"]), "c": r1(v["carbs"]), "f": r1(v["fat"]), "u": units, "d": dens,
                 "m": micros_of(v)})
+SALT = getattr(m, "SALT", {})
+unknown_salt = set(SALT) - {r[0] for r in m.RECIPES}
+assert not unknown_salt, f"SALT içinde bilinmeyen tarif: {unknown_salt}"
 for key, name, al, parts, yield_g, units in m.RECIPES:
+    if SALT.get(key): parts = list(parts) + [("Salt, table", SALT[key])]
     tot = {"kcal": 0, "protein": 0, "carbs": 0, "fat": 0}; ok = True
     mt = {k: 0.0 for k in MICROS}; mmiss = {k: 0.0 for k in MICROS}; wsum = sum(g for _, g in parts)
     for desc, g in parts:

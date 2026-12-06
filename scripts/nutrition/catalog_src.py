@@ -283,3 +283,13 @@ RECIPES = [
   [("Milk, whole, 3.25% milkfat, with added vitamin D", 1000), ("Rice, white, long-grain, regular, raw, enriched", 80), ("Sugars, granulated", 150),
    ("Cornstarch", 30)], 1050, {"kase": 200, "porsiyon": 200}),
 ]
+
+# Tariflere eklenen tuz (gram, tüm tencere için). Ev mutfağı tipik değerleri: pişmiş ağırlığın ≈%0,5–1'i.
+# Tuzun kalorisi yoktur; yalnızca sodyumu etkiler. Peyniri zaten tuzlu olan böreklerde az, tatlılarda yok.
+SALT = {
+    "mercimek_corbasi": 7, "pirinc_pilavi": 5, "bulgur_pilavi": 5, "kuru_fasulye_yemegi": 7, "menemen": 2,
+    "cacik": 2, "ayran": 1, "coban_salata": 2, "izgara_kofte": 5, "simit": 10, "haslanmis_sebze": 4,
+    "tavuk_sote": 4, "karniyarik": 7, "musakka": 8, "manti": 8, "lahmacun": 8, "sarma": 7, "kisir": 5,
+    "mercimek_koftesi": 9, "etli_nohut": 8, "zy_taze_fasulye": 5, "peynirli_borek": 3, "ispanakli_borek": 5,
+    "sigara_boregi": 1, "gozleme": 3, "ezogelin": 9, "yayla_corbasi": 8,
+}

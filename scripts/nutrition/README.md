@@ -13,7 +13,7 @@ python write_ts.py catalog.json ../../lib/nutrition/catalog.ts
 
 Mikro besinler (`m`, 100 g başına): lif, şeker, doymuş yağ (g); sodyum, potasyum, kalsiyum, demir, C vitamini (mg); D vitamini (µg).
 USDA'da değeri olmayan besin yazılmaz. Tariflerde bir besin, değeri bilinmeyen malzemeler ağırlığın %15'ini aşıyorsa verilmez.
-Tariflere tuz eklenmez (kalori/makro etkilenmez; sodyum düşük kalır — uygulama bunu kullanıcıya söyler).
+Tariflere ev mutfağı tipik tuzu eklenir (`catalog_src.py` → `SALT`, pişmiş ağırlığın ≈%0,5–1'i); tuzun kalorisi olmadığı için makrolar değişmez.
 
 `write_ts.py`, `catalog.json` içeriğini `lib/nutrition/catalog.ts` içindeki `CATALOG` dizisine yazar.
 

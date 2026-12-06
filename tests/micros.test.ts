@@ -27,6 +27,12 @@ test('porsiyon: beyaz peynir 30 g ≈ 342 mg sodyum, 148 mg kalsiyum', () => {
   assert.equal(resolve(BY_KEY['beyaz_peynir'], 30, 'peynir').micros?.sodium, m.sodium);
 });
 
+test('tarifler: ev tuzu dahil, bir kase mercimek çorbası 400–800 mg sodyum; sütlaçta tuz yok', () => {
+  const corba = microsFor(BY_KEY['mercimek_corbasi'], 250)!;
+  assert.ok(corba.sodium! >= 400 && corba.sodium! <= 800, `çorba sodyum ${corba.sodium}`);
+  assert.ok(microsFor(BY_KEY['sutlac'], 200)!.sodium! < 150);
+});
+
 test('temizleme: bilinmeyen anahtar, negatif ve sayı olmayan değer atılır', () => {
   assert.deepEqual(cleanMicros({ fiber: 3.14, sodium: 120.4, hack: 5, iron: -1, vitC: 'x' }), { fiber: 3.1, sodium: 120 });
   assert.equal(cleanMicros({}), undefined);
