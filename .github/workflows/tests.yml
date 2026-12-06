@@ -1,0 +1,42 @@
+# Her push ve pull request'te: tip kontrolü, besin hesabı testleri ve Firestore güvenlik kuralı testleri.
+# Bir test bozulursa GitHub'da kırmızı çarpı görünür; değişiklik yayına çıkmadan fark edilir.
+name: Testler
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      # Firestore emülatörü Java ister
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Bağımlılıklar
+        run: npm ci
+
+      - name: Tip kontrolü
+        run: npm run lint
+
+      - name: Besin hesabı testleri
+        run: npm test
+
+      - name: Güvenlik kuralı testleri (Firestore emülatörü)
+        run: npx -y firebase-tools@14 emulators:exec --only firestore --project demo-yemekgym "node tests/rules.test.mjs"
