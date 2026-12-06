@@ -9,6 +9,7 @@ export interface ReminderSettings {
   protein: boolean;
   move: boolean;
   weekly: boolean;
+  meals: boolean;
 }
 
 const SETTINGS_KEY = 'vitacore_reminders';
@@ -22,12 +23,17 @@ const ID_WEEKLY = 3001;
 const PROTEIN_HOUR = 19;
 const MOVE_HOUR = 16;
 const MOVE_MIN_STEPS = 4000;
+// Öğün hatırlatması: o öğünün saat aralığında hiç kayıt yoksa
+const MEALS = [
+  { id: 2101, key: 'lunch', at: [13, 30], from: 11, title: 'Öğle yemeği 🍽️', body: 'Öğle yemeğini henüz kaydetmedin. Yazarak ya da sesle 10 saniyede ekleyebilirsin.' },
+  { id: 2102, key: 'dinner', at: [20, 30], from: 17, title: 'Akşam yemeği 🍲', body: 'Akşam yemeğini kaydetmeyi unutma; günün özetin eksik kalmasın.' },
+] as const;
 
 export function getReminderSettings(): ReminderSettings {
   try {
-    return { water: false, protein: false, move: false, weekly: false, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') };
+    return { water: false, protein: false, move: false, weekly: false, meals: false, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') };
   } catch {
-    return { water: false, protein: false, move: false, weekly: false };
+    return { water: false, protein: false, move: false, weekly: false, meals: false };
   }
 }
 
@@ -87,9 +93,9 @@ async function scheduleWater(enabled: boolean) {
 }
 
 /** Bugünün belirli saatine ait Date; geçtiyse null. */
-function todayAt(hour: number): Date | null {
+function todayAt(hour: number, minute = 0): Date | null {
   const d = new Date();
-  d.setHours(hour, 0, 0, 0);
+  d.setHours(hour, minute, 0, 0);
   return d.getTime() > Date.now() + 60_000 ? d : null;
 }
 
@@ -97,7 +103,11 @@ export interface DayState {
   protein: number;
   proteinGoal: number;
   steps: number;
+  /** Bugünkü yemek kayıtlarının saatleri ("13:05") */
+  mealTimes?: string[];
 }
+
+const hourOf = (t: string) => { const m = /^(\d{1,2})[:.](\d{2})/.exec(t || ''); return m ? Number(m[1]) + Number(m[2]) / 60 : NaN; };
 
 /**
  * Günlük durum değiştikçe çağrılır. Mobilde akşam bildirimlerini güncel rakamlarla yeniden planlar
@@ -112,11 +122,17 @@ export async function updateSmartReminders(state: DayState) {
   const moveMsg = s.move && state.steps < MOVE_MIN_STEPS
     ? `Bugün ${state.steps.toLocaleString('tr-TR')} adım attın. 15 dakikalık bir yürüyüş iyi gelir.`
     : null;
+  // Öğün aralığında (örn. 11:00 sonrası) kayıt varsa o hatırlatma gerekmez
+  const missingMeals = s.meals ? MEALS.filter((m) => !(state.mealTimes || []).some((t) => hourOf(t) >= m.from)) : [];
 
   if (isNative()) {
     const LN = plugin();
-    await LN.cancel({ notifications: [{ id: ID_PROTEIN }, { id: ID_MOVE }] }).catch(() => {});
+    await LN.cancel({ notifications: [{ id: ID_PROTEIN }, { id: ID_MOVE }, ...MEALS.map((m) => ({ id: m.id }))] }).catch(() => {});
     const list: any[] = [];
+    for (const m of missingMeals) {
+      const at = todayAt(m.at[0], m.at[1]);
+      if (at) list.push({ id: m.id, title: m.title, body: m.body, schedule: { at, allowWhileIdle: true }, isExactNotification: false });
+    }
     const pAt = todayAt(PROTEIN_HOUR);
     if (proteinMsg && pAt) list.push({ id: ID_PROTEIN, title: 'Protein açığı 🥚', body: proteinMsg, schedule: { at: pAt, allowWhileIdle: true }, isExactNotification: false });
     const mAt = todayAt(MOVE_HOUR);
@@ -139,6 +155,8 @@ export async function updateSmartReminders(state: DayState) {
   };
   if (proteinMsg && hour >= PROTEIN_HOUR) show('protein', 'Protein açığı 🥚', proteinMsg);
   if (moveMsg && hour >= MOVE_HOUR) show('move', 'Biraz hareket 🚶', moveMsg);
+  const nowH = new Date().getHours() + new Date().getMinutes() / 60;
+  for (const m of missingMeals) if (nowH >= m.at[0] + m.at[1] / 60 && nowH < m.at[0] + 2) show(m.key, m.title, m.body);
   if (s.water && WATER_HOURS.includes(hour)) show(`water${hour}`, 'Su zamanı 💧', 'Bir bardak su iç ve uygulamadan kaydet.');
 }
 
