@@ -189,6 +189,62 @@ service cloud.firestore {
       allow read, update, delete: if false;
     }
 
+    // ─── Premium hakları ────────────────────────────────────────────
+    // Kullanıcı kendine "premium" VEREMEZ. İstemci yalnızca şunları yazabilir:
+    //  • 14 günlük deneme: hesap başına bir kez (belge yoksa), başlangıç sunucu saatidir
+    //  • Davet kodu: aynı işlemde koddan bir kullanım düşülür ve kullanım kaydı açılır
+    // Ücretli "premium" planı yalnızca sunucu/yönetici (Firebase konsolu veya Admin SDK) tarafından yazılır.
+    match /entitlements/{userId} {
+      allow get: if isOwner(userId);
+
+      allow create: if isOwner(userId) && isValidId(userId)
+        && request.resource.data.keys().hasOnly(['plan', 'startedAt', 'days', 'trialUsed'])
+        && request.resource.data.plan == 'trial'
+        && request.resource.data.startedAt == request.time
+        && request.resource.data.days == 14
+        && request.resource.data.trialUsed == true;
+
+      allow create, update: if isOwner(userId) && isValidId(userId)
+        && request.resource.data.keys().hasOnly(['plan', 'startedAt', 'days', 'trialUsed', 'code'])
+        && request.resource.data.plan == 'invite'
+        && request.resource.data.startedAt == request.time
+        && isValidId(request.resource.data.code)
+        && request.resource.data.days == get(inviteCodePath(request.resource.data.code)).data.days
+        && !exists(redemptionPath(request.resource.data.code, userId))
+        && existsAfter(redemptionPath(request.resource.data.code, userId))
+        // Ücretli plan daveti kodla ezilemez; deneme hakkı bilgisi korunur
+        && (resource == null || (resource.data.plan != 'premium'
+              && request.resource.data.trialUsed == resource.data.get('trialUsed', false)))
+        && (resource != null || request.resource.data.trialUsed == false);
+    }
+
+    function inviteCodePath(code) {
+      return /databases/$(database)/documents/inviteCodes/$(code);
+    }
+    function redemptionPath(code, uid) {
+      return /databases/$(database)/documents/inviteCodes/$(code)/redemptions/$(uid);
+    }
+
+    // Davet kodları konsoldan oluşturulur: { days: sayı, maxUses: sayı, uses: 0 }.
+    // Listelenemez (kodlar tahmin edilemez kimliklerdir); yalnızca kullanım sayısı 1 artırılabilir.
+    match /inviteCodes/{code} {
+      allow get: if isSignedIn();
+      allow update: if isSignedIn()
+        && onlyChanges(['uses'])
+        && request.resource.data.uses == resource.data.uses + 1
+        && request.resource.data.uses <= resource.data.maxUses
+        && !exists(redemptionPath(code, request.auth.uid))
+        && existsAfter(redemptionPath(code, request.auth.uid));
+
+      match /redemptions/{userId} {
+        allow get: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && request.resource.data.keys().hasOnly(['at'])
+          && request.resource.data.at == request.time
+          && getAfter(inviteCodePath(code)).data.uses == get(inviteCodePath(code)).data.uses + 1;
+      }
+    }
+
     // ─── Arkadaşlık istekleri: yalnızca taraflar görür ───────────────
     match /friendRequests/{requestId} {
       allow read: if isSignedIn()
