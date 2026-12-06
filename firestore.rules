@@ -184,8 +184,9 @@ service cloud.firestore {
       allow read: if isSignedIn()
         && (resource.data.senderId == request.auth.uid || resource.data.receiverId == request.auth.uid);
       allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly(['senderId', 'receiverId', 'status', 'createdAt'])
         && request.resource.data.senderId == request.auth.uid
-        && request.resource.data.receiverId is string
+        && isValidId(request.resource.data.receiverId)
         && request.resource.data.receiverId != request.auth.uid
         && request.resource.data.status == 'pending';
       allow update: if isSignedIn()
@@ -201,10 +202,22 @@ service cloud.firestore {
       allow read: if isSignedIn()
         && (resource.data.challengerId == request.auth.uid || resource.data.challengedId == request.auth.uid);
       allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly(['challengerId', 'challengerName', 'challengedId', 'challengedName',
+             'status', 'challengerScore', 'challengedScore', 'createdAt'])
         && request.resource.data.challengerId == request.auth.uid
-        && request.resource.data.challengedId is string
-        && request.resource.data.challengedId != request.auth.uid;
-      allow update, delete: if isSignedIn()
+        && isValidId(request.resource.data.challengedId)
+        && request.resource.data.challengedId != request.auth.uid
+        && isShortString(request.resource.data.challengerName, 100)
+        && isShortString(request.resource.data.challengedName, 100)
+        && request.resource.data.status == 'active'
+        && request.resource.data.challengerScore == 0
+        && request.resource.data.challengedScore == 0;
+      // Taraflar yalnızca durumu değiştirebilir; kimlikler, isimler ve puanlar elle yazılamaz
+      allow update: if isSignedIn()
+        && (resource.data.challengerId == request.auth.uid || resource.data.challengedId == request.auth.uid)
+        && onlyChanges(['status', 'updatedAt'])
+        && request.resource.data.status in ['active', 'finished', 'declined'];
+      allow delete: if isSignedIn()
         && (resource.data.challengerId == request.auth.uid || resource.data.challengedId == request.auth.uid);
     }
   }

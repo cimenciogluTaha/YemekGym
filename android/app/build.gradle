@@ -18,22 +18,28 @@ android {
         }
     }
     signingConfigs {
-        // Yan yükleme (APK) için sabit anahtar: her derleme aynı imzayla çıkar, telefonda güncelleme olarak kurulur.
-        // Play Store yayını için ayrı, gizli bir release anahtarı kullanılmalı.
-        sideload {
-            storeFile file('yemekgym-sideload.keystore')
-            storePassword 'android'
-            keyAlias 'yemekgym'
-            keyPassword 'android'
+        // İmza anahtarı DEPODA DEĞİL: android/keystore.properties (git'e girmez) ya da
+        // YEMEKGYM_KEYSTORE_PROPS ortam değişkeninin gösterdiği dosyadan okunur. CI bu dosyayı GitHub Secrets'tan yazar.
+        // Dosya yoksa derleme Android'in kendi hata ayıklama anahtarıyla imzalanır (yalnızca yerel deneme için).
+        release {
+            def propsPath = System.getenv('YEMEKGYM_KEYSTORE_PROPS') ?: rootProject.file('keystore.properties').path
+            def propsFile = new File(propsPath)
+            if (propsFile.exists()) {
+                def props = new Properties()
+                propsFile.withInputStream { props.load(it) }
+                storeFile file(props['storeFile'])
+                storePassword props['storePassword']
+                keyAlias props['keyAlias']
+                keyPassword props['keyPassword']
+            }
         }
     }
     buildTypes {
-        debug {
-            signingConfig signingConfigs.sideload
-        }
         release {
+            // Dağıtılan APK: hata ayıklanamaz (WebView incelemesi ve run-as kapalı)
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            signingConfig signingConfigs.release.storeFile ? signingConfigs.release : signingConfigs.debug
         }
     }
 }

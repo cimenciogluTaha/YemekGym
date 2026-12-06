@@ -5,7 +5,7 @@ import {
   signInWithEmailAndPassword, 
   sendPasswordResetEmail, 
   signInWithPopup, 
-  User as FirebaseUser, updateProfile } from 'firebase/auth';
+  User as FirebaseUser, updateProfile, sendEmailVerification } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { auth, db, googleProvider, handleFirestoreError, OperationType } from '../firebase';
 import { KVKK_URL, EXPLICIT_CONSENT_URL, newConsent } from '../utils/account';
@@ -79,6 +79,9 @@ export default function Auth({ onAuthSuccess, triggerNotification }: AuthProps) 
           kvkkConsent: newConsent(),
           // Vücut ölçüleri kullanıcı Profil sekmesinde girene kadar boş kalır (AI uydurma değerlerle kişiselleştirmesin)
         };
+
+        // Yapay zekâ özellikleri doğrulanmış e-posta ister: bağlantıyı hemen gönder
+        sendEmailVerification(user).catch((e) => console.warn('Doğrulama e-postası gönderilemedi:', e));
 
         try {
           await setDoc(doc(db, 'users', user.uid), profileData);

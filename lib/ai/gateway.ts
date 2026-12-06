@@ -10,8 +10,13 @@ const FIREBASE_JWKS = createRemoteJWKSet(
 
 const projectId = () => process.env.FIREBASE_PROJECT_ID || "yemekgym-48c92";
 
-/** Geçerli bir Firebase oturumu varsa kullanıcının uid'sini, yoksa null döndürür. */
-export async function verifyFirebaseUser(authorization?: string | string[]): Promise<string | null> {
+export interface VerifiedUser { uid: string; emailVerified: boolean }
+
+/**
+ * Geçerli bir Firebase oturumu varsa kullanıcıyı döndürür, yoksa null.
+ * E-posta/şifre hesapları doğrulanmadıysa emailVerified=false olur (Google hesapları zaten doğrulanmıştır).
+ */
+export async function verifyFirebaseUser(authorization?: string | string[]): Promise<VerifiedUser | null> {
   const header = Array.isArray(authorization) ? authorization[0] : authorization;
   const token = header?.match(/^Bearer\s+(.+)$/i)?.[1];
   if (!token) return null;
@@ -20,7 +25,11 @@ export async function verifyFirebaseUser(authorization?: string | string[]): Pro
       issuer: `https://securetoken.google.com/${projectId()}`,
       audience: projectId(),
     });
-    return typeof payload.sub === "string" && payload.sub ? payload.sub : null;
+    if (typeof payload.sub !== "string" || !payload.sub) return null;
+    const provider = (payload as any).firebase?.sign_in_provider;
+    // Anonim oturumlara yapay zekâ verilmez
+    if (provider === "anonymous") return null;
+    return { uid: payload.sub, emailVerified: payload.email_verified === true || provider === "google.com" };
   } catch {
     return null;
   }
@@ -64,10 +73,18 @@ export async function handleAIRequest(
   body: unknown,
   authorization?: string | string[]
 ): Promise<GatewayResult> {
-  const uid = await verifyFirebaseUser(authorization);
-  if (!uid) {
+  const user = await verifyFirebaseUser(authorization);
+  if (!user) {
     return { status: 401, body: { error: "Yapay zekâ özelliklerini kullanmak için giriş yapmalısınız." } };
   }
+  // Sınırsız sahte hesapla ücretsiz kotanın tüketilmesini önler
+  if (!user.emailVerified && process.env.AI_REQUIRE_VERIFIED_EMAIL !== "false") {
+    return {
+      status: 403,
+      body: { error: "Yapay zekâ özellikleri için e-posta adresini doğrulamalısın. Gelen kutundaki bağlantıya tıkla.", code: "verify_email" },
+    };
+  }
+  const uid = user.uid;
   const limited = checkRateLimit(uid);
   if (limited) {
     return {
