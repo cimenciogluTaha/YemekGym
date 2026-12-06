@@ -2,6 +2,7 @@
 // Her isteğe kullanıcı bağlamını (profil, bugünkü kayıtlar, akıllı saat verisi) otomatik ekler.
 import { auth } from '../firebase';
 import { getMemoryLocal } from './userData';
+import { parseWithCatalog } from '../../lib/nutrition/index';
 
 export type AIAction =
   | 'generate-recipe'
@@ -92,7 +93,56 @@ export function buildUserContext() {
  * Yapay zekâ işlemini çağırır. Ağ hatası veya 4xx/5xx durumunda hata fırlatır;
  * sunucu AI'a ulaşamazsa yine 200 döner ve yanıtta `isAI: false` olur.
  */
+// ─── Metin ayrıştırma önbelleği ───────────────────────────────────
+// Aynı cümle tekrar yazılırsa sunucuya/yapay zekâya gitmeden önceki sonuç kullanılır (kota harcanmaz).
+const PARSE_CACHE_KEY = 'yemekgym_parse_cache';
+const PARSE_CACHE_MAX = 60;
+const PARSE_CACHE_TTL = 30 * 86_400_000;
+const normText = (t: unknown) => String(t ?? '').toLocaleLowerCase('tr-TR').replace(/\s+/g, ' ').trim();
+
+function readParseCache(text: string): any | null {
+  const all = readJSON<Record<string, { at: number; data: any }>>(PARSE_CACHE_KEY) || {};
+  const hit = all[normText(text)];
+  return hit && Date.now() - hit.at < PARSE_CACHE_TTL ? hit.data : null;
+}
+
+function writeParseCache(text: string, data: any) {
+  try {
+    const all = readJSON<Record<string, { at: number; data: any }>>(PARSE_CACHE_KEY) || {};
+    all[normText(text)] = { at: Date.now(), data };
+    const keys = Object.keys(all).sort((a, b) => all[b].at - all[a].at);
+    for (const k of keys.slice(PARSE_CACHE_MAX)) delete all[k];
+    localStorage.setItem(PARSE_CACHE_KEY, JSON.stringify(all));
+  } catch { /* depolama doluysa önbelleksiz devam */ }
+}
+
+/** İnternet yokken ya da sunucuya ulaşılamazken: telefondaki USDA tablosuyla ayrıştır (uydurma değer yok) */
+function localParse(text: string, reason: string) {
+  const r = parseWithCatalog(text);
+  const notes = [...r.notes];
+  if (r.unmatched.length) notes.push(`Tabloda bulunamadı, elle ekleyin: ${r.unmatched.join(', ')}`);
+  const time = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+  const stamp = Date.now();
+  return {
+    foods: r.foods.map((f, i) => ({ ...f, id: `loc-${stamp}-${i}`, time })),
+    mealName: '', assumptions: notes.join('. '),
+    isAI: r.confident, partial: r.unmatched.length > 0, offline: true,
+    error: r.foods.length ? undefined : `${reason} Yazdıkların telefondaki besin tablosunda bulunamadı; değerleri elle gir.`,
+  };
+}
+
+/** Önbellekten dönen sonuca yeni kimlik ve saat verilir (aynı öğün iki kez eklenebilsin). */
+function freshFoods(data: any) {
+  const time = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+  const stamp = Date.now();
+  return { ...data, cached: true, foods: (data.foods || []).map((f: any, i: number) => ({ ...f, id: `c-${stamp}-${i}`, time })) };
+}
+
 export async function callAI<T = any>(action: AIAction, body: Record<string, unknown> = {}): Promise<T> {
+  if (action === 'parse-food-text') {
+    const cached = readParseCache(body.text as string);
+    if (cached) return freshFoods(cached) as T;
+  }
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   try {
     const token = await auth.currentUser?.getIdToken();
@@ -102,6 +152,7 @@ export async function callAI<T = any>(action: AIAction, body: Record<string, unk
   }
 
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    if (action === 'parse-food-text') return localParse(String(body.text ?? ''), 'İnternet bağlantısı yok.') as T;
     throw new Error('İnternet bağlantısı yok. Bağlanınca tekrar dene.');
   }
   const ctrl = new AbortController();
@@ -115,6 +166,7 @@ export async function callAI<T = any>(action: AIAction, body: Record<string, unk
       signal: ctrl.signal,
     });
   } catch (e: any) {
+    if (action === 'parse-food-text') return localParse(String(body.text ?? ''), 'Sunucuya ulaşılamadı.') as T;
     throw new Error(e?.name === 'AbortError'
       ? 'Yapay zekâ çok uzun sürdü. Biraz sonra tekrar dene.'
       : 'Sunucuya ulaşılamadı. İnternet bağlantını kontrol edip tekrar dene.');
@@ -130,6 +182,9 @@ export async function callAI<T = any>(action: AIAction, body: Record<string, unk
       : s >= 500 ? 'Yapay zekâ şu an yanıt veremiyor. Biraz sonra tekrar dene.'
       : `İstek başarısız oldu (${s}).`;
     throw new Error(data?.error && s < 500 ? data.error : msg);
+  }
+  if (action === 'parse-food-text' && (data as any)?.isAI && !(data as any)?.partial && (data as any)?.foods?.length) {
+    writeParseCache(body.text as string, data);
   }
   return data as T;
 }

@@ -172,7 +172,22 @@ export function resolve(food: CatalogFood, grams: number, label: string): Resolv
 }
 
 /** Metni tablodan ayrıştırır (yapay zekâ yanıt vermediğinde). Bulunamayanları ayrıca döndürür. */
-export function parseWithCatalog(text: string): { foods: ResolvedFood[]; unmatched: string[]; notes: string[] } {
+// Miktar/birim/boyut dışında kalan sözcük sayısı: 0 ise cümle tablodan güvenle hesaplanabilir
+const FILLER = new Set(["bir", "iki", "üç", "dört", "beş", "altı", "yedi", "sekiz", "dokuz", "on", "yarım", "çeyrek", "buçuk",
+  "orta", "boy", "büyük", "küçük", "tam", "dolu", "silme", "tepeleme", "tane", "adet", "gram", "gr", "g", "sabah", "öğle", "öğlen", "akşam", "kahvaltıda", "kahvaltı"]);
+function leftoverWords(seg: string, start: number, end: number): number {
+  const rest = (seg.slice(0, start) + " " + seg.slice(end)).replace(/\d+(?:\.\d+)?/g, " ");
+  let r = " " + rest + " ";
+  for (const u of UNIT_WORDS) r = r.split(` ${u} `).join(" ");
+  return r.split(/[^a-zçğıöşüâî]+/u).filter((w) => w.length > 1 && !FILLER.has(w) && !UNIT_WORDS.includes(w)).length;
+}
+
+/**
+ * Metni tablodan ayrıştırır. Bulunamayanları ayrıca döndürür.
+ * confident: her parça yalnızca "miktar + birim + yiyecek"ten oluşuyor; yapay zekâya gerek yok.
+ */
+export function parseWithCatalog(text: string): { foods: ResolvedFood[]; unmatched: string[]; notes: string[]; confident: boolean } {
+  let confident = true;
   const foods: ResolvedFood[] = [];
   const unmatched: string[] = [];
   const notes: string[] = [];
@@ -187,6 +202,7 @@ export function parseWithCatalog(text: string): { foods: ResolvedFood[]; unmatch
     if (!hit) { unmatched.push(seg); continue; }
     const food = hit.food;
     const q = parseAmount(seg, hit.start, hit.end);
+    if (!q || leftoverWords(seg, hit.start, hit.end) > 0) confident = false;
     let grams: number | null = null;
     let label = "";
     if (q) {
@@ -202,5 +218,6 @@ export function parseWithCatalog(text: string): { foods: ResolvedFood[]; unmatch
     }
     foods.push(resolve(food, grams, `${label} (≈${Math.round(grams)} g)`));
   }
-  return { foods, unmatched, notes };
+  if (!foods.length || unmatched.length || notes.length || /yarı|yarısı|kısmı|çeyreği|hariç|olmadan|(^|\s)az(\s|$)|azıcık/u.test(lower(text))) confident = false;
+  return { foods, unmatched, notes, confident };
 }

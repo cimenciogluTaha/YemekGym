@@ -335,6 +335,16 @@ const parseFoodText: Handler = async (body) => {
   const input = text(body.text, "", 1000);
   if (!input) return bad("İçerik boş olamaz.");
 
+  // Basit cümleler ("2 haşlanmış yumurta, 30 g zeytin") doğrudan tablodan: yapay zekâ kotası harcanmaz
+  const direct = parseWithCatalog(input);
+  if (direct.confident) {
+    const t = nowTime(), st = Date.now();
+    return ok({
+      foods: direct.foods.map((f, i) => ({ ...f, id: `tbl-${st}-${i}`, time: t })),
+      mealName: "", assumptions: "", isAI: true, provider: "table",
+    });
+  }
+
   // Yapay zekâ yalnızca "ne, ne kadar" bilgisini çıkarır; besin değerleri USDA tablosundan hesaplanır.
   const prompt =
     `Aşağıdaki metindeki tüm yiyecekleri ve malzemeleri miktarlarıyla çıkar.\n` +

@@ -296,7 +296,9 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
         setCombineAsMeal(!!name);
         if (!data.isAI) {
           // Yapay zekâ yanıt vermedi: yalnızca USDA tablosunda bulunanlar hesaplandı, uydurma değer yok
-          setParserError(data.partial
+          setParserError(data.offline
+            ? (data.partial ? 'İnternet yok: tabloda bulunanlar telefondaki USDA tablosuyla hesaplandı; eksikleri elle ekle.' : 'İnternet yok: değerler telefondaki USDA tablosundan. Miktarları kontrol edip ekle, kayıt bağlantı gelince eşitlenir.')
+            : data.partial
             ? 'Yapay zekâ şu an yanıt vermedi. Tabloda bulunanlar USDA değerleriyle hesaplandı; eksik kalanları elle ekle.'
             : 'Yapay zekâ şu an yanıt vermedi; değerler USDA tablosundan hesaplandı. Miktarları kontrol edip ekle.');
         } else if (triggerNotification) {
