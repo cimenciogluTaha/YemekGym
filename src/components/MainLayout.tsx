@@ -802,12 +802,12 @@ export default function MainLayout() {
     const run = () => {
       let proteinGoal = 0;
       try { proteinGoal = Number(JSON.parse(localStorage.getItem('vitacore_profile_macros') || '{}').protein) || 0; } catch { /* yok say */ }
-      updateSmartReminders({ protein: totalProtein, proteinGoal, steps: dailyLog.stepsCount || 0 }).catch(() => {});
+      updateSmartReminders({ protein: totalProtein, proteinGoal, steps: dailyLog.stepsCount || 0, mealTimes: dailyLog.foodLogs.map(f => f.time) }).catch(() => {});
     };
     const t = setTimeout(run, 1500);
     const iv = setInterval(run, 10 * 60 * 1000);
     return () => { clearTimeout(t); clearInterval(iv); };
-  }, [totalProtein, dailyLog.stepsCount, remindersVersion]);
+  }, [totalProtein, dailyLog.stepsCount, dailyLog.foodLogs.length, remindersVersion]);
 
   // Android ana ekran widget'ını güncel tut
   useEffect(() => {
