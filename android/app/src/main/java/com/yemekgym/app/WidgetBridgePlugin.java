@@ -35,6 +35,19 @@ public class WidgetBridgePlugin extends Plugin {
         call.resolve(new JSObject());
     }
 
+    /** Widget'tan uygulama kapalıyken eklenen suyu verir ve sıfırlar: { ml, date, oldMl, oldDate } */
+    @PluginMethod
+    public void takePendingWater(PluginCall call) {
+        SharedPreferences p = getContext().getSharedPreferences(TodayWidget.PREFS, Context.MODE_PRIVATE);
+        JSObject r = new JSObject();
+        r.put("ml", p.getInt("pendingWater", 0));
+        r.put("date", p.getString("pendingDate", ""));
+        r.put("oldMl", p.getInt("pendingWaterOld", 0));
+        r.put("oldDate", p.getString("pendingDateOld", ""));
+        p.edit().putInt("pendingWater", 0).putInt("pendingWaterOld", 0).apply();
+        call.resolve(r);
+    }
+
     /** Tema değişince sistem çubuklarının arka planı ve simge rengi (Android 15+ dahil). */
     @PluginMethod
     public void setSystemBars(PluginCall call) {

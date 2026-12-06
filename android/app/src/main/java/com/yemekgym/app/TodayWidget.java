@@ -9,6 +9,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.widget.RemoteViews;
+import android.widget.Toast;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
@@ -16,6 +17,37 @@ import java.util.Locale;
 /** Ana ekran widget'ı: kalan kalori, su, adım ve protein; tek dokunuşla su ekleme. */
 public class TodayWidget extends AppWidgetProvider {
     static final String PREFS = "yemekgym_widget";
+    static final String ACTION_ADD_WATER = "com.yemekgym.app.ADD_WATER";
+    static final int WATER_STEP = 250;
+
+    /**
+     * Widget'taki "+su" düğmesi: uygulamayı açmadan 250 ml ekler. Miktar "pendingWater"da birikir,
+     * uygulama açılınca WidgetBridge.takePendingWater ile günlüğe aktarılır.
+     */
+    @Override
+    public void onReceive(Context ctx, Intent intent) {
+        super.onReceive(ctx, intent);
+        if (!ACTION_ADD_WATER.equals(intent.getAction())) return;
+        SharedPreferences p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+        SharedPreferences.Editor e = p.edit();
+        if (!today.equals(p.getString("date", ""))) {
+            // Yeni gün: widget'taki günlük değerleri sıfırla
+            e.putString("date", today).putInt("kcalEaten", 0).putInt("water", 0).putInt("steps", 0).putInt("protein", 0);
+        }
+        // Bekleyen miktar başka bir güne aitse önce o gün kalır; yeni gün için ayrı sayaç tutulmaz,
+        // bu yüzden tarih değiştiyse uygulama bekleyeni o günün kaydına yazar (bkz. JS tarafı).
+        String pendingDate = p.getString("pendingDate", "");
+        int pending = p.getInt("pendingWater", 0);
+        if (pending > 0 && !today.equals(pendingDate)) {
+            e.putInt("pendingWaterOld", p.getInt("pendingWaterOld", 0) + pending).putString("pendingDateOld", pendingDate);
+            pending = 0;
+        }
+        int water = (today.equals(p.getString("date", "")) ? p.getInt("water", 0) : 0) + WATER_STEP;
+        e.putInt("water", water).putInt("pendingWater", pending + WATER_STEP).putString("pendingDate", today).apply();
+        refreshAll(ctx);
+        Toast.makeText(ctx, "💧 +" + WATER_STEP + " ml su eklendi", Toast.LENGTH_SHORT).show();
+    }
 
     @Override
     public void onUpdate(Context ctx, AppWidgetManager mgr, int[] ids) {
@@ -72,7 +104,9 @@ public class TodayWidget extends AppWidgetProvider {
         v.setProgressBar(R.id.w_protein_bar, 100, pct(protein, proteinGoal), false);
 
         v.setOnClickPendingIntent(R.id.w_root, deepLink(ctx, "dashboard", 1));
-        v.setOnClickPendingIntent(R.id.w_add_water, deepLink(ctx, "water", 2));
+        Intent add = new Intent(ctx, TodayWidget.class).setAction(ACTION_ADD_WATER);
+        v.setOnClickPendingIntent(R.id.w_add_water,
+            PendingIntent.getBroadcast(ctx, 2, add, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         v.setOnClickPendingIntent(R.id.w_add_photo, deepLink(ctx, "photo", 3));
         return v;
     }

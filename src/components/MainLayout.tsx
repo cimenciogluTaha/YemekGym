@@ -45,7 +45,8 @@ import {
   Target,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { tap, listenShortcuts, updateWidget } from '../utils/native';
+import { tap, listenShortcuts, updateWidget, takeWidgetWater } from '../utils/native';
+import { App as CapApp } from '@capacitor/app';
 import { useMobileGestures } from '../hooks/useMobileGestures';
 import { pullLogs, readLog, streak as logStreak } from '../utils/logStore';
 import { PRELOADED_RECIPES, PRELOADED_WORKOUTS_LIST } from '../data';
@@ -237,6 +238,34 @@ export default function MainLayout() {
       await new Promise(r => setTimeout(r, 600));
     },
   });
+
+  // Widget'ın "+su" düğmesiyle uygulama kapalıyken eklenen suyu günlüğe aktar (açılışta ve öne gelince)
+  const logDateRef = useRef(dailyLog.date);
+  logDateRef.current = dailyLog.date;
+  useEffect(() => {
+    const apply = async () => {
+      const items = await takeWidgetWater();
+      let total = 0;
+      for (const { date, ml } of items) {
+        if (date === logDateRef.current) {
+          total += ml;
+          setDailyLog(prev => ({ ...prev, waterConsumed: Math.min(prev.waterConsumed + ml, 7500) }));
+        } else {
+          // Başka güne ait (widget dün kullanıldı): o günün kaydına yaz
+          try {
+            const k = `vitacore_log_${date}`;
+            const old = JSON.parse(localStorage.getItem(k) || 'null');
+            if (old) localStorage.setItem(k, JSON.stringify({ ...old, waterConsumed: Math.min((old.waterConsumed || 0) + ml, 7500) }));
+          } catch { /* yok say */ }
+        }
+      }
+      if (total > 0) triggerNotification(`💧 Widget'tan eklenen ${total} ml su kaydedildi.`);
+    };
+    apply();
+    let h: { remove: () => void } | null = null;
+    CapApp.addListener('appStateChange', ({ isActive }) => { if (isActive) apply(); }).then(x => { h = x; }).catch(() => {});
+    return () => h?.remove();
+  }, []);
 
   // Uygulama kısayolları / widget / ?action= bağlantıları
   useEffect(() => listenShortcuts((a) => {

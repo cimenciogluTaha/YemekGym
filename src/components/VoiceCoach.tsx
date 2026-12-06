@@ -15,7 +15,11 @@ import { rememberFoods, type QuickFood } from '../utils/quickFoods';
 interface ChatMessage {
   sender: 'user' | 'coach';
   text: string;
+  /** Çevrimdışı "bekliyor" notu (bağlantı gelince kaldırılır, koça geçmiş olarak gönderilmez) */
+  pending?: boolean;
 }
+
+const COACH_PENDING_KEY = 'yemekgym_coach_pending';
 
 interface ParsedFood {
   id: string;
@@ -154,19 +158,32 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
     coachVoice.toggle();
   };
 
-  const handleSendMessage = async (text: string) => {
+  // Çevrimdışı kuyruk: internet yokken sorulan soru saklanır, bağlantı gelince otomatik gönderilir
+  const messagesRef = useRef(messages);
+  messagesRef.current = messages;
+  const flushingRef = useRef(false);
+
+  const handleSendMessage = async (text: string, alreadyShown = false) => {
     if (!text.trim()) return;
 
-    const updatedMessages = [...messages, { sender: 'user', text }];
-    setMessages(updatedMessages);
-    setInputText('');
+    const history = messagesRef.current.filter(m => !m.pending);
+    if (!alreadyShown) {
+      setMessages(prev => [...prev, { sender: 'user', text }]);
+      setInputText('');
+    }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      const queue: string[] = JSON.parse(localStorage.getItem(COACH_PENDING_KEY) || '[]');
+      localStorage.setItem(COACH_PENDING_KEY, JSON.stringify([...queue, text].slice(-5)));
+      setMessages(prev => [...prev, { sender: 'coach', pending: true, text: '📶 İnternet yok. Sorunu sakladım; bağlantı gelince cevaplayacağım.' }]);
+      return;
+    }
     setLoadingCoach(true);
 
     try {
       const data = await callAI('voice-coach', {
         message: text,
         // Koçun sohbeti hatırlaması için son mesajları gönder (sunucu son 12'sini kullanır).
-        history: messages.map(m => ({ role: m.sender === 'user' ? 'user' : 'assistant', text: m.text }))
+        history: history.map(m => ({ role: m.sender === 'user' ? 'user' : 'assistant', text: m.text }))
       });
       const reply = data.reply || "Sağlıklı günler! Size yardımcı olmaya devam ediyorum.";
 
@@ -202,6 +219,28 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
       setLoadingCoach(false);
     }
   };
+
+  useEffect(() => {
+    const flush = async () => {
+      if (flushingRef.current || navigator.onLine === false) return;
+      let queue: string[] = [];
+      try { queue = JSON.parse(localStorage.getItem(COACH_PENDING_KEY) || '[]'); } catch { /* bozuk */ }
+      if (!queue.length) return;
+      flushingRef.current = true;
+      localStorage.removeItem(COACH_PENDING_KEY);
+      // "İnternet yok" notlarını kaldır; sorular sohbette zaten görünüyor (ya da önceki oturumdan geliyorsa ekle)
+      setMessages(prev => {
+        const kept = prev.filter(m => !m.pending);
+        const missing = queue.filter(q => !kept.some(m => m.sender === 'user' && m.text === q));
+        return [...kept, ...missing.map(q => ({ sender: 'user', text: q }))];
+      });
+      try { for (const q of queue) await handleSendMessage(q, true); } finally { flushingRef.current = false; }
+    };
+    flush();
+    window.addEventListener('online', flush);
+    return () => window.removeEventListener('online', flush);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // --- Actions for Tab 2 (Voice Parser - Sesle Logla) ---
   // Uzun malzeme listeleri için kısa duraklamalarda kesilmez; kullanıcı durdurunca biter

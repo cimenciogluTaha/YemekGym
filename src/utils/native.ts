@@ -70,6 +70,7 @@ interface WidgetData {
 }
 const WidgetBridge = registerPlugin<{
   update(d: WidgetData): Promise<void>;
+  takePendingWater(): Promise<{ ml: number; date: string; oldMl: number; oldDate: string }>;
   setSystemBars(o: { color: string; light: boolean }): Promise<void>;
 }>('WidgetBridge');
 
@@ -77,6 +78,18 @@ const WidgetBridge = registerPlugin<{
 export function setSystemBars(color: string, light: boolean) {
   if (!isNativeApp() || Capacitor.getPlatform() !== 'android') return;
   WidgetBridge.setSystemBars({ color, light }).catch(() => { /* eski APK: yöntem yok */ });
+}
+
+/** Widget'tan uygulama kapalıyken eklenen suyu alır (alınan miktar sıfırlanır). */
+export async function takeWidgetWater(): Promise<{ date: string; ml: number }[]> {
+  if (!isNativeApp() || Capacitor.getPlatform() !== 'android') return [];
+  try {
+    const r = await WidgetBridge.takePendingWater();
+    const out: { date: string; ml: number }[] = [];
+    if (r.oldMl > 0 && r.oldDate) out.push({ date: r.oldDate, ml: r.oldMl });
+    if (r.ml > 0 && r.date) out.push({ date: r.date, ml: r.ml });
+    return out;
+  } catch { return []; } // eski APK: yöntem yok
 }
 
 let lastWidget = '';
