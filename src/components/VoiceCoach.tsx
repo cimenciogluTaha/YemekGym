@@ -21,7 +21,17 @@ interface ParsedFood {
   carbs: number;
   fat: number;
   time: string;
+  /** Değerin kaynağı: USDA tablosu, USDA malzemeleriyle standart tarif ya da yapay zekâ tahmini */
+  source?: 'usda' | 'recipe' | 'ai';
+  grams?: number;
+  ref?: string;
 }
+
+const SOURCE_BADGE: Record<string, { label: string; cls: string }> = {
+  usda: { label: 'USDA', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/25' },
+  recipe: { label: 'Tarif', cls: 'bg-sky-500/15 text-sky-300 border-sky-500/25' },
+  ai: { label: 'Tahmini', cls: 'bg-amber-500/15 text-amber-300 border-amber-500/30' },
+};
 
 interface VoiceCoachProps {
   onAddParsedFoods?: (foods: ParsedFood[]) => void;
@@ -221,6 +231,8 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
         id: `meal-${Date.now()}`,
         name: `${name} (${foods.map(f => f.name).join(', ')})`.slice(0, 160),
         ...totals,
+        source: foods.some(f => f.source === 'ai' || !f.source) ? 'ai' : 'usda',
+        grams: foods.reduce((a, f) => a + (f.grams || 0), 0) || undefined,
         time: foods[0].time || new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
       }];
     } else {
@@ -265,9 +277,13 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
       const data = await callAI('parse-food-text', { text: input });
       if (data.foods?.length) {
         const name: string = data.mealName || '';
+        const estimated = (data.foods as ParsedFood[]).filter(f => f.source === 'ai').length;
         if (fromVoice && autoAdd && data.isAI) {
           addFoods(data.foods, name, true);
-          if (data.assumptions && triggerNotification) triggerNotification(`ℹ️ ${data.assumptions}`);
+          if (triggerNotification) {
+            if (estimated) triggerNotification(`ℹ️ ${estimated} kalem tabloda yok, yapay zekâ tahmini kullanıldı. Günlükten kontrol edebilirsin.`);
+            else if (data.assumptions) triggerNotification(`ℹ️ ${data.assumptions}`);
+          }
           return;
         }
         setResults(data.foods);
@@ -275,10 +291,15 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
         setMealName(name);
         setAssumptions(data.assumptions || '');
         setCombineAsMeal(!!name);
-        if (fromVoice && autoAdd && !data.isAI) {
-          setParserError('Yapay zekâ şu an yanıt veremedi; değerler tahmini. Kontrol edip elle ekleyin.');
+        if (!data.isAI) {
+          // Yapay zekâ yanıt vermedi: yalnızca USDA tablosunda bulunanlar hesaplandı, uydurma değer yok
+          setParserError(data.partial
+            ? 'Yapay zekâ şu an yanıt vermedi. Tabloda bulunanlar USDA değerleriyle hesaplandı; eksik kalanları elle ekle.'
+            : 'Yapay zekâ şu an yanıt vermedi; değerler USDA tablosundan hesaplandı. Miktarları kontrol edip ekle.');
         } else if (triggerNotification) {
-          triggerNotification('✨ Öğünleriniz başarıyla ayrıştırıldı!');
+          triggerNotification(estimated
+            ? `✨ Ayrıştırıldı — ${estimated} kalem tabloda yok, tahmini değer (sarı etiket)`
+            : '✨ Ayrıştırıldı — değerler USDA tablosundan');
         }
       } else {
         setParserError(data.error || 'Ayrıştırma yapılamadı. Manuel değerleri ekleyebilirsiniz.');
@@ -660,6 +681,10 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
                           </label>
                         )}
                         {assumptions && <p className="text-[9px] text-amber-300/80 leading-snug">ℹ️ {assumptions}</p>}
+                        <p className="text-[9px] text-gray-500 leading-snug">
+                          Değerler <b className="text-emerald-400/90">USDA FoodData Central</b> tablosundan hesaplanır.
+                          {results.some(r => r.source === 'ai') && <> <b className="text-amber-300/90">Tahmini</b> etiketliler tabloda olmadığı için yapay zekâ tahminidir; kontrol et.</>}
+                        </p>
                       </div>
                     );
                   })()}
@@ -685,8 +710,18 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
                               className="w-3.5 h-3.5 rounded text-emerald-500 bg-[#0F1117] border-white/10 cursor-pointer focus:ring-0"
                             />
                             <div>
-                              <p className="text-[11px] font-bold text-white leading-none">{food.name}</p>
-                              <span className="text-[9px] text-gray-500 font-mono">Zaman: {food.time}</span>
+                              <p className="text-[11px] font-bold text-white leading-tight">{food.name}</p>
+                              <span className="flex items-center gap-1.5 mt-0.5">
+                                {food.source && SOURCE_BADGE[food.source] && (
+                                  <span
+                                    title={food.ref || ''}
+                                    className={`text-[8px] font-bold uppercase tracking-wide px-1.5 py-[1px] rounded-full border ${SOURCE_BADGE[food.source].cls}`}
+                                  >
+                                    {SOURCE_BADGE[food.source].label}
+                                  </span>
+                                )}
+                                <span className="text-[9px] text-gray-500 font-mono">{food.grams ? `≈${food.grams} g · ` : ''}{food.time}</span>
+                              </span>
                             </div>
                           </div>
 

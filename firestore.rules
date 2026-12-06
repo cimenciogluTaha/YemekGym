@@ -82,12 +82,15 @@ service cloud.firestore {
     match /recipes/{recipeId} {
       allow read: if isSignedIn();
 
+      // Yeni tarif: sahte beğeni/yorum ile başlayamaz
       allow create: if isSignedIn()
         && request.resource.data.authorId == request.auth.uid
         && isShortString(request.resource.data.title, 200)
         && isShortString(request.resource.data.description, 5000)
         && request.resource.data.likes == 0
-        && request.resource.data.comments == 0;
+        && request.resource.data.likedBy == []
+        && request.resource.data.comments == 0
+        && (!('commentsList' in request.resource.data) || request.resource.data.commentsList == []);
 
       allow update: if isSignedIn() && (
         // Yazar: başlık ve açıklamayı düzenler
@@ -95,16 +98,71 @@ service cloud.firestore {
           && onlyChanges(['title', 'description'])
           && isShortString(request.resource.data.title, 200)
           && isShortString(request.resource.data.description, 5000))
-        // Herkes: yalnızca kendi beğenisini ekler/kaldırır
+        // Herkes: yalnızca kendi beğenisini ekler/kaldırır; sayı her zaman listenin uzunluğu
         || (onlyChanges(['likes', 'likedBy'])
+          && request.resource.data.likedBy is list
+          && request.resource.data.likes == request.resource.data.likedBy.size()
           && (request.resource.data.likedBy.toSet().difference(resource.data.likedBy.toSet()) == [request.auth.uid].toSet()
-              || resource.data.likedBy.toSet().difference(request.resource.data.likedBy.toSet()) == [request.auth.uid].toSet()))
-        // Herkes: yorum ekler/siler (en fazla 500 yorum)
+              || resource.data.likedBy.toSet().difference(request.resource.data.likedBy.toSet()) == [request.auth.uid].toSet())
+          && request.resource.data.likedBy.toSet().size() == request.resource.data.likedBy.size())
+        // Yorum sayacı: yalnızca aynı anda gerçekten eklenen/silinen yorumla birlikte ±1
+        || (onlyChanges(['comments', 'lastCommentId']) && commentCounterOk(recipeId))
+        // Eski (gömülü) yorumlar: yalnızca tarif sahibi kaldırabilir, ekleme/değiştirme yok
+        || (resource.data.authorId == request.auth.uid
+          && onlyChanges(['commentsList', 'comments'])
+          && resource.data.commentsList.hasAll(request.resource.data.commentsList)
+          && request.resource.data.commentsList.size() < resource.data.commentsList.size()
+          && request.resource.data.comments == resource.data.comments
+               - (resource.data.commentsList.size() - request.resource.data.commentsList.size()))
+        // Eski (gömülü) yorumlar: kendi yorumunu kaldırma (silinen tek öğe kişinin olmalı)
         || (onlyChanges(['commentsList', 'comments'])
-          && request.resource.data.commentsList.size() <= 500)
+          && request.resource.data.commentsList.size() == resource.data.commentsList.size() - 1
+          && resource.data.commentsList.hasAll(request.resource.data.commentsList)
+          && request.resource.data.comments == resource.data.comments - 1
+          && legacyRemovedIsMine(resource.data.commentsList, request.resource.data.commentsList))
       );
 
       allow delete: if isSignedIn() && resource.data.authorId == request.auth.uid;
+
+      // Yorumlar: her biri ayrı belge; yalnızca yazarı (ya da tarif sahibi) silebilir, kimse değiştiremez
+      match /comments/{commentId} {
+        allow read: if isSignedIn();
+        allow create: if isSignedIn()
+          && isValidId(commentId)
+          && request.resource.data.keys().hasOnly(['authorId', 'author', 'text', 'createdAt'])
+          && request.resource.data.authorId == request.auth.uid
+          && isShortString(request.resource.data.author, 60)
+          && isShortString(request.resource.data.text, 1000)
+          && request.resource.data.text.size() > 0
+          && request.resource.data.createdAt == request.time
+          && exists(/databases/$(database)/documents/recipes/$(recipeId));
+        allow update: if false;
+        allow delete: if isSignedIn()
+          && (resource.data.authorId == request.auth.uid
+              || get(/databases/$(database)/documents/recipes/$(recipeId)).data.authorId == request.auth.uid);
+      }
+    }
+
+    function commentPath(recipeId, commentId) {
+      return /databases/$(database)/documents/recipes/$(recipeId)/comments/$(commentId);
+    }
+
+    // Sayaç +1: lastCommentId yeni oluşturulan (önceden olmayan) yoruma işaret etmeli
+    // Sayaç -1: lastCommentId bu işlemde silinen yoruma işaret etmeli
+    function commentCounterOk(recipeId) {
+      let id = request.resource.data.lastCommentId;
+      return id is string && isValidId(id) && (
+        (request.resource.data.comments == resource.data.comments + 1
+          && !exists(commentPath(recipeId, id)) && existsAfter(commentPath(recipeId, id)))
+        || (request.resource.data.comments == resource.data.comments - 1
+          && exists(commentPath(recipeId, id)) && !existsAfter(commentPath(recipeId, id)))
+      );
+    }
+
+    // Eski listeden tek öğe kalktı: o öğenin yazarı isteyen kişi mi?
+    function legacyRemovedIsMine(before, after) {
+      let mine = before.removeAll(after);
+      return mine.size() == 1 && mine[0].authorId == request.auth.uid;
     }
 
     // ─── Arkadaşlık istekleri: yalnızca taraflar görür ───────────────
