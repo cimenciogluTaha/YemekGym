@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Sparkles, Scale, Moon, Scan, ShoppingBag, FileText, Heart } from 'lucide-react';
+import { Sparkles, Scale, Moon, Scan, ShoppingBag, FileText, Heart, Crown } from 'lucide-react';
+import PremiumGate from './PremiumGate';
+import { PREMIUM_FEATURES, usePremium } from '../utils/premium';
 import ProgressCharts from './ProgressCharts';
 import SleepCircadianTracker from './SleepCircadianTracker';
 import BarcodeScanner from './BarcodeScanner';
@@ -32,6 +34,8 @@ export default function PremiumHub({
   onAddFoodFromBarcode
 }: PremiumHubProps) {
   const [activeSection, setActiveSection] = useState<PremiumSection>('charts');
+  const premium = usePremium();
+  const locked = (id: string) => !premium.isPremium && id in PREMIUM_FEATURES;
 
   const SECTIONS = [
     { id: 'charts', label: 'Biyometrik Grafikler', desc: 'Ağırlık & Kalori Dengesi', icon: Scale, color: 'text-emerald-400 border-emerald-500/10' },
@@ -78,7 +82,10 @@ export default function PremiumHub({
                   : 'bg-[#121620] border-white/5 hover:bg-[#1A1E29]'
               }`}
             >
-              <Icon className={`w-5 h-5 ${active ? 'text-purple-400' : 'text-gray-400'} transition-all`} />
+              <div className="flex items-center justify-between w-full">
+                <Icon className={`w-5 h-5 ${active ? 'text-purple-400' : 'text-gray-400'} transition-all`} />
+                {locked(sec.id) && <Crown className="w-3.5 h-3.5 text-amber-500" aria-label="Premium" />}
+              </div>
               <div>
                 <span className={`text-xs block font-black leading-tight ${active ? 'text-white' : 'text-gray-300'}`}>{sec.label}</span>
                 <span className="text-[9px] text-gray-400 mt-0.5 block line-clamp-1">{sec.desc}</span>
@@ -91,16 +98,18 @@ export default function PremiumHub({
       {/* RENDER ACTIVE MODULAR WORKSPACE */}
       <div className="transition-all duration-300">
         {activeSection === 'charts' && (
-          <ProgressCharts
-            currentWeight={currentWeight}
-            onWeightUpdated={onWeightUpdated}
-            dailyLogCalConsumed={totalCaloriesConsumed}
-            dailyLogCalBurned={totalCaloriesBurned}
-          />
+          <PremiumGate feature="charts">
+            <ProgressCharts
+              currentWeight={currentWeight}
+              onWeightUpdated={onWeightUpdated}
+              dailyLogCalConsumed={totalCaloriesConsumed}
+              dailyLogCalBurned={totalCaloriesBurned}
+            />
+          </PremiumGate>
         )}
 
         {activeSection === 'sleep' && (
-          <SleepCircadianTracker />
+          <PremiumGate feature="sleep"><SleepCircadianTracker /></PremiumGate>
         )}
 
         {activeSection === 'barcode' && (
@@ -110,18 +119,20 @@ export default function PremiumHub({
         )}
 
         {activeSection === 'shopping' && (
-          <ShoppingListTab />
+          <PremiumGate feature="shopping"><ShoppingListTab /></PremiumGate>
         )}
 
         {activeSection === 'report' && (
-          <ReportGenerator 
-            currentWeight={currentWeight}
-            foodLogs={foodLogs}
-            exerciseLogs={exerciseLogs}
-            waterConsumed={waterConsumed}
-            waterLimit={waterLimit}
-            calorieGoal={calorieGoal}
-          />
+          <PremiumGate feature="report">
+            <ReportGenerator 
+              currentWeight={currentWeight}
+              foodLogs={foodLogs}
+              exerciseLogs={exerciseLogs}
+              waterConsumed={waterConsumed}
+              waterLimit={waterLimit}
+              calorieGoal={calorieGoal}
+            />
+          </PremiumGate>
         )}
 
         {activeSection === 'cycle' && (

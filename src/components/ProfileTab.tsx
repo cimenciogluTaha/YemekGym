@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { PremiumStatusCard } from './PremiumGate';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db, auth, handleFirestoreError, OperationType } from '../firebase';
 import { Scale, Heart, Shield, Award, Sparkles, Save, Calculator, AlertTriangle, ArrowRightLeft, Sun, Moon } from 'lucide-react';
@@ -537,6 +538,7 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
           </div>
         </div>
       </div>
+      <PremiumStatusCard />
       <AccountPrivacyCard />
     </div>
   );
