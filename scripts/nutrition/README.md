@@ -8,9 +8,12 @@ Kaynak veri: USDA FoodData Central, SR Legacy (2018-04) — kamu malı (CC0).
 ```
 python build_table.py FoodData_Central_sr_legacy_food_csv_2018-04.zip sr.json
 python build_catalog.py catalog_src.py sr.json catalog.json
+python write_ts.py catalog.json ../../lib/nutrition/catalog.ts
 ```
 
-Ardından `catalog.json` içeriği `lib/nutrition/catalog.ts` içindeki `CATALOG` dizisine yazılır.
+`write_ts.py`, `catalog.json` içeriğini `lib/nutrition/catalog.ts` içindeki `CATALOG` dizisine yazar.
+
+Kaşar peyniri için USDA'da birebir karşılık yok; en yakın yarı sert peynir olan provolon değerleri kullanılır ve adında belirtilir.
 
 Yeni yiyecek eklemek için `catalog_src.py` içindeki `FOODS` (USDA açıklamasıyla birebir) ya da
 `RECIPES` (USDA malzemelerinden standart tarif) listesine satır ekleyip betikleri yeniden çalıştırın.
