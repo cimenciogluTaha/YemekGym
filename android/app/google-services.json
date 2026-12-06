@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "548968871003",
+    "project_id": "yemekgym-48c92",
+    "storage_bucket": "yemekgym-48c92.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:548968871003:android:93dcf1c0763647af0c3b7e",
+        "android_client_info": {
+          "package_name": "com.yemekgym.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "548968871003-7krept4ftemd9bnd5hve85u1vvo46jeu.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.yemekgym.app",
+            "certificate_hash": "9e7c98d6d58fec382179e1dc4dacbeffc9a9376b"
+          }
+        },
+        {
+          "client_id": "548968871003-uvoolquc7ets5h1iuvl569mamffv2lto.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDfGa3XddVmMJT74zU7B5vxI23pWp86LAg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "548968871003-uvoolquc7ets5h1iuvl569mamffv2lto.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

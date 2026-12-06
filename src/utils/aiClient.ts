@@ -20,7 +20,7 @@ export const PROFILE_STORAGE_KEY = 'vitacore_user_profile';
 export const HEALTH_META_KEY = 'vitacore_health_meta';
 
 // Android (Capacitor) derlemesinde API başka bir sunucudadır: VITE_API_BASE_URL ile verilir.
-const API_BASE: string = ((import.meta as any).env?.VITE_API_BASE_URL || '').replace(/\/$/, '');
+export const API_BASE: string = ((import.meta as any).env?.VITE_API_BASE_URL || '').replace(/\/$/, '');
 
 function readJSON<T = any>(key: string): T | null {
   try {

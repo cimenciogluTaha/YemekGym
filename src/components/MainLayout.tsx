@@ -46,6 +46,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { tap, listenShortcuts, updateWidget, takeWidgetWater } from '../utils/native';
+import { initPush, clearPushToken } from '../utils/push';
 import { App as CapApp } from '@capacitor/app';
 import { useMobileGestures } from '../hooks/useMobileGestures';
 import { pullLogs, readLog, streak as logStreak } from '../utils/logStore';
@@ -267,6 +268,16 @@ export default function MainLayout() {
     CapApp.addListener('appStateChange', ({ isActive }) => { if (isActive) apply(); }).then(x => { h = x; }).catch(() => {});
     return () => h?.remove();
   }, []);
+
+  // Anlık bildirimler: izin zaten verilmişse kaydol; bildirime dokununca ilgili sekmeyi aç
+  useEffect(() => {
+    if (!currentUser?.uid) return;
+    initPush(
+      currentUser.uid,
+      (tab) => setActiveTab((TAB_ORDER.includes(tab) ? tab : 'social') as ActiveTab),
+      (title, body) => toast(`${title}${body ? ` — ${body}` : ''}`, { icon: '🔔', duration: 5000 }),
+    );
+  }, [currentUser?.uid]);
 
   // Uygulama kısayolları / widget / ?action= bağlantıları
   useEffect(() => listenShortcuts((a, source) => {
@@ -601,6 +612,7 @@ export default function MainLayout() {
 
   const handleSignOut = async () => {
     try {
+      await clearPushToken(auth.currentUser?.uid);
       await signOut(auth);
       triggerNotification("🚪 Güvenli çıkış yapıldı.");
     } catch (err: any) {

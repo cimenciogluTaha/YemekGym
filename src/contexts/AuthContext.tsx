@@ -3,6 +3,7 @@ import { User, onAuthStateChanged, signOut } from 'firebase/auth';
 import { doc, setDoc } from 'firebase/firestore';
 import { auth, db } from '../firebase';
 import { claimLocalData } from '../utils/localOwner';
+import { clearPushToken } from '../utils/push';
 import { startCloudBackup } from '../utils/cloudBackup';
 
 interface AuthContextType {
@@ -50,6 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = async () => {
     try {
+      await clearPushToken(auth.currentUser?.uid);
       await signOut(auth);
     } catch (error) {
       console.error("Çıkış yapılırken hata oluştu:", error);

@@ -13,6 +13,10 @@
         android:theme="@style/AppTheme">
         <!-- Barkod tarayıcı modülü (Google ML Kit, cihaz içinde) kurulumda indirilsin -->
         <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui" />
+        <!-- FCM: uygulama kapalıyken gelen bildirimlerin simgesi, rengi ve kanalı -->
+        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_yemekgym" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/yg_notification" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="social" />
 
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"

@@ -263,6 +263,18 @@ service cloud.firestore {
         && (resource.data.senderId == request.auth.uid || resource.data.receiverId == request.auth.uid);
     }
 
+    // ─── Anlık bildirim belirteci: yalnızca sahibi (sunucu servis hesabıyla okur) ──
+    match /pushTokens/{userId} {
+      allow get, delete: if isOwner(userId);
+      allow create, update: if isOwner(userId)
+        && request.resource.data.keys().hasOnly(['token', 'platform', 'updatedAt'])
+        && request.resource.data.token is string
+        && request.resource.data.token.size() > 0 && request.resource.data.token.size() <= 1024
+        && request.resource.data.platform == 'android'
+        && request.resource.data.updatedAt == request.time;
+    }
+    // pushSent/{id}: sunucunun tekrar bildirim kaydı — istemciye kapalı (varsayılan kural)
+
     // ─── Düellolar: yalnızca taraflar görür ─────────────────────────
     match /duels/{duelId} {
       allow read: if isSignedIn()

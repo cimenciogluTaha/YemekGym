@@ -105,6 +105,16 @@ await t("Davetle deneme hakkı sıfırlanamaz", async () => { await seedCode(); 
 await t("Ücretli plan davetle ezilemez", async () => { await seedCode(); await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), "entitlements/bob"), { plan: "premium", startedAt: new Date(), days: 365, trialUsed: true })); return redeem("bob", "KOD123abc", 30, { trialUsed: true }); }, false);
 await t("Kod listesi okunamaz", () => import("firebase/firestore").then(m => m.getDocs(collection(db("bob"), "inviteCodes"))), false);
 await t("Kod oluşturulamaz", () => setDoc(doc(db("bob"), "inviteCodes/BENIMKOD1"), { days: 999, maxUses: 999, uses: 0 }), false);
+// ─── Anlık bildirim belirteci ───
+const tok = (u, owner = u, extra = {}) => setDoc(doc(db(u), `pushTokens/${owner}`), { token: "fcm-abc", platform: "android", updatedAt: serverTimestamp(), ...extra });
+const getD = (u, path) => import("firebase/firestore").then(m => m.getDoc(doc(db(u), path)));
+await t("Kendi bildirim belirteci yazılır", () => tok("bob"), true);
+await t("Başkasının belirteci yazılamaz", () => tok("bob", "alice"), false);
+await t("Başkasının belirteci okunamaz", async () => { await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), "pushTokens/alice"), { token: "x", platform: "android" })); return getD("bob", "pushTokens/alice"); }, false);
+await t("Belirtece fazladan alan eklenemez", () => tok("bob", "bob", { admin: true }), false);
+await t("Aşırı uzun belirteç yazılamaz", () => tok("bob", "bob", { token: "x".repeat(2000) }), false);
+await t("Kendi belirteci silinir", async () => { await tok("bob"); return import("firebase/firestore").then(m => m.deleteDoc(doc(db("bob"), "pushTokens/bob"))); }, true);
+await t("Bildirim kayıtları (pushSent) istemciye kapalı", () => setDoc(doc(db("bob"), "pushSent/fr_bob_alice_2026-12-06"), { at: serverTimestamp() }), false);
 console.log(`\n${pass} geçti, ${fail} kaldı`);
 await env.cleanup();
 process.exit(fail ? 1 : 0);

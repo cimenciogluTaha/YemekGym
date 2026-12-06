@@ -3,6 +3,7 @@ import { Trophy, Star, Crown, Activity, Flame, UserPlus, Users, Globe, UserCheck
 import toast from 'react-hot-toast';
 import { collection, query, orderBy, getDocs, addDoc, updateDoc, deleteDoc, doc, onSnapshot, where, serverTimestamp } from 'firebase/firestore';
 import { db } from '../firebase';
+import { notifyEvent, requestPushPermission } from '../utils/push';
 
 interface LeaderboardUser {
   uid: string;
@@ -172,12 +173,14 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
   const handleSendRequest = async (uid: string, name: string) => {
     if (!currentUserId) return;
     try {
-      await addDoc(collection(db, 'friendRequests'), {
+      const ref = await addDoc(collection(db, 'friendRequests'), {
         senderId: currentUserId,
         receiverId: uid,
         status: 'pending',
         createdAt: serverTimestamp()
       });
+      notifyEvent('friendRequest', ref.id);
+      requestPushPermission(); // cevabı gelince haber alabilmek için
       toast.success(`${name} adlı kullanıcıya arkadaşlık isteği gönderildi!`);
       if (triggerNotification) triggerNotification(`${name} adlı kullanıcıya arkadaşlık isteği gönderildi!`);
     } catch (err) {
@@ -190,7 +193,7 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
     if (!currentUserId) return;
     try {
       const currentName = localStorage.getItem('vitacore_username') || 'Kullanıcı';
-      await addDoc(collection(db, 'duels'), {
+      const ref = await addDoc(collection(db, 'duels'), {
         challengerId: currentUserId,
         challengerName: currentName,
         challengedId: uid,
@@ -200,6 +203,8 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
         challengedScore: 0,
         createdAt: serverTimestamp()
       });
+      notifyEvent('duel', ref.id);
+      requestPushPermission();
       toast.success(`${name} kullanıcısına meydan okudun!`);
       if (triggerNotification) triggerNotification(`⚔️ ${name} ile düello başladı!`);
     } catch (err) {
@@ -227,6 +232,7 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
         status: 'accepted',
         updatedAt: serverTimestamp()
       });
+      notifyEvent('friendAccepted', requestId);
       toast.success(`${name} arkadaş olarak eklendi!`);
     } catch (err) {
       console.error(err);
