@@ -17,6 +17,9 @@ interface AuthProps {
   triggerNotification: (msg: string) => void;
 }
 
+const STRONG_PASSWORD = /^(?=.*[a-zçğıöşü])(?=.*\d).{8,}$/;
+const PASSWORD_RULE = 'Şifre en az 8 karakter olmalı ve en az bir küçük harf ile bir rakam içermeli.';
+
 export default function Auth({ onAuthSuccess, triggerNotification }: AuthProps) {
   const [isSignUp, setIsSignUp] = useState(false);
   const [resetMode, setResetMode] = useState(false);
@@ -43,6 +46,12 @@ export default function Auth({ onAuthSuccess, triggerNotification }: AuthProps) 
 
     if (!email || (!resetMode && !password)) {
       setError('Lütfen tüm zorunlu alanları doldurun.');
+      setLoading(false);
+      return;
+    }
+    // Firebase şifre kuralıyla aynı: en az 8 karakter, en az bir küçük harf ve bir rakam
+    if (isSignUp && !resetMode && !STRONG_PASSWORD.test(password)) {
+      setError(PASSWORD_RULE);
       setLoading(false);
       return;
     }
@@ -106,9 +115,12 @@ export default function Auth({ onAuthSuccess, triggerNotification }: AuthProps) 
       } else if (err.code === 'auth/wrong-password') {
         localizedError = 'Girdiğiniz şifre hatalı.';
       } else if (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential') {
-        localizedError = 'Bu e-posta adresine kayıtlı kullanıcı bulunamadı. Lütfen önce "Hemen Üye Ol" seçeneği ile üye olunuz.';
-      } else if (err.code === 'auth/weak-password') {
-        localizedError = 'Şifre çok zayıf. Lütfen en az 6 karakter girin.';
+        // Hangi bilginin yanlış olduğu söylenmez (kayıtlı e-postaların tahmin edilmesini önler)
+        localizedError = 'E-posta veya şifre hatalı. Hesabın yoksa "Hemen Üye Ol" ile kayıt olabilirsin.';
+      } else if (err.code === 'auth/weak-password' || err.code === 'auth/password-does-not-meet-requirements') {
+        localizedError = PASSWORD_RULE;
+      } else if (err.code === 'auth/too-many-requests') {
+        localizedError = 'Çok fazla deneme yapıldı. Güvenliğin için hesap geçici olarak kilitlendi; birkaç dakika sonra tekrar dene.';
       } else if (err.message) {
         localizedError = err.message;
       }
@@ -241,10 +253,16 @@ export default function Auth({ onAuthSuccess, triggerNotification }: AuthProps) 
                   placeholder="••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  autoComplete={isSignUp ? 'new-password' : 'current-password'}
                   className="w-full bg-[#1A1E29] border border-white/10 rounded-xl py-3 pl-10 pr-4 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500 font-medium"
                   required={!resetMode}
                 />
               </div>
+              {isSignUp && (
+                <p className={`text-[11px] mt-1.5 ${password && !STRONG_PASSWORD.test(password) ? 'text-amber-400' : 'text-gray-500'}`}>
+                  En az 8 karakter, bir küçük harf ve bir rakam.
+                </p>
+              )}
             </div>
           )}
 
