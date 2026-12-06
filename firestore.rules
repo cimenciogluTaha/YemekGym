@@ -28,6 +28,18 @@ service cloud.firestore {
       return v is string && v.size() <= max;
     }
 
+    // Yönetici: admins/{uid} belgesi YALNIZCA Firebase konsolundan oluşturulur (istemci yazamaz).
+    // Doğrulanmış e-posta şarttır. Ek bir okuma maliyeti olduğu için koşullarda hep en sona yazılır.
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // Uygulama yalnızca "ben yönetici miyim?" diye kendi belgesine bakabilir; liste/yazma yok.
+    match /admins/{userId} {
+      allow get: if isOwner(userId);
+    }
+
     // ─── Özel profil (sağlık verileri): yalnızca sahibi okur/yazar ───
     function isValidUserProfile(data) {
       return data.uid == request.auth.uid
@@ -132,7 +144,8 @@ service cloud.firestore {
           && legacyRemovedIsMine(resource.data.commentsList, request.resource.data.commentsList))
       );
 
-      allow delete: if isSignedIn() && resource.data.authorId == request.auth.uid;
+      // Yazar ya da yönetici (moderasyon) silebilir
+      allow delete: if isSignedIn() && (resource.data.authorId == request.auth.uid || isAdmin());
 
       // Yorumlar: her biri ayrı belge; yalnızca yazarı (ya da tarif sahibi) silebilir, kimse değiştiremez
       match /comments/{commentId} {
@@ -149,7 +162,9 @@ service cloud.firestore {
         allow update: if false;
         allow delete: if isSignedIn()
           && (resource.data.authorId == request.auth.uid
-              || get(/databases/$(database)/documents/recipes/$(recipeId)).data.authorId == request.auth.uid);
+              || (exists(/databases/$(database)/documents/recipes/$(recipeId))
+                  && get(/databases/$(database)/documents/recipes/$(recipeId)).data.authorId == request.auth.uid)
+              || isAdmin());
       }
     }
 
@@ -175,7 +190,7 @@ service cloud.firestore {
       return mine.size() == 1 && mine[0].authorId == request.auth.uid;
     }
 
-    // ─── Hata raporları: yalnızca yazılır (okuma konsoldan), kişisel veri alanı yok ───
+    // ─── Hata raporları: herkes yalnızca yazar; yönetici listeler ve siler. Kişisel veri alanı yok ───
     match /clientErrors/{errorId} {
       allow create: if isSignedIn()
         && request.resource.data.keys().hasOnly(['message', 'stack', 'where', 'page', 'platform', 'version', 'at'])
@@ -186,7 +201,7 @@ service cloud.firestore {
         && isShortString(request.resource.data.platform, 20)
         && isShortString(request.resource.data.version, 40)
         && request.resource.data.at == request.time;
-      allow read, update, delete: if false;
+      allow list, delete: if isAdmin();
     }
 
     // ─── Premium hakları ────────────────────────────────────────────
@@ -195,7 +210,19 @@ service cloud.firestore {
     //  • Davet kodu: aynı işlemde koddan bir kullanım düşülür ve kullanım kaydı açılır
     // Ücretli "premium" planı yalnızca sunucu/yönetici (Firebase konsolu veya Admin SDK) tarafından yazılır.
     match /entitlements/{userId} {
-      allow get: if isOwner(userId);
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+
+      // Yönetici: premium verir ya da geri alır (days: 0). Deneme hakkı bilgisi korunur; silme yok
+      // (silinse kullanıcı yeniden deneme başlatabilirdi).
+      allow create, update: if isAdmin() && isValidId(userId)
+        && request.resource.data.keys().hasOnly(['plan', 'startedAt', 'days', 'trialUsed', 'grantedBy'])
+        && request.resource.data.plan == 'premium'
+        && request.resource.data.startedAt == request.time
+        && request.resource.data.days is int
+        && request.resource.data.days >= 0 && request.resource.data.days <= 400
+        && request.resource.data.grantedBy == request.auth.uid
+        && request.resource.data.trialUsed == (resource == null ? false : resource.data.get('trialUsed', false));
 
       allow create: if isOwner(userId) && isValidId(userId)
         && request.resource.data.keys().hasOnly(['plan', 'startedAt', 'days', 'trialUsed'])
@@ -225,10 +252,18 @@ service cloud.firestore {
       return /databases/$(database)/documents/inviteCodes/$(code)/redemptions/$(uid);
     }
 
-    // Davet kodları konsoldan oluşturulur: { days: sayı, maxUses: sayı, uses: 0 }.
-    // Listelenemez (kodlar tahmin edilemez kimliklerdir); yalnızca kullanım sayısı 1 artırılabilir.
+    // Davet kodları yönetici panelinden (ya da konsoldan) oluşturulur: { days, maxUses, uses: 0, createdAt, note? }.
+    // Kullanıcılar listeleyemez (kodlar tahmin edilemez kimliklerdir); yalnızca kullanım sayısı 1 artırılabilir.
     match /inviteCodes/{code} {
       allow get: if isSignedIn();
+      allow list, delete: if isAdmin();
+      allow create: if isAdmin() && isValidId(code) && code.size() >= 10
+        && request.resource.data.keys().hasOnly(['days', 'maxUses', 'uses', 'createdAt', 'note'])
+        && request.resource.data.days is int && request.resource.data.days >= 1 && request.resource.data.days <= 365
+        && request.resource.data.maxUses is int && request.resource.data.maxUses >= 1 && request.resource.data.maxUses <= 1000
+        && request.resource.data.uses == 0
+        && request.resource.data.createdAt == request.time
+        && (request.resource.data.get('note', '') == '' || isShortString(request.resource.data.note, 80));
       allow update: if isSignedIn()
         && onlyChanges(['uses'])
         && request.resource.data.uses == resource.data.uses + 1

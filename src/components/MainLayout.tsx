@@ -6,6 +6,7 @@ import { useNutrition } from '../contexts/NutritionContext';
 import { useRecipes } from '../contexts/RecipeContext';
 import { useState, useEffect, useMemo, useRef, FormEvent, lazy, Suspense, type ReactNode } from 'react';
 import { 
+  Shield,
   Flame, 
   Droplet, 
   Dumbbell, 
@@ -100,6 +101,7 @@ const VoiceCoach = lazy(() => import('./VoiceCoach'));
 const PremiumHub = lazy(() => import('./PremiumHub'));
 const WorkoutTracker = lazy(() => import('./WorkoutTracker'));
 const TrendsPanel = lazy(() => import('./TrendsPanel'));
+const AdminPanel = lazy(() => import('./AdminPanel'));
 
 const VITACORE_LOGO = "/logo-192.png";
 
@@ -202,6 +204,8 @@ export default function MainLayout() {
   }, [showSplash]);
   const [navQuery, setNavQuery] = useState('');
   const [moreOpen, setMoreOpen] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [showAdmin, setShowAdmin] = useState(false);
   const goTab = (t: ActiveTab) => {
     tap('light');
     setMoreOpen(false);
@@ -270,6 +274,16 @@ export default function MainLayout() {
     return () => h?.remove();
   }, []);
 
+  // Yönetici paneli düğmesi yalnızca admins/{uid} belgesi olan, e-postası doğrulanmış hesapta görünür.
+  // Gerçek yetki denetimi Firestore kurallarındadır.
+  useEffect(() => {
+    setIsAdmin(false);
+    if (!currentUser?.uid || !currentUser.emailVerified) return;
+    let alive = true;
+    import('../utils/admin').then(m => m.checkIsAdmin(currentUser.uid)).then(ok => { if (alive) setIsAdmin(ok); });
+    return () => { alive = false; };
+  }, [currentUser?.uid, currentUser?.emailVerified]);
+
   // Anlık bildirimler: izin zaten verilmişse kaydol; bildirime dokununca ilgili sekmeyi aç
   useEffect(() => {
     if (!currentUser?.uid) return;
@@ -333,6 +347,7 @@ export default function MainLayout() {
 
   // Android geri tuşu: pencereler → Özet → "tekrar bas" ile çıkış
   useBackClose(moreOpen, () => setMoreOpen(false));
+  useBackClose(showAdmin, () => setShowAdmin(false));
   useBackClose(showSettings, () => setShowSettings(false));
   const activeTabRef = useRef(activeTab);
   activeTabRef.current = activeTab;
@@ -2275,6 +2290,14 @@ export default function MainLayout() {
                 <span className={`text-[12px] font-semibold ${theme === 'light' ? 'text-[#2E322C]' : 'text-gray-200'}`}>Görünüm</span>
                 <ThemeSwitch theme={theme} onChange={handleThemeChange} />
               </div>
+              {isAdmin && (
+                <button
+                  onClick={() => { setMoreOpen(false); setShowAdmin(true); }}
+                  className={`w-full mt-2 flex items-center justify-center gap-1.5 py-3 rounded-2xl text-[11px] font-semibold cursor-pointer ${theme === 'light' ? 'bg-[#F4F6F5] text-[#2E322C]' : 'bg-white/5 text-gray-200'}`}
+                >
+                  <Shield className="w-4 h-4" /> Yönetici paneli
+                </button>
+              )}
               <div className="grid grid-cols-2 gap-2 mt-2">
                 <button
                   onClick={() => { setMoreOpen(false); setSettingsForm({ calorieGoal: dailyLog.calorieGoal, waterLimit: dailyLog.waterLimit, stepsGoal: dailyLog.stepsGoal, userName: userName }); setShowSettings(true); }}
@@ -2307,6 +2330,12 @@ export default function MainLayout() {
       </footer>
 
       {/* SETTINGS ADJUSTMENT MODAL */}
+      {showAdmin && isAdmin && (
+        <Suspense fallback={null}>
+          <AdminPanel onClose={() => setShowAdmin(false)} />
+        </Suspense>
+      )}
+
       {showSettings && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-fade-in">
           <div className="bg-[#15181F] w-full max-w-md rounded-3xl border border-white/10 p-6 overflow-hidden relative shadow-2xl">

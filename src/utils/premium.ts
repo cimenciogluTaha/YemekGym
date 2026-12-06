@@ -6,6 +6,8 @@ import { useEffect, useState } from 'react';
 import { doc, onSnapshot, setDoc, serverTimestamp, writeBatch, increment, getDoc } from 'firebase/firestore';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth, db } from '../firebase';
+import { toEntitlement } from './entitlement';
+export { toEntitlement };
 
 export type PremiumPlan = 'trial' | 'invite' | 'premium';
 
@@ -41,16 +43,6 @@ export interface PremiumState extends Entitlement {
 
 const EMPTY: Entitlement = { plan: null, expiresAt: null, trialUsed: false };
 
-function toEntitlement(data: any): Entitlement {
-  if (!data) return EMPTY;
-  const started = data.startedAt?.toMillis?.() ?? (typeof data.startedAt === 'number' ? data.startedAt : null);
-  const days = Number(data.days) || 0;
-  return {
-    plan: (['trial', 'invite', 'premium'] as const).includes(data.plan) ? data.plan : null,
-    expiresAt: started != null && days > 0 ? started + days * DAY : null,
-    trialUsed: data.trialUsed === true,
-  };
-}
 
 function derive(e: Entitlement, loading: boolean): PremiumState {
   const now = Date.now();
