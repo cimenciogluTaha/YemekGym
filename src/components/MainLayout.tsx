@@ -4,7 +4,7 @@ import { useTheme } from '../contexts/ThemeContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { useNutrition } from '../contexts/NutritionContext';
 import { useRecipes } from '../contexts/RecipeContext';
-import { useState, useEffect, useMemo, useRef, FormEvent, lazy, Suspense } from 'react';
+import { useState, useEffect, useMemo, useRef, FormEvent, lazy, Suspense, type ReactNode } from 'react';
 import { 
   Flame, 
   Droplet, 
@@ -150,6 +150,19 @@ const SEARCH_TARGETS: { tab: ActiveTab; keys: string[] }[] = [
   { tab: 'premium', keys: ['barkod', 'uyku', 'rapor', 'ilerleme', 'alışveriş', 'ekstra'] },
   { tab: 'dashboard', keys: ['özet', 'saat', 'adım', 'nabız', 'eğilim', 'hatırlat'] },
 ];
+
+/**
+ * Sekmeyi ilk açılıştan sonra DOM'da gizli tutar. Gizliyken aynı öğe referansı döndürülür,
+ * React alt ağacı yeniden çizmez; geri dönüş anında görünür olur (yeniden kurulum yok).
+ * Kamera/mikrofon kullanan sekmelerde KULLANMA (gizliyken açık kalırlar).
+ */
+function KeepAlive({ active, className, children }: { active: boolean; className?: string; children: ReactNode }) {
+  const visited = useRef(false);
+  const cached = useRef<ReactNode>(null);
+  if (active) { visited.current = true; cached.current = children; }
+  if (!visited.current) return null;
+  return <div hidden={!active} className={active ? className : undefined}>{cached.current}</div>;
+}
 
 export default function MainLayout() {
   const { theme, setTheme } = useTheme();
@@ -1011,7 +1024,7 @@ export default function MainLayout() {
       {/* ÜST BAŞLIK */}
       <header
         style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 16px)' }}
-        className={`sticky top-0 z-40 shrink-0 pb-3 backdrop-blur-xl transition-colors duration-200 ${
+        className={`yg-header sticky top-0 z-40 shrink-0 pb-3 backdrop-blur-xl transition-colors duration-200 ${
           theme === 'light' ? 'bg-[#EDF0EE]/80' : 'bg-[#0A0B0E]/80 border-b border-white/5'
         }`}
       >
@@ -1103,9 +1116,8 @@ export default function MainLayout() {
             <div className="w-10 h-10 border-4 border-emerald-500/30 border-t-emerald-500 rounded-full animate-spin"></div>
           </div>
         }>
-        <div key={activeTab} className={`sage-tab ${slideDir > 0 ? 'sage-slide-r' : slideDir < 0 ? 'sage-slide-l' : ''}`}>
-          {/* TAB 1: DASHBOARD */}
-        {activeTab === 'dashboard' && (
+          {/* TAB 1: DASHBOARD — bir kez açıldıktan sonra gizli tutulur, dönüşte yeniden kurulmaz */}
+        <KeepAlive active={activeTab === 'dashboard'} className={`sage-tab ${slideDir > 0 ? 'sage-slide-r' : slideDir < 0 ? 'sage-slide-l' : ''}`}>
           <div className="space-y-6">
             
             <DeviceSync 
@@ -1407,12 +1419,14 @@ export default function MainLayout() {
 
             <WeeklyReportCard />
           </div>
-        )}
+        </KeepAlive>
 
         {/* HAFTALIK PROGRAM */}
-        {activeTab === 'plan' && (
-          <WeeklyPlanTab onAddFoods={handleAddParsedFoods} onLogWorkout={handleLogWorkout} />
-        )}
+        <KeepAlive active={activeTab === 'plan'} className={`sage-tab ${slideDir > 0 ? 'sage-slide-r' : slideDir < 0 ? 'sage-slide-l' : ''}`}>
+          <div><WeeklyPlanTab onAddFoods={handleAddParsedFoods} onLogWorkout={handleLogWorkout} /></div>
+        </KeepAlive>
+
+        <div key={activeTab} className={`sage-tab ${slideDir > 0 ? 'sage-slide-r' : slideDir < 0 ? 'sage-slide-l' : ''}`}>
 
         {/* TAB 2: RECIPES (YEMEK TARİFLERİ & AKILLI DOLAP BİRLEŞİK SEAMLESS) */}
         {activeTab === 'recipes' && (
