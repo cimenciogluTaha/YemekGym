@@ -85,103 +85,112 @@ function spindle(tag: Tag, a: THREE.Vector3, b: THREE.Vector3, r: number,
 }
 
 // ─── Figür (metre; ayak tabanı y=0, boy ~1.80, hafif A duruşu) ────────
-// Gövde tabanı: kasların altını dolduran, daha büyük k ile kaynaşan hacimler
-ellipsoid('base', V(0, 1.22, 0.0), [0.155, 0.22, 0.095], [0, 0, 0], 0.04);
-ellipsoid('base', V(0, 1.01, -0.008), [0.13, 0.13, 0.085], [0, 0, 0], 0.04);
-ellipsoid('base', V(0, 0.92, -0.02), [0.16, 0.11, 0.1], [0, 0, 0], 0.04);
-spindle('base', V(0, 1.43), V(0, 1.62), 0.062, { tendon: 0.95, k: 0.03 });
+// Önce dolgun bir beden (taban) kurulur; kaslar onun üzerinde hafif kabarıklıklar olarak durur.
+// Bu, "şişirilmiş balon" görünümünü önler ve gerçek insan silüetini verir.
 
-// Baş, çene, burun, kulaklar
-ellipsoid('skin', V(0, 1.69, -0.008), [0.083, 0.106, 0.098], [0, 0, 0], 0.02);
-ellipsoid('skin', V(0, 1.625, 0.025), [0.06, 0.05, 0.062], [0.2, 0, 0], 0.03);
-for (const s of [-1, 1]) ellipsoid('skin', V(s * 0.084, 1.675, -0.01), [0.01, 0.024, 0.016], [0, 0, 0], 0.008); // kulak
-// Alt karın / kasık: pelvis önünü kaplayan kaslar
-ellipsoid('other', V(0, 0.87, 0.045), [0.06, 0.045, 0.03], [0, 0, 0], 0.02);
+// Taban: göğüs kafesi, bel, leğen (büyük k ile birbirine kaynaşır)
+ellipsoid('base', V(0, 1.27, 0.0), [0.152, 0.19, 0.098], [0, 0, 0], 0.05);
+ellipsoid('base', V(0, 1.05, -0.005), [0.122, 0.12, 0.084], [0, 0, 0], 0.06);
+ellipsoid('base', V(0, 0.925, -0.015), [0.148, 0.1, 0.092], [0, 0, 0], 0.05);
+spindle('base', V(0, 1.42), V(0, 1.6), 0.058, { tendon: 0.95, k: 0.035 });
+ellipsoid('base', V(0, 1.425, -0.015), [0.185, 0.05, 0.078], [0, 0, 0], 0.05);
+
+// Baş: kafatası, çene, elmacık, kaş kemeri, hafif burun, kulak
+ellipsoid('skin', V(0, 1.668, -0.008), [0.078, 0.1, 0.093], [0, 0, 0], 0.02);
+ellipsoid('skin', V(0, 1.603, 0.028), [0.056, 0.045, 0.058], [0.15, 0, 0], 0.03);
+for (const s of [-1, 1]) ellipsoid('skin', V(s * 0.078, 1.66, -0.008), [0.01, 0.022, 0.015], [0, 0, 0], 0.01);
 
 // Boyun kasları
-for (const s of [-1, 1]) spindle('other', V(s * 0.045, 1.61, -0.015), V(s * 0.02, 1.485, 0.05), 0.019, { tendon: 0.45, k: 0.01 });
+for (const s of [-1, 1]) spindle('other', V(s * 0.042, 1.605, -0.012), V(s * 0.018, 1.47, 0.05), 0.019, { tendon: 0.5, k: 0.015 });
 
-// Trapez: sırt üstü elmas + omuza inen üst lifler
-ellipsoid('trapez', V(0, 1.38, -0.088), [0.085, 0.13, 0.024], [-0.15, 0, 0], 0.012);
-for (const s of [-1, 1]) spindle('trapez', V(s * 0.025, 1.575, -0.03), V(s * 0.165, 1.455, -0.025), 0.05, { flat: 0.65, bias: 0.35, tendon: 0.35, k: 0.012 });
+// Trapez: boyundan omuza yumuşak eğim + sırt üstünde ince elmas
+ellipsoid('trapez', V(0, 1.36, -0.09), [0.07, 0.125, 0.018], [-0.12, 0, 0], 0.018);
+for (const s of [-1, 1]) spindle('trapez', V(s * 0.03, 1.55, -0.035), V(s * 0.17, 1.465, -0.025), 0.04, { flat: 0.55, bias: 0.35, tendon: 0.4, k: 0.045 });
 
-// Karın: 3 sıra + alt karın, ortada linea alba
+// Karın: 3 sıra + alt karın, ortada linea alba; yassı, birbirine yakın
 for (const s of [-1, 1]) {
-  for (const [y, ry] of [[1.21, 0.036], [1.13, 0.037], [1.05, 0.037]] as const)
-    ellipsoid('karin', V(s * 0.036, y, 0.092), [0.034, ry, 0.022], [0, 0, 0], 0.006);
-  ellipsoid('karin', V(s * 0.032, 0.965, 0.083), [0.033, 0.05, 0.022], [0, 0, 0], 0.008);
+  for (const y of [1.205, 1.128, 1.05]) ellipsoid('karin', V(s * 0.035, y, 0.08), [0.034, 0.035, 0.012], [0, 0, 0], 0.016);
+  ellipsoid('karin', V(s * 0.032, 0.968, 0.075), [0.033, 0.048, 0.012], [0, 0, 0], 0.018);
 }
+ellipsoid('other', V(0, 0.885, 0.05), [0.055, 0.04, 0.025], [0, 0, 0], 0.03);
 
 for (const s of [-1, 1]) {
-  const shoulder = V(s * 0.195, 1.44), elbow = V(s * 0.278, 1.172, -0.012), wrist = V(s * 0.33, 0.935, 0.02);
-  const hip = V(s * 0.092, 0.9), knee = V(s * 0.103, 0.52, 0.012), ankle = V(s * 0.095, 0.095, -0.01);
+  const shoulder = V(s * 0.185, 1.455), elbow = V(s * 0.265, 1.18, -0.012), wrist = V(s * 0.315, 0.94, 0.02);
+  const hip = V(s * 0.088, 0.92), knee = V(s * 0.098, 0.51, 0.012), ankle = V(s * 0.09, 0.085, -0.01);
 
-  // Göğüs (yelpaze): üst ve alt lif demetleri
-  ellipsoid('gogus', V(s * 0.082, 1.325, 0.075), [0.105, 0.07, 0.03], [0.18, s * 0.18, s * -0.08], 0.01);
-  spindle('gogus', V(s * 0.02, 1.36, 0.088), V(s * 0.17, 1.41, 0.04), 0.03, { flat: 0.45, k: 0.012 }); // üst göğüs
-  spindle('gogus', V(s * 0.03, 1.27, 0.095), V(s * 0.165, 1.385, 0.045), 0.04, { flat: 0.5, bias: 0.4, k: 0.01 });
+  // Göğüs: yassı yelpaze + üst lifler
+  ellipsoid('gogus', V(s * 0.08, 1.33, 0.072), [0.1, 0.068, 0.026], [0.18, s * 0.18, s * -0.08], 0.016);
+  spindle('gogus', V(s * 0.02, 1.36, 0.082), V(s * 0.165, 1.41, 0.04), 0.028, { flat: 0.4, k: 0.016 });
 
   // Omuz (deltoid): ön/yan/arka başlar
-  ellipsoid('omuz', V(s * 0.205, 1.415, 0.0), [0.062, 0.085, 0.064], [0, 0, s * 0.42], 0.01);
-  spindle('omuz', shoulder.clone().add(V(-s * 0.02, 0.025, 0.04)), shoulder.clone().add(V(s * 0.03, -0.12, 0.03)), 0.033, { k: 0.01, bias: 0.35 });
-  spindle('omuz', shoulder.clone().add(V(-s * 0.02, 0.025, -0.04)), shoulder.clone().add(V(s * 0.03, -0.12, -0.03)), 0.033, { k: 0.01, bias: 0.35 });
+  ellipsoid('omuz', V(s * 0.2, 1.43, 0.0), [0.058, 0.08, 0.06], [0, 0, s * 0.4], 0.016);
+  spindle('omuz', shoulder.clone().add(V(-s * 0.02, 0.02, 0.038)), shoulder.clone().add(V(s * 0.028, -0.115, 0.028)), 0.03, { k: 0.014, bias: 0.35 });
+  spindle('omuz', shoulder.clone().add(V(-s * 0.02, 0.02, -0.038)), shoulder.clone().add(V(s * 0.028, -0.115, -0.028)), 0.03, { k: 0.014, bias: 0.35 });
 
-  spindle('other', V(s * 0.135, 0.975, 0.045), V(s * 0.05, 0.85, 0.055), 0.028, { flat: 0.7, k: 0.012 }); // kasık bağı / kalça bükücü
+  // Kasık bağı / kalça bükücü
+  spindle('other', V(s * 0.13, 0.98, 0.04), V(s * 0.05, 0.86, 0.055), 0.024, { flat: 0.7, k: 0.02 });
   // Yan karın + serratus
-  spindle('yan_karin', V(s * 0.125, 1.2, 0.055), V(s * 0.108, 0.955, 0.05), 0.044, { flat: 0.55, wide: 1.12, k: 0.01 });
+  spindle('yan_karin', V(s * 0.122, 1.2, 0.048), V(s * 0.108, 0.965, 0.042), 0.04, { flat: 0.5, k: 0.022 });
   for (let i = 0; i < 4; i++) {
     const y = 1.3 - i * 0.04;
-    spindle('yan_karin', V(s * 0.15, y, 0.005), V(s * 0.115, y - 0.035, 0.065), 0.016, { flat: 0.7, tendon: 0.35, k: 0.006 });
+    spindle('yan_karin', V(s * 0.148, y, 0.0), V(s * 0.115, y - 0.035, 0.06), 0.014, { flat: 0.7, tendon: 0.35, k: 0.01 });
   }
 
-  // Sırt: kanat (latissimus), rhomboid/teres, infraspinatus
-  spindle('sirt_ust', V(s * 0.15, 1.34, -0.06), V(s * 0.055, 1.0, -0.088), 0.075, { flat: 0.38, wide: 1.05, bias: 0.3, tendon: 0.25, k: 0.012 }); // kanat: V biçimi
-  spindle('sirt_ust', V(s * 0.03, 1.38, -0.098), V(s * 0.155, 1.33, -0.07), 0.033, { flat: 0.55, k: 0.01 });
-  ellipsoid('sirt_ust', V(s * 0.115, 1.36, -0.088), [0.05, 0.04, 0.022], [0, 0, s * -0.3], 0.01);
+  // Sırt: kanat (V biçimi), kürek kemiği kasları
+  spindle('sirt_ust', V(s * 0.14, 1.34, -0.058), V(s * 0.055, 1.02, -0.082), 0.068, { flat: 0.34, wide: 1.0, bias: 0.3, tendon: 0.25, k: 0.02 });
+  spindle('sirt_ust', V(s * 0.03, 1.38, -0.094), V(s * 0.15, 1.33, -0.066), 0.028, { flat: 0.5, k: 0.015 });
+  ellipsoid('sirt_ust', V(s * 0.105, 1.35, -0.078), [0.05, 0.038, 0.012], [0, 0, s * -0.3], 0.025);
 
   // Bel: omurga boyunca iki sütun
-  spindle('bel', V(s * 0.034, 1.24, -0.098), V(s * 0.04, 0.94, -0.096), 0.032, { flat: 0.7, bias: 0.6, tendon: 0.45, k: 0.01 });
+  spindle('bel', V(s * 0.032, 1.24, -0.092), V(s * 0.038, 0.95, -0.09), 0.03, { flat: 0.6, bias: 0.6, tendon: 0.45, k: 0.016 });
 
-  // Kalça: büyük + orta kalça kası
-  ellipsoid('kalca', V(s * 0.082, 0.862, -0.068), [0.1, 0.1, 0.085], [0, 0, s * -0.1], 0.012);
-  ellipsoid('kalca', V(s * 0.138, 0.93, -0.03), [0.048, 0.06, 0.05], [0, 0, 0], 0.012);
+  // Kalça: ölçülü büyük kalça + küçük orta kalça
+  ellipsoid('kalca', V(s * 0.07, 0.875, -0.062), [0.074, 0.08, 0.05], [0.1, 0, s * -0.12], 0.03);
+  ellipsoid('kalca', V(s * 0.122, 0.935, -0.032), [0.035, 0.048, 0.038], [0, 0, 0], 0.028);
 
   // Kol
-  spindle('biceps', shoulder.clone().add(V(0, -0.07, 0.03)), elbow.clone().add(V(0, 0.03, 0.03)), 0.048, { bias: 0.55, flat: 0.95 });
-  spindle('triceps', shoulder.clone().add(V(0, -0.04, -0.028)), elbow.clone().add(V(0, 0.04, -0.03)), 0.046, { bias: 0.4 });
-  spindle('triceps', shoulder.clone().add(V(s * 0.02, -0.06, -0.012)), elbow.clone().add(V(s * 0.01, 0.06, -0.022)), 0.034, { bias: 0.35 });
-  spindle('onkol', elbow.clone().add(V(-s * 0.008, 0.02, 0.014)), wrist.clone().add(V(0, 0.005, 0.006)), 0.04, { bias: 0.28, flat: 0.85 });
-  spindle('onkol', elbow.clone().add(V(s * 0.016, 0.03, -0.01)), wrist.clone().add(V(s * 0.005, 0.005, -0.005)), 0.035, { bias: 0.25, flat: 0.85 });
-  spindle('onkol', elbow.clone().add(V(s * 0.02, 0.05, 0.0)), elbow.clone().add(V(s * 0.03, -0.12, 0.01)), 0.03, { bias: 0.4 }); // brakioradialis
-  spindle('base', shoulder, elbow, 0.04, { tendon: 0.85, k: 0.02 });
-  spindle('base', elbow, wrist, 0.03, { tendon: 0.85, k: 0.02 });
-  // El: avuç + parmaklar demeti + başparmak
-  ellipsoid('skin', wrist.clone().add(V(s * 0.006, -0.045, 0.004)), [0.03, 0.045, 0.016], [0, 0, s * 0.06], 0.015);
-  spindle('skin', wrist.clone().add(V(s * 0.01, -0.07, 0.004)), wrist.clone().add(V(s * 0.016, -0.15, 0.012)), 0.022, { wide: 1.3, flat: 0.55, tendon: 0.6, k: 0.012 });
-  spindle('skin', wrist.clone().add(V(-s * 0.02, -0.02, 0.018)), wrist.clone().add(V(-s * 0.03, -0.085, 0.032)), 0.011, { tendon: 0.7, k: 0.008 });
+  spindle('base', shoulder, elbow, 0.042, { tendon: 0.85, k: 0.03 });
+  spindle('base', elbow, wrist, 0.031, { tendon: 0.85, k: 0.025 });
+  spindle('biceps', shoulder.clone().add(V(0, -0.07, 0.026)), elbow.clone().add(V(0, 0.03, 0.026)), 0.044, { bias: 0.55, flat: 0.95, k: 0.012 });
+  spindle('triceps', shoulder.clone().add(V(0, -0.04, -0.026)), elbow.clone().add(V(0, 0.04, -0.028)), 0.043, { bias: 0.4, k: 0.012 });
+  spindle('triceps', shoulder.clone().add(V(s * 0.018, -0.06, -0.01)), elbow.clone().add(V(s * 0.01, 0.06, -0.02)), 0.032, { bias: 0.35, k: 0.012 });
+  spindle('onkol', elbow.clone().add(V(-s * 0.008, 0.02, 0.013)), wrist.clone().add(V(0, 0.005, 0.006)), 0.037, { bias: 0.28, flat: 0.85, k: 0.012 });
+  spindle('onkol', elbow.clone().add(V(s * 0.015, 0.03, -0.01)), wrist.clone().add(V(s * 0.005, 0.005, -0.005)), 0.032, { bias: 0.25, flat: 0.85, k: 0.012 });
+  spindle('onkol', elbow.clone().add(V(s * 0.02, 0.05, 0.0)), elbow.clone().add(V(s * 0.028, -0.12, 0.01)), 0.027, { bias: 0.4, k: 0.012 });
+  // El: avuç, dört parmak, başparmak
+  ellipsoid('skin', wrist.clone().add(V(s * 0.006, -0.045, 0.004)), [0.03, 0.045, 0.015], [0, 0, s * 0.06], 0.016);
+  for (let f = 0; f < 4; f++) {
+    const fx = s * (0.016 - f * 0.011), len = [0.07, 0.078, 0.074, 0.06][f];
+    spindle('skin', wrist.clone().add(V(fx + s * 0.006, -0.08, 0.004)), wrist.clone().add(V(fx + s * 0.01, -0.08 - len, 0.01)), 0.0085, { tendon: 0.85, k: 0.006 });
+  }
+  spindle('skin', wrist.clone().add(V(-s * 0.02, -0.025, 0.016)), wrist.clone().add(V(-s * 0.032, -0.085, 0.03)), 0.011, { tendon: 0.75, k: 0.01 });
+
+  // Bacak tabanı: kalçadan dize dolgun, dizden bileğe incelen
+  spindle('base', hip.clone().add(V(0, 0.05)), knee.clone().add(V(0, -0.02)), 0.062, { tendon: 0.72, bias: 0.3, k: 0.035 });
+  spindle('base', knee.clone().add(V(0, 0.03)), ankle, 0.04, { tendon: 0.8, bias: 0.3, k: 0.025 });
 
   // Ön bacak: quadriceps (3 baş) + adduktorlar + sartorius
-  spindle('on_bacak', hip.clone().add(V(0, -0.03, 0.05)), knee.clone().add(V(0, 0.07, 0.04)), 0.048, { bias: 0.45, flat: 0.9 });
-  spindle('on_bacak', hip.clone().add(V(s * 0.035, -0.05, 0.012)), knee.clone().add(V(s * 0.025, 0.06, 0.008)), 0.053, { bias: 0.55 });
-  ellipsoid('on_bacak', knee.clone().add(V(-s * 0.03, 0.1, 0.028)), [0.04, 0.062, 0.036], [0, 0, 0], 0.01);
-  spindle('on_bacak', hip.clone().add(V(-s * 0.045, -0.04, 0.008)), knee.clone().add(V(-s * 0.03, 0.14, 0.0)), 0.045, { bias: 0.3 });
-  spindle('on_bacak', hip.clone().add(V(s * 0.05, 0.0, 0.05)), knee.clone().add(V(-s * 0.035, 0.03, 0.02)), 0.015, { tendon: 0.55, k: 0.006 });
-  ellipsoid('other', knee.clone().add(V(0, 0.01, 0.042)), [0.032, 0.036, 0.02], [0, 0, 0], 0.012); // diz kapağı
+  spindle('on_bacak', hip.clone().add(V(0, -0.03, 0.045)), knee.clone().add(V(0, 0.07, 0.036)), 0.046, { bias: 0.45, flat: 0.9, k: 0.014 });
+  spindle('on_bacak', hip.clone().add(V(s * 0.034, -0.05, 0.01)), knee.clone().add(V(s * 0.024, 0.06, 0.006)), 0.05, { bias: 0.55, k: 0.014 });
+  ellipsoid('on_bacak', knee.clone().add(V(-s * 0.028, 0.1, 0.026)), [0.038, 0.058, 0.032], [0, 0, 0], 0.014);
+  spindle('on_bacak', hip.clone().add(V(-s * 0.042, -0.04, 0.006)), knee.clone().add(V(-s * 0.028, 0.14, 0.0)), 0.044, { bias: 0.3, k: 0.016 });
+  spindle('on_bacak', hip.clone().add(V(s * 0.048, 0.0, 0.045)), knee.clone().add(V(-s * 0.033, 0.03, 0.018)), 0.013, { tendon: 0.6, k: 0.008 });
+  ellipsoid('other', knee.clone().add(V(0, 0.01, 0.04)), [0.028, 0.032, 0.016], [0, 0, 0], 0.016);
 
   // Arka bacak: hamstring iki baş
-  spindle('arka_bacak', hip.clone().add(V(s * 0.018, -0.07, -0.05)), knee.clone().add(V(s * 0.03, 0.05, -0.034)), 0.043, { bias: 0.45 });
-  spindle('arka_bacak', hip.clone().add(V(-s * 0.018, -0.07, -0.05)), knee.clone().add(V(-s * 0.03, 0.05, -0.034)), 0.041, { bias: 0.45 });
-  spindle('base', hip.clone().add(V(0, 0.04)), knee.clone().add(V(0, -0.03)), 0.05, { tendon: 0.8, k: 0.02 });
+  spindle('arka_bacak', hip.clone().add(V(s * 0.017, -0.08, -0.046)), knee.clone().add(V(s * 0.028, 0.05, -0.032)), 0.041, { bias: 0.45, k: 0.014 });
+  spindle('arka_bacak', hip.clone().add(V(-s * 0.017, -0.08, -0.046)), knee.clone().add(V(-s * 0.028, 0.05, -0.032)), 0.039, { bias: 0.45, k: 0.014 });
 
   // Baldır: gastroknemius iki baş + soleus; önde kaval kası
-  spindle('baldir', knee.clone().add(V(s * 0.02, -0.02, -0.034)), knee.clone().add(V(s * 0.012, -0.27, -0.036)), 0.048, { bias: 0.3 });
-  spindle('baldir', knee.clone().add(V(-s * 0.02, -0.02, -0.034)), knee.clone().add(V(-s * 0.012, -0.25, -0.036)), 0.05, { bias: 0.3 });
-  spindle('baldir', knee.clone().add(V(0, -0.12, -0.02)), ankle.clone().add(V(0, 0.06, -0.022)), 0.043, { bias: 0.35, tendon: 0.35 });
-  spindle('other', knee.clone().add(V(s * 0.015, -0.05, 0.026)), ankle.clone().add(V(0, 0.06, 0.028)), 0.028, { bias: 0.3 });
-  spindle('base', knee.clone().add(V(0, 0.04)), ankle, 0.042, { tendon: 0.75, k: 0.02 });
-  // Ayak
-  ellipsoid('skin', V(s * 0.095, 0.045, 0.03), [0.042, 0.04, 0.1], [0.12, 0, 0], 0.02);
-  ellipsoid('skin', V(s * 0.095, 0.07, -0.025), [0.03, 0.045, 0.035], [0, 0, 0], 0.02);
+  spindle('baldir', knee.clone().add(V(s * 0.019, -0.03, -0.032)), knee.clone().add(V(s * 0.012, -0.26, -0.034)), 0.047, { bias: 0.3, k: 0.014 });
+  spindle('baldir', knee.clone().add(V(-s * 0.019, -0.03, -0.032)), knee.clone().add(V(-s * 0.012, -0.24, -0.034)), 0.049, { bias: 0.3, k: 0.014 });
+  spindle('baldir', knee.clone().add(V(0, -0.13, -0.02)), ankle.clone().add(V(0, 0.07, -0.02)), 0.04, { bias: 0.35, tendon: 0.35, k: 0.016 });
+  spindle('other', knee.clone().add(V(s * 0.014, -0.05, 0.024)), ankle.clone().add(V(0, 0.07, 0.026)), 0.026, { bias: 0.3, k: 0.014 });
+
+  // Ayak: topuk, taban, parmak ucu
+  ellipsoid('skin', V(s * 0.09, 0.05, -0.022), [0.03, 0.045, 0.034], [0, 0, 0], 0.025);
+  ellipsoid('skin', V(s * 0.092, 0.035, 0.04), [0.04, 0.032, 0.085], [0.15, 0, 0], 0.03);
+  ellipsoid('skin', V(s * 0.095, 0.018, 0.11), [0.04, 0.016, 0.03], [0, 0, 0], 0.02);
 }
 
 // ─── Alan: tüm parçaların yumuşak birleşimi ─────────────────────────
