@@ -89,10 +89,11 @@ function spindle(tag: Tag, a: THREE.Vector3, b: THREE.Vector3, r: number,
 // Bu, "şişirilmiş balon" görünümünü önler ve gerçek insan silüetini verir.
 
 // Taban: göğüs kafesi, bel, leğen (büyük k ile birbirine kaynaşır)
-ellipsoid('base', V(0, 1.27, 0.0), [0.152, 0.19, 0.098], [0, 0, 0], 0.05);
+ellipsoid('base', V(0, 1.27, 0.0), [0.152, 0.19, 0.104], [0, 0, 0], 0.05);
+ellipsoid('base', V(0, 1.35, -0.03), [0.15, 0.1, 0.072], [0, 0, 0], 0.05);
 ellipsoid('base', V(0, 1.05, -0.005), [0.122, 0.12, 0.084], [0, 0, 0], 0.06);
 ellipsoid('base', V(0, 0.925, -0.015), [0.148, 0.1, 0.092], [0, 0, 0], 0.05);
-spindle('base', V(0, 1.42), V(0, 1.6), 0.058, { tendon: 0.95, k: 0.035 });
+spindle('base', V(0, 1.42, -0.008), V(0, 1.6, -0.012), 0.06, { tendon: 0.95, k: 0.035 });
 ellipsoid('base', V(0, 1.425, -0.015), [0.185, 0.05, 0.078], [0, 0, 0], 0.05);
 
 // Baş: kafatası, çene, elmacık, kaş kemeri, hafif burun, kulak
@@ -104,8 +105,12 @@ for (const s of [-1, 1]) ellipsoid('skin', V(s * 0.078, 1.66, -0.008), [0.01, 0.
 for (const s of [-1, 1]) spindle('other', V(s * 0.042, 1.605, -0.012), V(s * 0.018, 1.47, 0.05), 0.019, { tendon: 0.5, k: 0.015 });
 
 // Trapez: boyundan omuza yumuşak eğim + sırt üstünde ince elmas
-ellipsoid('trapez', V(0, 1.36, -0.09), [0.07, 0.125, 0.018], [-0.12, 0, 0], 0.018);
-for (const s of [-1, 1]) spindle('trapez', V(s * 0.03, 1.55, -0.035), V(s * 0.17, 1.465, -0.025), 0.04, { flat: 0.55, bias: 0.35, tendon: 0.4, k: 0.045 });
+ellipsoid('trapez', V(0, 1.33, -0.105), [0.06, 0.13, 0.012], [-0.1, 0, 0], 0.03);
+spindle('trapez', V(0, 1.6, -0.05), V(0, 1.42, -0.095), 0.034, { flat: 0.5, wide: 1.4, tendon: 0.5, k: 0.035 });
+for (const s of [-1, 1]) {
+  spindle('trapez', V(s * 0.03, 1.55, -0.035), V(s * 0.17, 1.465, -0.025), 0.04, { flat: 0.55, bias: 0.35, tendon: 0.4, k: 0.045 });
+  spindle('trapez', V(s * 0.02, 1.58, -0.05), V(s * 0.13, 1.42, -0.075), 0.035, { flat: 0.5, bias: 0.35, tendon: 0.45, k: 0.04 });
+}
 
 // Karın: 3 sıra + alt karın, ortada linea alba; yassı, birbirine yakın
 for (const s of [-1, 1]) {
@@ -137,12 +142,15 @@ for (const s of [-1, 1]) {
   }
 
   // Sırt: kanat (V biçimi), kürek kemiği kasları
-  spindle('sirt_ust', V(s * 0.14, 1.34, -0.058), V(s * 0.055, 1.02, -0.082), 0.068, { flat: 0.34, wide: 1.0, bias: 0.3, tendon: 0.25, k: 0.02 });
-  spindle('sirt_ust', V(s * 0.03, 1.38, -0.094), V(s * 0.15, 1.33, -0.066), 0.028, { flat: 0.5, k: 0.015 });
-  ellipsoid('sirt_ust', V(s * 0.105, 1.35, -0.078), [0.05, 0.038, 0.012], [0, 0, s * -0.3], 0.025);
+  spindle('sirt_ust', V(s * 0.115, 1.33, -0.082), V(s * 0.055, 1.02, -0.088), 0.058, { flat: 0.45, bias: 0.3, tendon: 0.25, k: 0.022 });
+  // Koltuk altı: kanadın yan kenarı kola bağlanır (kol-gövde arası boşluk dolar)
+  spindle('sirt_ust', V(s * 0.168, 1.38, -0.035), V(s * 0.12, 1.16, -0.055), 0.034, { tendon: 0.4, k: 0.035 });
+  spindle('base', V(s * 0.16, 1.4, 0.005), V(s * 0.135, 1.26, 0.0), 0.04, { tendon: 0.6, k: 0.04 });
+  spindle('sirt_ust', V(s * 0.03, 1.38, -0.11), V(s * 0.15, 1.34, -0.09), 0.024, { flat: 0.5, k: 0.025 });
+  ellipsoid('sirt_ust', V(s * 0.1, 1.37, -0.098), [0.05, 0.035, 0.01], [0, 0, s * -0.3], 0.03);
 
   // Bel: omurga boyunca iki sütun
-  spindle('bel', V(s * 0.032, 1.24, -0.092), V(s * 0.038, 0.95, -0.09), 0.03, { flat: 0.6, bias: 0.6, tendon: 0.45, k: 0.016 });
+  spindle('bel', V(s * 0.03, 1.22, -0.098), V(s * 0.036, 0.95, -0.092), 0.028, { flat: 0.6, bias: 0.6, tendon: 0.45, k: 0.025 });
 
   // Kalça: ölçülü büyük kalça + küçük orta kalça
   ellipsoid('kalca', V(s * 0.07, 0.875, -0.062), [0.074, 0.08, 0.05], [0.1, 0, s * -0.12], 0.03);
