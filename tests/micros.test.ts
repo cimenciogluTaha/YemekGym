@@ -66,3 +66,12 @@ test('günlük toplam ve kalori bazlı kapsam', () => {
   assert.equal(d.anyCoverage, 0.4);
   assert.equal(MICRO_KEYS.length, 9);
 });
+
+import { microTips } from '../src/utils/micros.ts';
+test('mikro besin önerileri', () => {
+  const cov = Object.fromEntries(MICRO_KEYS.map(k => [k, 1])) as any;
+  const tips = microTips({ fiber: 5, calcium: 900, sodium: 3000, vitC: 20 }, { ...cov, vitC: 0.2 }, 'Erkek', 2000);
+  assert.deepEqual(tips.map(t => t.key), ['sodium', 'fiber']); // C vitamini az veri → atlanır, kalsiyum %90 → gerek yok
+  assert.equal(tips[1].pct, 20);
+  assert.match(tips[0].text, /^Azalt: /);
+});

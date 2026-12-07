@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Leaf, Info, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { Leaf, Info, AlertTriangle, CheckCircle2, Lightbulb } from 'lucide-react';
 import type { FoodLogItem } from '../types';
-import { MICRO_KEYS, MICRO_META, dayMicros, type MicroKey, type Micros } from '../utils/micros';
+import { MICRO_KEYS, MICRO_META, dayMicros, microTips, type MicroKey, type Micros } from '../utils/micros';
 import { readLog, daysAgo } from '../utils/logStore';
 import { PROFILE_STORAGE_KEY } from '../utils/aiClient';
 
@@ -40,6 +40,11 @@ export default function MicroNutrients({ foodLogs, calorieGoal }: { foodLogs: Fo
   const week = useMemo(weekAverage, []);
   const data = range === 'today' ? today : week;
   const empty = range === 'today' ? foodLogs.length === 0 : week.days === 0;
+  // Öneriler 7 günlük ortalamadan (tek gün yanıltıcı); haftalık veri yoksa bugünden
+  const tips = useMemo(() => {
+    const src = week.days >= 3 ? week : today;
+    return microTips(src.totals, src.coverage, sex, calorieGoal);
+  }, [week, today, sex, calorieGoal]);
 
   return (
     <div className="rounded-3xl border border-white/5 bg-[#121620] p-6 space-y-5">
@@ -75,6 +80,20 @@ export default function MicroNutrients({ foodLogs, calorieGoal }: { foodLogs: Fo
               <li key={k}><Row k={k} value={data.totals[k]} coverage={data.coverage[k]} ref_={MICRO_META[k].ref(sex, calorieGoal)} /></li>
             ))}
           </ul>
+          {tips.length > 0 && (
+            <div className="rounded-2xl bg-white/[0.03] border border-white/5 p-4 space-y-2">
+              <p className="text-[11px] font-bold text-gray-300 uppercase tracking-wider flex items-center gap-1.5">
+                <Lightbulb className="w-3.5 h-3.5 text-amber-400" aria-hidden /> Öneriler {week.days >= 3 ? '(7 gün ort.)' : '(bugün)'}
+              </p>
+              <ul className="space-y-1.5">
+                {tips.map(t => (
+                  <li key={t.key} className="text-xs text-gray-300">
+                    <b className="text-white">{t.label}</b> {t.kind === 'min' ? `önerinin %${t.pct}'i.` : `sınırın %${t.pct}'i.`} {t.text}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </>
       )}
 

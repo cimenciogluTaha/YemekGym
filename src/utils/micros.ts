@@ -116,3 +116,35 @@ export function dayMicros(logs: { calories: number; micros?: Micros; name?: stri
   }
   return { totals, coverage, anyCoverage: kcalAll > 0 ? kcalAny / kcalAll : 0 };
 }
+
+// Türk mutfağında kolay bulunan kaynaklar (eksikse) ve azaltılacaklar (sınır aşılırsa).
+const TIP_FOODS: Record<MicroKey, string> = {
+  fiber: 'mercimek, nohut, bulgur, yulaf, kuru incir',
+  potassium: 'kuru kayısı, fasulye, patates, ıspanak, muz',
+  calcium: 'yoğurt, ayran, beyaz peynir, lor, tahin',
+  iron: 'kırmızı et, mercimek, ıspanak, pekmez (yanında C vitaminiyle emilim artar)',
+  vitC: 'kırmızı biber, maydanoz, roka, portakal, kivi',
+  vitD: 'hamsi, sardalya, somon, yumurta sarısı; öğlen 15 dk güneş',
+  sodium: 'turşu, salamura, hazır çorba, cips ve işlenmiş et',
+  sugar: 'şekerli içecek, meyve suyu, şerbetli tatlı',
+  satFat: 'tereyağı, kaşar, sucuk/salam, kızartma',
+};
+
+export interface MicroTip { key: MicroKey; label: string; pct: number; kind: 'min' | 'max'; text: string }
+
+/**
+ * En fazla 3 öneri: en eksik "en az" besinler (< %70) ve aşılan sınırlar. Veri kapsamı düşük (%50 altı)
+ * besinler atlanır; eksiklik gerçek olmayabilir.
+ */
+export function microTips(totals: Micros, coverage: Record<MicroKey, number>, sex: Sex, calorieGoal: number): MicroTip[] {
+  const tips: MicroTip[] = [];
+  for (const k of MICRO_KEYS) {
+    const meta = MICRO_META[k];
+    if ((coverage[k] ?? 0) < 0.5 || totals[k] == null) continue;
+    const pct = Math.round(((totals[k] as number) / meta.ref(sex, calorieGoal)) * 100);
+    if (meta.kind === 'min' && pct < 70) tips.push({ key: k, label: meta.label, pct, kind: 'min', text: `Kaynaklar: ${TIP_FOODS[k]}` });
+    if (meta.kind === 'max' && pct > 100) tips.push({ key: k, label: meta.label, pct, kind: 'max', text: `Azalt: ${TIP_FOODS[k]}` });
+  }
+  // Önce sınır aşımları, sonra en eksik olanlar
+  return tips.sort((a, b) => (a.kind === b.kind ? (a.kind === 'max' ? b.pct - a.pct : a.pct - b.pct) : a.kind === 'max' ? -1 : 1)).slice(0, 3);
+}
