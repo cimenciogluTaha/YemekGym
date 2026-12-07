@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
+import { speak as speakTts, stopSpeaking as stopTts } from '../utils/tts';
+import VoicePicker, { autoSpeakEnabled } from './VoicePicker';
 import { Mic, MicOff, Volume2, VolumeX, Sparkles, Send, User, Bot, HelpCircle, Check, Plus, Trash2, RefreshCw, AlertCircle, MessageSquare, Clipboard } from 'lucide-react';
 import { callAI } from '../utils/aiClient';
 import { addMemories, getMemoryLocal, removeMemory, syncMemory, type MemoryItem } from '../utils/userData';
@@ -115,38 +117,24 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
   const [parserError, setParserError] = useState('');
 
   // Audio References
-  const synthRef = useRef<SpeechSynthesis | null>(typeof window !== 'undefined' ? window.speechSynthesis : null);
   const endOfChatRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     endOfChatRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, loadingCoach]);
 
-  // --- TTS Synthesis Speech engine ---
+  // --- Sesli okuma: telefonun kendi ses motoru (bkz. utils/tts) ---
   const stopSpeaking = () => {
-    if (synthRef.current) {
-      synthRef.current.cancel();
-      setIsSpeaking(false);
-    }
+    stopTts();
+    setIsSpeaking(false);
   };
 
+  const speakSeq = useRef(0);
   const speakText = (text: string) => {
-    if (!synthRef.current) return;
-    stopSpeaking();
-
-    // Clean emojis
-    const cleanText = text.replace(/[\uE000-\uF8FF]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|[\u2011-\u26FF]|\uD83E[\uDD10-\uDDFF]/g, "");
-    const utterance = new SpeechSynthesisUtterance(cleanText);
-    utterance.lang = 'tr-TR';
-    utterance.rate = 1.05;
-    utterance.pitch = 1.0;
-
-    utterance.onend = () => {
-      setIsSpeaking(false);
-    };
-
+    if (!autoSpeakEnabled()) return;
+    const my = ++speakSeq.current;
     setIsSpeaking(true);
-    synthRef.current.speak(utterance);
+    speakTts(text).finally(() => { if (my === speakSeq.current) setIsSpeaking(false); });
   };
 
   // --- Actions for Tab 1 (AI Coach Chat) ---
@@ -425,7 +413,7 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
         <div className="flex items-center gap-2">
           <Sparkles className="w-5 h-5 text-emerald-400" />
           <div>
-            <h3 className="font-extrabold text-white text-sm uppercase tracking-wider">AI Sesli Asistan Portalı</h3>
+            <h3 className="font-extrabold text-white text-sm uppercase tracking-wider">Sesli Asistan</h3>
             <p className="text-[10px] text-gray-400">Yapay Zeka Sesli Koçluk ve Sesli Öğün Tanımlama</p>
           </div>
         </div>
@@ -470,6 +458,8 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
               </button>
             </div>
           )}
+
+          <VoicePicker />
 
           {/* Koç hafızası */}
           <div className="bg-[#0A0C10]/30 border border-white/5 rounded-2xl p-2.5">

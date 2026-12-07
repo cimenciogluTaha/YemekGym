@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { speak as speakTts, stopSpeaking as stopTts } from '../utils/tts';
 import { Sparkles, Plus, Trash2, CheckCircle2, Volume2, VolumeX, Flame, Clock, Apple, Eye, RefreshCw } from 'lucide-react';
 import { Recipe } from '../types';
 import { playPopSound } from '../utils/audio';
@@ -50,7 +51,6 @@ export default function SmartFridgePlanner({ onAddRecipeToSuggested }: SmartFrid
   
   // TTS State
   const [isSpeaking, setIsSpeaking] = useState(false);
-  const [synth, setSynth] = useState<SpeechSynthesis | null>(typeof window !== 'undefined' ? window.speechSynthesis : null);
 
   const toggleIngredient = (name: string) => {
     if (selectedIngredients.includes(name)) {
@@ -135,7 +135,7 @@ export default function SmartFridgePlanner({ onAddRecipeToSuggested }: SmartFrid
 
   // TTS Voice Synthesis Play/Stop
   const speakRecipe = () => {
-    if (!synth || !recipeResult) return;
+    if (!recipeResult) return;
 
     if (isSpeaking) {
       stopSpeaking();
@@ -154,24 +154,13 @@ export default function SmartFridgePlanner({ onAddRecipeToSuggested }: SmartFrid
       Diyetisyenimizin tavsiyesi: ${recipeResult.tips || ''}
     `;
 
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'tr-TR';
-    utterance.rate = 1.0;
-    utterance.pitch = 1.05;
-
-    utterance.onend = () => {
-      setIsSpeaking(false);
-    };
-
     setIsSpeaking(true);
-    synth.speak(utterance);
+    speakTts(text).finally(() => setIsSpeaking(false));
   };
 
   const stopSpeaking = () => {
-    if (synth) {
-      synth.cancel();
-      setIsSpeaking(false);
-    }
+    stopTts();
+    setIsSpeaking(false);
   };
 
   return (
