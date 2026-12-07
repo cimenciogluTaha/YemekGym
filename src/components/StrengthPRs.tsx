@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Dumbbell, Trophy, Plus, Trash2 } from 'lucide-react';
+import { Dumbbell, Trophy, Plus, Trash2, TrendingUp } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { estimate1RM } from '../utils/progress';
+import { estimate1RM, suggestNextSet } from '../utils/progress';
 
 const KEY = 'vitacore_strength_log';
 const MAX_ENTRIES = 300;
@@ -107,6 +107,21 @@ export default function StrengthPRs() {
                   <p className="text-lg font-black text-white">{g.bestRm} kg</p>
                 </div>
               </button>
+              {open === g.key && (() => {
+                const next = suggestNextSet(g.name, g.list);
+                return next ? (
+                  <div className="mx-4 mb-2 rounded-xl bg-violet-500/10 border border-violet-500/20 p-3">
+                    <p className="text-[11px] font-bold text-violet-300 flex items-center gap-1.5">
+                      <TrendingUp className="w-3.5 h-3.5" aria-hidden /> Sonraki antrenman: {next.kg} kg × {next.reps}
+                    </p>
+                    <p className="text-[11px] text-gray-400 mt-0.5">{next.note}</p>
+                    <button type="button" onClick={() => { setExercise(g.name); setKg(String(next.kg)); setReps(String(next.reps)); }}
+                      className="mt-2 min-h-[32px] px-3 rounded-lg bg-violet-500/20 text-violet-200 text-[11px] font-bold">
+                      Forma doldur
+                    </button>
+                  </div>
+                ) : null;
+              })()}
               {open === g.key && (
                 <ul className="px-4 pb-3 space-y-1">
                   {g.list.slice(0, 10).map(l => (

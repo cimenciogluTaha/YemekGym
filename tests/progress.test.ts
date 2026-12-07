@@ -64,3 +64,14 @@ test('uyarlanan hedef: yetersiz veri ya da eksik günler', () => {
   assert.equal(adaptiveTarget([...Array(10).fill(2000), 300, 400], { perDay: 0, spanDays: 21 }, 0)!.days, 10);
   assert.equal(adaptiveTarget(Array(14).fill(900), { perDay: 0, spanDays: 21 }, 0), null);
 });
+
+import { suggestNextSet } from '../src/utils/progress.ts';
+test('kademeli yüklenme önerisi', () => {
+  assert.deepEqual(suggestNextSet('Bench Press', [{ kg: 60, reps: 8 }]), { kg: 60, reps: 9, kind: 'add-rep', note: '10 tekrara kadar aynı ağırlıkta tekrar artır.' });
+  assert.equal(suggestNextSet('Bench Press', [{ kg: 60, reps: 10 }])!.kg, 62.5);
+  assert.equal(suggestNextSet('Squat', [{ kg: 100, reps: 12 }])!.kg, 105);
+  assert.equal(suggestNextSet('Squat', [{ kg: 40, reps: 10 }])!.kg, 42.5);
+  const d = suggestNextSet('Bench Press', [{ kg: 50, reps: 5 }, { kg: 60, reps: 6 }, { kg: 60, reps: 8 }])!;
+  assert.equal(d.kind, 'deload'); assert.equal(d.kg, 45);
+  assert.equal(suggestNextSet('X', []), null);
+});

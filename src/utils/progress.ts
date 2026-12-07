@@ -102,3 +102,30 @@ export function adaptiveTarget(
   const target = Math.max(1200, Math.round((tdee + delta) / 10) * 10);
   return { tdee, target, avgIntake: Math.round(avgIntake), days: days.length };
 }
+
+export interface NextSet { kg: number; reps: number; kind: 'add-weight' | 'add-rep' | 'deload'; note: string }
+
+const BIG_LIFTS = /squat|deadlift|leg press|hip thrust|çömel|ölü/i;
+const roundTo = (v: number, step: number) => Math.round(v / step) * step;
+
+/**
+ * Kademeli yüklenme (çift ilerleme): 6–10 tekrar aralığında önce tekrar artırılır, 10'a ulaşınca ağırlık
+ * artırılıp 6 tekrara dönülür. Son iki seans düşüşteyse (%5+) %10 hafifletme önerilir.
+ * sets: en yeniden eskiye.
+ */
+export function suggestNextSet(exercise: string, sets: { kg: number; reps: number }[]): NextSet | null {
+  const last = sets[0];
+  if (!last || !(last.kg > 0) || !(last.reps >= 1)) return null;
+  const big = BIG_LIFTS.test(exercise);
+  const step = big && last.kg >= 60 ? 5 : 2.5;
+  if (sets.length >= 3) {
+    const [a, b, c] = sets.slice(0, 3).map((s) => estimate1RM(s.kg, s.reps));
+    if (a < b * 0.95 && b < c) {
+      const kg = Math.max(step, roundTo(last.kg * 0.9, 2.5));
+      return { kg, reps: 8, kind: 'deload', note: 'Son seanslarda düşüş var; bir hafta hafiflet, toparlan.' };
+    }
+  }
+  if (last.reps >= 10) return { kg: last.kg + step, reps: 6, kind: 'add-weight', note: `10 tekrara ulaştın: +${step} kg ile 6 tekrardan başla.` };
+  if (last.reps < 6) return { kg: last.kg, reps: last.reps + 1, kind: 'add-rep', note: 'Aynı ağırlıkla bir tekrar daha dene.' };
+  return { kg: last.kg, reps: last.reps + 1, kind: 'add-rep', note: '10 tekrara kadar aynı ağırlıkta tekrar artır.' };
+}
