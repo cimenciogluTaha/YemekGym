@@ -18,6 +18,10 @@ export default defineConfig(() => {
         // Kayıt src/main.tsx'te elle yapılır: telefon uygulamasında service worker kullanılmaz
         injectRegister: null,
         includeAssets: ['favicon.png', 'logo-apple.png', 'logo-192.png', 'logo-512.png'],
+        // 3D kas modeli: ön yüklemeye girmez (açmayan indirmesin), ilk açılışta önbelleğe alınır
+        workbox: {
+          runtimeCaching: [{ urlPattern: /\/assets\/[^/]+\.bin$/, handler: 'CacheFirst', options: { cacheName: 'yg-models', expiration: { maxEntries: 4 } } }],
+        },
         manifest: {
           name: 'YemekGym',
           short_name: 'YemekGym',
