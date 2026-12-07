@@ -1,6 +1,7 @@
 // Yapay zekâ uç noktalarının kapısı: Firebase oturum doğrulama + kullanıcı başına istek sınırı.
 // server.ts ve api/gemini/[action].ts yalnızca handleAIRequest'i çağırır.
 import { createRemoteJWKSet, jwtVerify } from "jose";
+import { PREMIUM_ACTIONS, hasPremium } from "./entitlement.js";
 import { runAction, type ActionResult } from "./handlers.js";
 import { countDailyUsage } from "./quota.js";
 
@@ -98,6 +99,10 @@ export async function handleAIRequest(
             : "Bugünkü yapay zekâ kullanım sınırınıza ulaştınız. Yarın tekrar deneyin.",
       },
     };
+  }
+  // Premium işlemler sunucuda da denetlenir (uygulamadaki kilit atlanıp API doğrudan çağrılabilir)
+  if (PREMIUM_ACTIONS.has(action) && !(await hasPremium(uid))) {
+    return { status: 403, body: { error: "Bu özellik Premium üyelere açık.", code: "premium_required" } };
   }
   // Kalıcı günlük kota (tüm sunucu örnekleri ortak): bellek sınırını aşan dağıtık kullanımı da durdurur
   const used = await countDailyUsage(uid);
