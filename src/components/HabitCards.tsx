@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Flame, Droplets, Beef, Footprints, NotebookPen, Zap, RotateCcw, Plus, CalendarCheck2, Sparkles, Loader2, Award, Lock, Share2 } from 'lucide-react';
+import { Flame, Droplets, Beef, Footprints, NotebookPen, Zap, RotateCcw, Plus, CalendarCheck2, Sparkles, Loader2, Award, Lock, Share2, BookmarkPlus, X } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import toast from 'react-hot-toast';
 import { useNutrition } from '../contexts/NutritionContext';
@@ -10,6 +10,7 @@ import {
 import { callAI } from '../utils/aiClient';
 import { tap } from '../utils/native';
 import { shareCard } from '../utils/shareCard';
+import { getTemplates, saveTemplate, deleteTemplate, templateKcal, type MealTemplate } from '../utils/mealTemplates';
 
 const nowTime = () => new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
 
@@ -89,6 +90,31 @@ export function QuickAddCard() {
   const { dailyLog, setDailyLog } = useNutrition();
   const foods = useMemo(() => frequentFoods(30, 8), [dailyLog.foodLogs.length]);
   const yesterday = useMemo(() => yesterdayFoods(), []);
+  const [templates, setTemplates] = useState<MealTemplate[]>(getTemplates);
+  const [naming, setNaming] = useState(false);
+  const [tplName, setTplName] = useState('');
+
+  const addTemplate = (t: MealTemplate) => {
+    const time = nowTime();
+    setDailyLog(prev => ({
+      ...prev,
+      foodLogs: [...prev.foodLogs, ...t.items.map((f, i) => ({ ...f, id: `t_${Date.now().toString(36)}_${i}`, time }))],
+    }));
+    tap('success');
+    toast.success(`${t.name} eklendi (${templateKcal(t)} kcal)`);
+  };
+
+  const saveToday = () => {
+    const t = saveTemplate(tplName, dailyLog.foodLogs);
+    if (!t) { toast.error('Şablona bir ad ver.'); return; }
+    setTemplates(getTemplates()); setNaming(false); setTplName('');
+    toast.success(`"${t.name}" şablonu kaydedildi (${t.items.length} yemek)`);
+  };
+
+  const removeTemplate = (t: MealTemplate) => {
+    deleteTemplate(t.id); setTemplates(getTemplates());
+    toast(`"${t.name}" silindi`, { icon: '🗑️' });
+  };
 
   const add = (f: Pick<FrequentFood, 'name' | 'calories' | 'protein' | 'carbs' | 'fat' | 'micros'>) => {
     setDailyLog(prev => ({
@@ -114,7 +140,7 @@ export function QuickAddCard() {
     toast.success(`Dünkü ${yesterday.length} öğün eklendi`);
   };
 
-  if (!foods.length && !yesterday.length) return null;
+  if (!foods.length && !yesterday.length && !templates.length && !dailyLog.foodLogs.length) return null;
 
   return (
     <div className="bg-[#15181F] p-5 rounded-3xl border border-white/5 space-y-3">
@@ -131,6 +157,21 @@ export function QuickAddCard() {
           </button>
         )}
       </div>
+      {templates.length > 0 && (
+        <div className="flex flex-wrap gap-2" aria-label="Öğün şablonları">
+          {templates.map(t => (
+            <span key={t.id} className="flex items-center rounded-full bg-amber-500/10 border border-amber-500/20">
+              <button type="button" onClick={() => addTemplate(t)} className="pl-3 pr-2 py-1.5 text-left cursor-pointer active:scale-95 transition-transform min-h-[32px]">
+                <span className="text-xs font-bold text-amber-200">📋 {t.name}</span>
+                <span className="text-[10px] text-gray-400 ml-1.5">{t.items.length} yemek · {templateKcal(t)} kcal</span>
+              </button>
+              <button type="button" onClick={() => removeTemplate(t)} className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-rose-400" aria-label={`${t.name} şablonunu sil`}>
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
       {foods.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {foods.map(f => (
@@ -146,7 +187,19 @@ export function QuickAddCard() {
           ))}
         </div>
       )}
-      <p className="text-[10px] text-gray-500">Son 30 günde en sık kaydettiklerin. Dokununca bugüne eklenir.</p>
+      {dailyLog.foodLogs.length > 0 && (naming ? (
+        <form className="flex gap-2" onSubmit={e => { e.preventDefault(); saveToday(); }}>
+          <input value={tplName} onChange={e => setTplName(e.target.value)} maxLength={30} autoFocus placeholder="Şablon adı (örn. Kahvaltım)" aria-label="Şablon adı"
+            className="flex-1 min-w-0 rounded-xl bg-[#0E1116] border border-white/10 px-3 py-2 text-xs text-white placeholder:text-gray-500 focus:outline-none focus:border-amber-400/50" />
+          <button type="submit" className="px-3 rounded-xl bg-amber-500 text-black text-xs font-bold">Kaydet</button>
+          <button type="button" onClick={() => setNaming(false)} className="px-2 rounded-xl text-gray-400 text-xs" aria-label="Vazgeç"><X className="w-4 h-4" /></button>
+        </form>
+      ) : (
+        <button type="button" onClick={() => setNaming(true)} className="text-[11px] font-bold text-amber-300 flex items-center gap-1.5 min-h-[32px] cursor-pointer">
+          <BookmarkPlus className="w-3.5 h-3.5" aria-hidden /> Bugünkü {dailyLog.foodLogs.length} yemeği şablon olarak kaydet
+        </button>
+      ))}
+      <p className="text-[10px] text-gray-500">Şablonlar ve son 30 günde en sık kaydettiklerin. Dokununca bugüne eklenir.</p>
     </div>
   );
 }
