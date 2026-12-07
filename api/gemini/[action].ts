@@ -1,4 +1,9 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+
+// Vercel Node çalışma zamanının eklediği alanlar (yalnızca kullanılanlar). @vercel/node paketi
+// yalnızca bu tipler için gerekiyordu; açık barındıran bağımlılıklarıyla birlikte kaldırıldı.
+type VercelRequest = IncomingMessage & { query: Record<string, string | string[] | undefined>; body: unknown };
+type VercelResponse = ServerResponse & { status(code: number): VercelResponse; json(body: unknown): VercelResponse };
 import { handleAIRequest } from '../../lib/ai/gateway.js';
 import { handleNotify } from '../../lib/push/notify.js';
 
