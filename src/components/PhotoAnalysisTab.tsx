@@ -161,7 +161,7 @@ export default function PhotoAnalysisTab({ fitnessGoal, onLogAnalyzedMeal, trigg
         <h2 className="text-2xl font-extrabold text-white flex items-center gap-2">
           <Camera className="w-6 h-6 text-emerald-400" /> Görsel Öğün & Fotoğraf Analizi
         </h2>
-        <p className="text-xs text-gray-500 mt-1">Yemek tabağınızın fotoğrafını yükleyin, Gemini malzemeleri tespit etsin ve porsiyona göre kalori çıkarsın</p>
+        <p className="text-xs text-gray-500 mt-1">Yemek tabağınızın fotoğrafını yükleyin, malzemeler tespit edilsin ve porsiyona göre kalori çıkarsın</p>
       </div>
 
       {error && (

@@ -45,7 +45,7 @@ export default function FitnessTab({ onLogWorkout, onStartWorkout, triggerNotifi
       });
       if (data.workout) {
         setPlan(data.workout);
-        triggerNotification('⚡ Gemini AI kişiye özel egzersiz blueprintinizi hazırladı!');
+        triggerNotification('⚡ Sana özel antrenman programın hazır!');
       } else {
         setError(data.error || 'Plan türetilemedi. Lütfen daha sonra tekrar deneyiniz.');
       }
@@ -73,7 +73,7 @@ export default function FitnessTab({ onLogWorkout, onStartWorkout, triggerNotifi
 
       <div className="mb-6">
         <h2 className="text-2xl font-extrabold text-white flex items-center gap-2">
-          <Dumbbell className="w-6 h-6 text-emerald-500" /> AI Personal Trainer: Ev & Salon Günlük Programı
+          <Dumbbell className="w-6 h-6 text-emerald-500" /> Antrenman Oluştur: Ev & Salon
         </h2>
         <p className="text-xs text-gray-500 mt-1">Seviyenize, amacınıza ve ev/salon ekipman durumunuza göre sakatlıksız kusursuz spor programı oluşturun</p>
       </div>
@@ -141,7 +141,7 @@ export default function FitnessTab({ onLogWorkout, onStartWorkout, triggerNotifi
             ) : (
               <>
                 <Zap className="w-4 h-4 text-black fill-black" />
-                Kişisel Antrenman Programı Üret
+                Antrenman Oluştur
               </>
             )}
           </button>

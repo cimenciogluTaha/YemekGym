@@ -188,7 +188,7 @@ export default function SmartFridgePlanner({ onAddRecipeToSuggested }: SmartFrid
                 <Sparkles className="w-5 h-5 text-emerald-400" /> Akıllı Buzdolabım
               </h2>
               <p className="text-xs text-gray-400 mt-1">
-                Buzdolabınızda kalan malzemeleri seçin, Gemini size özel mükemmel bir diyet tarifi üretsin.
+                Buzdolabınızda kalan malzemeleri seçin, size özel bir diyet tarifi oluşturalım.
               </p>
             </div>
           </div>
@@ -403,7 +403,7 @@ export default function SmartFridgePlanner({ onAddRecipeToSuggested }: SmartFrid
               </>
             ) : (
               <>
-                <Sparkles className="w-4 h-4" /> Gemini ile Diyetisyen Tarifi Üret
+                <Sparkles className="w-4 h-4" /> Tarif Oluştur
               </>
             )}
           </button>
@@ -425,7 +425,7 @@ export default function SmartFridgePlanner({ onAddRecipeToSuggested }: SmartFrid
               </div>
               <div className="flex items-center gap-2 text-white font-black text-sm">
                 <RefreshCw className="w-4 h-4 animate-spin text-emerald-400" />
-                <span>Gemini Mutfak Şefi Hazırlanıyor...</span>
+                <span>Tarif Hazırlanıyor...</span>
               </div>
               <p className="text-xs text-gray-400 text-center max-w-[280px]">
                 Seçtiğiniz malzemeler besin makrolarına göre analiz ediliyor, en sağlıklı diyet tarifi formüle ediliyor.
