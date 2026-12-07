@@ -91,7 +91,9 @@ function spindle(tag: Tag, a: THREE.Vector3, b: THREE.Vector3, r: number,
 // Taban: göğüs kafesi, bel, leğen (büyük k ile birbirine kaynaşır)
 ellipsoid('base', V(0, 1.27, 0.0), [0.152, 0.19, 0.104], [0, 0, 0], 0.05);
 ellipsoid('base', V(0, 1.35, -0.03), [0.15, 0.1, 0.072], [0, 0, 0], 0.05);
-ellipsoid('base', V(0, 1.05, -0.005), [0.122, 0.12, 0.084], [0, 0, 0], 0.06);
+ellipsoid('base', V(0, 1.05, -0.005), [0.132, 0.12, 0.086], [0, 0, 0], 0.06);
+// Yan gövde: koltuk altından bele dolgun geçiş (göğüs kafesi yanları içe çökmesin)
+for (const s of [-1, 1]) ellipsoid('base', V(s * 0.115, 1.17, -0.005), [0.058, 0.17, 0.088], [0, 0, s * 0.08], 0.05);
 ellipsoid('base', V(0, 0.925, -0.015), [0.148, 0.1, 0.092], [0, 0, 0], 0.05);
 spindle('base', V(0, 1.42, -0.01), V(0, 1.6, -0.005), 0.058, { tendon: 0.95, k: 0.04 });
 ellipsoid('base', V(0, 1.425, -0.015), [0.185, 0.05, 0.078], [0, 0, 0], 0.05);
@@ -119,7 +121,7 @@ for (const s of [-1, 1]) {
 ellipsoid('other', V(0, 0.885, 0.05), [0.055, 0.04, 0.025], [0, 0, 0], 0.03);
 
 for (const s of [-1, 1]) {
-  const shoulder = V(s * 0.185, 1.455), elbow = V(s * 0.265, 1.18, -0.012), wrist = V(s * 0.315, 0.94, 0.02);
+  const shoulder = V(s * 0.185, 1.455), elbow = V(s * 0.25, 1.18, -0.012), wrist = V(s * 0.29, 0.94, 0.02);
   const hip = V(s * 0.088, 0.92), knee = V(s * 0.098, 0.51, 0.012), ankle = V(s * 0.09, 0.085, -0.01);
 
   // Göğüs: yassı yelpaze + üst lifler
@@ -134,10 +136,10 @@ for (const s of [-1, 1]) {
   // Kasık bağı / kalça bükücü
   spindle('other', V(s * 0.13, 0.98, 0.04), V(s * 0.05, 0.86, 0.055), 0.024, { flat: 0.7, k: 0.02 });
   // Yan karın + serratus
-  spindle('yan_karin', V(s * 0.122, 1.2, 0.048), V(s * 0.108, 0.965, 0.042), 0.04, { flat: 0.5, k: 0.022 });
+  spindle('yan_karin', V(s * 0.13, 1.2, 0.03), V(s * 0.118, 0.97, 0.03), 0.048, { flat: 0.6, k: 0.03 });
   for (let i = 0; i < 4; i++) {
     const y = 1.3 - i * 0.04;
-    spindle('yan_karin', V(s * 0.148, y, 0.0), V(s * 0.115, y - 0.035, 0.06), 0.014, { flat: 0.7, tendon: 0.35, k: 0.01 });
+    spindle('yan_karin', V(s * 0.152, y, 0.0), V(s * 0.122, y - 0.035, 0.055), 0.012, { flat: 0.7, tendon: 0.35, k: 0.02 });
   }
 
   // Sırt: kanat (V biçimi), kürek kemiği kasları
