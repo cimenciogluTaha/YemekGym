@@ -1,175 +1,170 @@
-import { useState, useEffect } from 'react';
-import { Activity, Info } from 'lucide-react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { Activity, RotateCcw, Check, Eraser, Loader2 } from 'lucide-react';
+import toast from 'react-hot-toast';
+import {
+  REGIONS, REGION_BY_ID, fatigueOf, hoursToReady, mergeLoad, readLoad, markWorked, clearWorked, isRegionId,
+  type RegionId, type LoadMap, type Fatigue,
+} from '../utils/bodyRegions';
+import { tap } from '../utils/native';
 
-type FatigueLevel = 'rested' | 'working' | 'fatigued';
+const Body3D = lazy(() => import('./Body3D'));
 
-interface MuscleState {
-  chest: FatigueLevel;
-  back: FatigueLevel;
-  arms: FatigueLevel;
-  core: FatigueLevel;
-  legs: FatigueLevel;
+function strengthLifts(): { exercise: string; date: string }[] {
+  try {
+    const v = JSON.parse(localStorage.getItem('vitacore_strength_log') || '[]');
+    return Array.isArray(v) ? v.filter((l) => l && typeof l.exercise === 'string' && typeof l.date === 'string') : [];
+  } catch { return []; }
 }
 
-export default function InteractiveBody3D({ 
+function webglOk(): boolean {
+  try {
+    const c = document.createElement('canvas');
+    return !!(c.getContext('webgl2') || c.getContext('webgl'));
+  } catch { return false; }
+}
+
+const FATIGUE_LABEL: Record<Fatigue, string> = { fatigued: 'Yorgun', recovering: 'Toparlanıyor', ready: 'Hazır' };
+const FATIGUE_DOT: Record<Fatigue, string> = { fatigued: 'bg-red-500', recovering: 'bg-amber-500', ready: 'bg-gray-400' };
+
+/**
+ * 3D kas haritası: gövdeyi parmakla döndür, kas bölgelerine dokunarak seç.
+ * Seçilen bölgeye göre egzersiz listesi süzülür; çalışılan bölgeler 72 saatte toparlanır
+ * (güç rekorlarındaki son 3 günün kayıtları da otomatik işlenir).
+ */
+export default function InteractiveBody3D({
   theme = 'dark',
   onRegionSelect,
-  selectedRegion
-}: { 
-  theme?: 'light' | 'dark',
-  onRegionSelect?: (region: string) => void,
-  selectedRegion?: string
+}: {
+  theme?: 'light' | 'dark';
+  onRegionSelect?: (group: string) => void;
+  selectedRegion?: string;
 }) {
-  const [muscles, setMuscles] = useState<MuscleState>(() => {
-    const saved = localStorage.getItem('vitacore_muscle_fatigue');
-    if (saved) {
-      try { return JSON.parse(saved); } catch (e) { }
-    }
-    return {
-      chest: 'rested',
-      back: 'rested',
-      arms: 'rested',
-      core: 'rested',
-      legs: 'rested'
-    };
-  });
+  const [selected, setSelected] = useState<Set<RegionId>>(() => new Set());
+  const [manual, setManual] = useState<LoadMap>(readLoad);
+  const [view, setView] = useState<'front' | 'back'>('front');
+  const [use3d, setUse3d] = useState(webglOk);
+  const load = useMemo(() => mergeLoad(manual, strengthLifts()), [manual]);
 
+  // Toparlanma zamanla değişir: dakikada bir yenile
+  const [, setTick] = useState(0);
+  useEffect(() => { const iv = setInterval(() => setTick((t) => t + 1), 60_000); return () => clearInterval(iv); }, []);
+
+  // Egzersiz listesini seçime göre süz (son seçilen bölgenin grubu; seçim boşsa hepsi)
+  const [lastPicked, setLastPicked] = useState<RegionId | null>(null);
   useEffect(() => {
-    localStorage.setItem('vitacore_muscle_fatigue', JSON.stringify(muscles));
-  }, [muscles]);
+    if (!onRegionSelect) return;
+    const pick = lastPicked && selected.has(lastPicked) ? lastPicked : [...selected].pop();
+    onRegionSelect(pick ? REGION_BY_ID[pick].group : 'all');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected, lastPicked]);
 
-  const cycleFatigue = (current: FatigueLevel): FatigueLevel => {
-    if (current === 'rested') return 'working';
-    if (current === 'working') return 'fatigued';
-    return 'rested';
+  const toggle = useCallback((id: RegionId) => {
+    if (!isRegionId(id)) return;
+    tap('light');
+    setLastPicked(id);
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  }, []);
+
+  const clearSel = () => setSelected(new Set());
+
+  const worked = () => {
+    const ids = [...selected];
+    setManual(markWorked(ids));
+    tap('success');
+    toast.success(`${ids.map((i) => REGION_BY_ID[i].label).join(', ')} çalışıldı olarak işaretlendi`);
+    clearSel();
+  };
+  const rested = () => {
+    const ids = [...selected];
+    setManual(clearWorked(ids));
+    toast(`${ids.length} bölge dinlenmiş işaretlendi`, { icon: '🧘' });
+    clearSel();
   };
 
-  const toggleMuscle = (muscle: keyof MuscleState) => {
-    setMuscles(prev => ({
-      ...prev,
-      [muscle]: cycleFatigue(prev[muscle])
-    }));
-    if (onRegionSelect) {
-      onRegionSelect(muscle);
-    }
-  };
-
-  const getFillColor = (level: FatigueLevel) => {
-    if (level === 'rested') return theme === 'light' ? '#E5E7EB' : '#1F2937'; // Gray
-    if (level === 'working') return '#F59E0B'; // Yellow/Orange
-    if (level === 'fatigued') return '#EF4444'; // Red
-    return '#1F2937';
-  };
-
-  const getStrokeColor = (level: FatigueLevel) => {
-    if (level === 'rested') return theme === 'light' ? '#D1D5DB' : '#374151';
-    if (level === 'working') return '#FCD34D';
-    if (level === 'fatigued') return '#FCA5A5';
-    return '#374151';
-  };
-
-  const glowEffect = (level: FatigueLevel) => {
-    if (level === 'fatigued') return 'drop-shadow(0 0 8px rgba(239, 68, 68, 0.6))';
-    if (level === 'working') return 'drop-shadow(0 0 8px rgba(245, 158, 11, 0.6))';
-    return 'none';
-  };
+  const light = theme === 'light';
+  const sel = [...selected];
+  const fatigued = REGIONS.filter((r) => fatigueOf(load[r.id]) !== 'ready');
 
   return (
-    <div className={`w-full max-w-lg mx-auto p-6 rounded-3xl transition-colors ${
-      theme === 'light' ? 'bg-white shadow-xl' : 'bg-[#15181F] border border-white/5 shadow-2xl'
-    }`}>
-      <div className="flex items-center justify-between mb-6">
-        <h3 className={`text-xl font-black flex items-center gap-2 ${theme === 'light' ? 'text-zinc-900' : 'text-white'}`}>
-          <Activity className="w-6 h-6 text-emerald-500" />
-          İnteraktif Kas Haritası
+    <div className={`w-full max-w-lg mx-auto p-5 rounded-3xl ${light ? 'bg-white shadow-xl' : 'bg-[#15181F] border border-white/5 shadow-2xl'}`}>
+      <div className="flex items-center justify-between gap-3 mb-1">
+        <h3 className={`text-lg font-black flex items-center gap-2 ${light ? 'text-zinc-900' : 'text-white'}`}>
+          <Activity className="w-5 h-5 text-emerald-500" aria-hidden /> 3D Kas Haritası
         </h3>
-        <Info className={`w-5 h-5 ${theme === 'light' ? 'text-zinc-400' : 'text-gray-500'}`} />
+        {use3d && (
+          <div className="flex rounded-xl p-0.5 text-[11px] font-bold bg-black/20" role="group" aria-label="Görünüm">
+            {(['front', 'back'] as const).map((v) => (
+              <button key={v} type="button" onClick={() => setView(v)} aria-pressed={view === v}
+                className={`px-3 min-h-[32px] rounded-lg ${view === v ? 'bg-emerald-500 text-black' : light ? 'text-zinc-600' : 'text-gray-300'}`}>
+                {v === 'front' ? 'Ön' : 'Arka'}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
-
-      <p className={`text-sm mb-6 ${theme === 'light' ? 'text-zinc-500' : 'text-gray-400'}`}>
-        Çalıştırdığınız kas gruplarına tıklayarak yorgunluk seviyesini işaretleyin (Dinlenmiş &gt; Çalışıyor &gt; Yorgun).
+      <p className={`text-xs mb-3 ${light ? 'text-zinc-600' : 'text-gray-400'}`}>
+        {use3d ? 'Parmağınla sağa-sola çevir, kas bölgelerine dokunarak seç.' : 'Kas bölgelerini aşağıdan seç.'}
       </p>
 
-      <div className="relative w-full aspect-square flex items-center justify-center bg-gradient-to-b from-transparent to-black/5 rounded-2xl overflow-hidden">
-        {/* Abstract SVG Body Map */}
-        <svg viewBox="0 0 200 400" className="w-full h-full max-h-[400px]">
-          
-          {/* Head */}
-          <circle cx="100" cy="40" r="25" fill={theme === 'light' ? '#E5E7EB' : '#1F2937'} stroke={theme === 'light' ? '#D1D5DB' : '#374151'} strokeWidth="2" />
-
-          {/* Chest */}
-          <path 
-            d="M 60 80 C 80 80, 120 80, 140 80 L 130 140 C 110 150, 90 150, 70 140 Z" 
-            fill={getFillColor(muscles.chest)} 
-            stroke={getStrokeColor(muscles.chest)} 
-            strokeWidth="2"
-            style={{ filter: glowEffect(muscles.chest), cursor: 'pointer', transition: 'all 0.3s' }}
-            onClick={() => toggleMuscle('chest')}
-            className="hover:opacity-80"
-          />
-
-          {/* Core (Abs) */}
-          <path 
-            d="M 75 145 C 90 155, 110 155, 125 145 L 120 210 C 100 220, 100 220, 80 210 Z" 
-            fill={getFillColor(muscles.core)} 
-            stroke={getStrokeColor(muscles.core)} 
-            strokeWidth="2"
-            style={{ filter: glowEffect(muscles.core), cursor: 'pointer', transition: 'all 0.3s' }}
-            onClick={() => toggleMuscle('core')}
-            className="hover:opacity-80"
-          />
-
-          {/* Back (Visible on the sides/lats conceptually) */}
-          <path 
-            d="M 55 90 C 40 120, 45 160, 70 145 L 60 85 Z M 145 90 C 160 120, 155 160, 130 145 L 140 85 Z" 
-            fill={getFillColor(muscles.back)} 
-            stroke={getStrokeColor(muscles.back)} 
-            strokeWidth="2"
-            style={{ filter: glowEffect(muscles.back), cursor: 'pointer', transition: 'all 0.3s' }}
-            onClick={() => toggleMuscle('back')}
-            className="hover:opacity-80"
-          />
-
-          {/* Arms (Left & Right) */}
-          <path 
-            d="M 55 85 C 30 90, 20 130, 15 180 C 25 180, 35 180, 40 150 L 50 100 Z M 145 85 C 170 90, 180 130, 185 180 C 175 180, 165 180, 160 150 L 150 100 Z" 
-            fill={getFillColor(muscles.arms)} 
-            stroke={getStrokeColor(muscles.arms)} 
-            strokeWidth="2"
-            style={{ filter: glowEffect(muscles.arms), cursor: 'pointer', transition: 'all 0.3s' }}
-            onClick={() => toggleMuscle('arms')}
-            className="hover:opacity-80"
-          />
-
-          {/* Legs (Left & Right) */}
-          <path 
-            d="M 75 215 C 60 270, 55 330, 60 380 C 75 380, 85 380, 95 310 L 95 220 Z M 125 215 C 140 270, 145 330, 140 380 C 125 380, 115 380, 105 310 L 105 220 Z" 
-            fill={getFillColor(muscles.legs)} 
-            stroke={getStrokeColor(muscles.legs)} 
-            strokeWidth="2"
-            style={{ filter: glowEffect(muscles.legs), cursor: 'pointer', transition: 'all 0.3s' }}
-            onClick={() => toggleMuscle('legs')}
-            className="hover:opacity-80"
-          />
-
-        </svg>
-
-        {/* Legend */}
-        <div className="absolute bottom-4 left-4 right-4 flex justify-between px-4 py-2 rounded-xl bg-black/40 backdrop-blur-md">
-          <div className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded-full bg-gray-500"></div>
-            <span className="text-[10px] font-bold text-white uppercase tracking-wider">Dinlenmiş</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded-full bg-yellow-500 shadow-[0_0_8px_rgba(245,158,11,0.6)]"></div>
-            <span className="text-[10px] font-bold text-white uppercase tracking-wider">Çalışıyor</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded-full bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.6)]"></div>
-            <span className="text-[10px] font-bold text-white uppercase tracking-wider">Yorgun</span>
+      {use3d && (
+        <div className={`relative w-full aspect-[3/4] max-h-[460px] mx-auto rounded-2xl overflow-hidden ${light ? 'bg-gradient-to-b from-zinc-50 to-zinc-200' : 'bg-gradient-to-b from-[#1A1E27] to-[#0E1116]'}`}>
+          <Suspense fallback={<div className="absolute inset-0 flex items-center justify-center"><Loader2 className="w-6 h-6 animate-spin text-emerald-500" aria-label="Yükleniyor" /></div>}>
+            <Body3D theme={theme} selected={selected} load={load} view={view} onToggle={toggle} onViewChange={setView}
+              onError={() => { setUse3d(false); toast('3D desteklenmiyor; liste görünümü açıldı.'); }} />
+          </Suspense>
+          <div className="absolute bottom-2 left-2 right-2 flex flex-wrap justify-center gap-x-3 gap-y-1 px-3 py-1.5 rounded-xl bg-black/55 pointer-events-none">
+            {([['bg-gray-400', 'Hazır'], ['bg-amber-500', 'Toparlanıyor'], ['bg-red-500', 'Yorgun'], ['bg-emerald-500', 'Seçili']] as const).map(([c, l]) => (
+              <span key={l} className="flex items-center gap-1.5 text-[10px] font-bold text-white"><span className={`w-2.5 h-2.5 rounded-full ${c}`} />{l}</span>
+            ))}
           </div>
         </div>
+      )}
+
+      {/* Erişilebilir seçim: ekran okuyucu ve klavye için tüm bölgeler düğme olarak da var */}
+      <div className="flex flex-wrap gap-1.5 mt-3" role="group" aria-label="Kas bölgeleri">
+        {REGIONS.map((r) => {
+          const f = fatigueOf(load[r.id]);
+          const on = selected.has(r.id);
+          return (
+            <button key={r.id} type="button" onClick={() => toggle(r.id)} aria-pressed={on}
+              title={f === 'ready' ? 'Hazır' : `${FATIGUE_LABEL[f]} · ~${hoursToReady(load[r.id])} sa`}
+              className={`flex items-center gap-1.5 px-2.5 min-h-[32px] rounded-full text-[11px] font-bold border transition-colors ${
+                on ? 'bg-emerald-500 text-black border-emerald-500' : light ? 'bg-zinc-50 text-zinc-700 border-zinc-200' : 'bg-white/[0.03] text-gray-300 border-white/10'
+              }`}>
+              <span className={`w-2 h-2 rounded-full ${FATIGUE_DOT[f]}`} aria-hidden />
+              {r.label}
+              <span className="sr-only">, {FATIGUE_LABEL[f]}</span>
+            </button>
+          );
+        })}
       </div>
+
+      {sel.length > 0 && (
+        <div className={`mt-3 rounded-2xl p-3 border ${light ? 'bg-emerald-50 border-emerald-200' : 'bg-emerald-500/10 border-emerald-500/20'}`} aria-live="polite">
+          <p className={`text-xs font-bold ${light ? 'text-zinc-800' : 'text-white'}`}>Seçili: {sel.map((i) => REGION_BY_ID[i].label).join(', ')}</p>
+          <div className="flex flex-wrap gap-2 mt-2">
+            <button type="button" onClick={worked} className="flex items-center gap-1.5 px-3 min-h-[36px] rounded-xl bg-emerald-500 text-black text-xs font-extrabold">
+              <Check className="w-3.5 h-3.5" aria-hidden /> Bugün çalıştım
+            </button>
+            <button type="button" onClick={rested} className={`flex items-center gap-1.5 px-3 min-h-[36px] rounded-xl text-xs font-bold ${light ? 'bg-white text-zinc-700 border border-zinc-200' : 'bg-white/5 text-gray-200'}`}>
+              <Eraser className="w-3.5 h-3.5" aria-hidden /> Dinlenmiş işaretle
+            </button>
+            <button type="button" onClick={clearSel} className={`flex items-center gap-1.5 px-3 min-h-[36px] rounded-xl text-xs font-bold ${light ? 'text-zinc-600' : 'text-gray-400'}`}>
+              <RotateCcw className="w-3.5 h-3.5" aria-hidden /> Seçimi temizle
+            </button>
+          </div>
+        </div>
+      )}
+
+      {fatigued.length > 0 && sel.length === 0 && (
+        <p className={`mt-3 text-[11px] ${light ? 'text-zinc-600' : 'text-gray-400'}`}>
+          Toparlanan bölgeler: {fatigued.map((r) => `${r.label} (~${hoursToReady(load[r.id])} sa)`).join(', ')}. Bugün başka bölgelere odaklanabilirsin.
+        </p>
+      )}
     </div>
   );
 }
