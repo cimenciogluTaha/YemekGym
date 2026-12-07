@@ -1,11 +1,18 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { Activity, RotateCcw, Check, Eraser, Loader2 } from 'lucide-react';
+import { Activity, RotateCcw, Check, Eraser, Loader2, Play, Sparkles, ChevronDown } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
   REGIONS, REGION_BY_ID, fatigueOf, hoursToReady, mergeLoad, readLoad, markWorked, clearWorked, isRegionId, overallFatigue,
   type RegionId, type LoadMap, type Fatigue,
 } from '../utils/bodyRegions';
 import { tap } from '../utils/native';
+import { readSetLog, weeklySets, volumeLevel, volumeHint, exercisesFor, buildWorkout, type VolumeLevel } from '../utils/training';
+import { EQUIPMENT_LABEL, type Equipment } from '../data/exercises';
+import type { Workout } from '../types';
+
+const EQUIP_KEY = 'yemekgym_equipment';
+const VOLUME_DOT: Record<VolumeLevel, string> = { none: 'bg-gray-400', low: 'bg-[#5b9cf0]', ideal: 'bg-lime-400', high: 'bg-purple-400' };
+const VOLUME_LABEL: Record<VolumeLevel, string> = { none: 'Çalışılmadı', low: 'Az (<10 set)', ideal: 'İdeal (10–20)', high: 'Fazla (>20)' };
 
 const Body3D = lazy(() => import('./Body3D'));
 
@@ -34,11 +41,23 @@ const FATIGUE_DOT: Record<Fatigue, string> = { fatigued: 'bg-red-500', recoverin
 export default function InteractiveBody3D({
   theme = 'dark',
   onRegionSelect,
+  onStartWorkout,
 }: {
   theme?: 'light' | 'dark';
   onRegionSelect?: (group: string) => void;
-  selectedRegion?: string;
+  /** Haritadan oluşturulan antrenmanı canlı seansta başlatır */
+  onStartWorkout?: (w: Workout) => void;
 }) {
+  const [mode, setMode] = useState<'fatigue' | 'volume'>('fatigue');
+  const setLog = useMemo(readSetLog, []);
+  const weekly = useMemo(() => weeklySets(setLog), [setLog]);
+  const hint = useMemo(() => volumeHint(weekly, setLog), [weekly, setLog]);
+  const [equipment, setEquipment] = useState<Equipment>(() => {
+    const v = localStorage.getItem(EQUIP_KEY);
+    return v === 'vucut' || v === 'dumbbell' || v === 'salon' ? v : 'dumbbell';
+  });
+  const pickEquipment = (e: Equipment) => { setEquipment(e); localStorage.setItem(EQUIP_KEY, e); };
+  const [openTip, setOpenTip] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<RegionId>>(() => new Set());
   const [manual, setManual] = useState<LoadMap>(readLoad);
   const [use3d, setUse3d] = useState(webglOk);
@@ -95,10 +114,22 @@ export default function InteractiveBody3D({
         <h3 className={`text-lg font-black flex items-center gap-2 ${light ? 'text-zinc-900' : 'text-white'}`}>
           <Activity className="w-5 h-5 text-emerald-500" aria-hidden /> 3D Kas Haritası
         </h3>
+        <div className="flex rounded-xl p-0.5 text-[11px] font-bold bg-black/20" role="group" aria-label="Harita modu">
+          {([['fatigue', 'Yorgunluk'], ['volume', 'Haftalık hacim']] as const).map(([m, l]) => (
+            <button key={m} type="button" onClick={() => setMode(m)} aria-pressed={mode === m}
+              className={`px-2.5 min-h-[32px] rounded-lg ${mode === m ? 'bg-emerald-500 text-black' : light ? 'text-zinc-600' : 'text-gray-300'}`}>{l}</button>
+          ))}
+        </div>
       </div>
 
+      {mode === 'volume' && (
+        <p className={`rounded-2xl p-3 mb-3 text-[11px] ${light ? 'bg-zinc-50 border border-zinc-200 text-zinc-700' : 'bg-black/25 border border-white/5 text-gray-300'}`}>
+          Son 7 günde her kas için yapılan set sayısı. Kas gelişimi için haftada 10–20 set önerilir.
+          {setLog.length === 0 ? ' Henüz seans kaydı yok: canlı seansta setleri işaretledikçe burası dolar.' : hint ? ` ${hint}` : ' Büyük kas gruplarının hepsi yeterli çalışılmış.'}
+        </p>
+      )}
       {/* Günlük yorgunluk: tüm kasların toparlanma durumundan */}
-      <div className={`rounded-2xl p-3 mb-3 ${light ? 'bg-zinc-50 border border-zinc-200' : 'bg-black/25 border border-white/5'}`}>
+      {mode === 'fatigue' && <div className={`rounded-2xl p-3 mb-3 ${light ? 'bg-zinc-50 border border-zinc-200' : 'bg-black/25 border border-white/5'}`}>
         <div className="flex items-center justify-between text-[11px] font-bold">
           <span className={light ? 'text-zinc-700' : 'text-gray-300'}>Günlük yorgunluk</span>
           <span className={light ? 'text-zinc-900' : 'text-white'}>{overall.label}</span>
@@ -109,19 +140,21 @@ export default function InteractiveBody3D({
             style={{ left: `${Math.max(3, Math.min(97, overall.value * 100))}%` }} />
         </div>
         <div className={`flex justify-between text-[10px] mt-1 ${light ? 'text-zinc-500' : 'text-gray-400'}`}><span>Dinç</span><span>Çok yüksek</span></div>
-      </div>
+      </div>}
       <p className={`text-xs mb-3 ${light ? 'text-zinc-600' : 'text-gray-400'}`}>
-        {use3d ? 'Solda ön, sağda arka görünüm. Kaslara dokunarak seç; sağa-sola sürükleyerek çevir.' : 'Kas bölgelerini aşağıdan seç.'}
+        {use3d ? 'Solda ön, sağda arka görünüm. Kasa dokunarak seç, sürükleyerek çevir; iki parmakla ya da çift dokunarak yakınlaştır.' : 'Kas bölgelerini aşağıdan seç.'}
       </p>
 
       {use3d && (
         <div className={`relative w-full aspect-[5/6] max-h-[500px] mx-auto rounded-2xl overflow-hidden ${light ? 'bg-gradient-to-b from-zinc-50 to-zinc-200' : 'bg-[radial-gradient(ellipse_at_50%_35%,#232833_0%,#0B0D11_75%)]'}`}>
           <Suspense fallback={<div className="absolute inset-0 flex items-center justify-center"><Loader2 className="w-6 h-6 animate-spin text-emerald-500" aria-label="Yükleniyor" /></div>}>
-            <Body3D theme={theme} selected={selected} load={load} onToggle={toggle}
+            <Body3D theme={theme} selected={selected} load={load} mode={mode} volume={weekly} onToggle={toggle}
               onError={() => { setUse3d(false); toast('3D desteklenmiyor; liste görünümü açıldı.'); }} />
           </Suspense>
           <div className="absolute bottom-2 left-2 right-2 flex flex-wrap justify-center gap-x-3 gap-y-1 px-3 py-1.5 rounded-xl bg-black/55 pointer-events-none">
-            {([['bg-gray-400', 'Hazır'], ['bg-yellow-400', 'Hafif'], ['bg-orange-500', 'Orta'], ['bg-red-500', 'Yoğun'], ['bg-emerald-500', 'Seçili']] as const).map(([c, l]) => (
+            {(mode === 'fatigue'
+              ? [['bg-gray-400', 'Hazır'], ['bg-yellow-400', 'Hafif'], ['bg-orange-500', 'Orta'], ['bg-red-500', 'Yoğun'], ['bg-emerald-500', 'Seçili']] as const
+              : [['bg-gray-400', '0'], ['bg-[#5b9cf0]', '<10'], ['bg-lime-400', '10–20'], ['bg-purple-400', '>20'], ['bg-emerald-500', 'Seçili']] as const).map(([c, l]) => (
               <span key={l} className="flex items-center gap-1.5 text-[10px] font-bold text-white"><span className={`w-2.5 h-2.5 rounded-full ${c}`} />{l}</span>
             ))}
           </div>
@@ -133,15 +166,18 @@ export default function InteractiveBody3D({
         {REGIONS.map((r) => {
           const f = fatigueOf(load[r.id]);
           const on = selected.has(r.id);
+          const vl = volumeLevel(weekly[r.id]);
+          const dot = mode === 'volume' ? VOLUME_DOT[vl] : FATIGUE_DOT[f];
+          const status = mode === 'volume' ? `${Math.round(weekly[r.id] ?? 0)} set, ${VOLUME_LABEL[vl]}` : FATIGUE_LABEL[f];
           return (
             <button key={r.id} type="button" onClick={() => toggle(r.id)} aria-pressed={on}
-              title={f === 'ready' ? 'Hazır' : `${FATIGUE_LABEL[f]} · ~${hoursToReady(load[r.id])} sa`}
+              title={mode === 'volume' ? status : f === 'ready' ? 'Hazır' : `${FATIGUE_LABEL[f]} · ~${hoursToReady(load[r.id])} sa`}
               className={`flex items-center gap-1.5 px-2.5 min-h-[32px] rounded-full text-[11px] font-bold border transition-colors ${
                 on ? 'bg-emerald-500 text-black border-emerald-500' : light ? 'bg-zinc-50 text-zinc-700 border-zinc-200' : 'bg-white/[0.03] text-gray-300 border-white/10'
               }`}>
-              <span className={`w-2 h-2 rounded-full ${FATIGUE_DOT[f]}`} aria-hidden />
+              <span className={`w-2 h-2 rounded-full ${dot}`} aria-hidden />
               {r.label}
-              <span className="sr-only">, {FATIGUE_LABEL[f]}</span>
+              <span className="sr-only">, {status}</span>
             </button>
           );
         })}
@@ -161,6 +197,47 @@ export default function InteractiveBody3D({
               <RotateCcw className="w-3.5 h-3.5" aria-hidden /> Seçimi temizle
             </button>
           </div>
+        </div>
+      )}
+
+      {/* Antrenman oluştur + seçili kasları çalıştıran hareketler */}
+      {onStartWorkout && (
+        <div className={`mt-3 rounded-2xl p-3 border ${light ? 'bg-zinc-50 border-zinc-200' : 'bg-black/20 border-white/5'}`}>
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <p className={`text-xs font-bold ${light ? 'text-zinc-800' : 'text-white'}`}>
+              {sel.length ? 'Bu kasları çalıştıran hareketler' : 'Bugün için antrenman'}
+            </p>
+            <div className="flex rounded-lg p-0.5 bg-black/20 text-[10px] font-bold" role="group" aria-label="Ekipman">
+              {(Object.keys(EQUIPMENT_LABEL) as Equipment[]).map((e) => (
+                <button key={e} type="button" onClick={() => pickEquipment(e)} aria-pressed={equipment === e}
+                  className={`px-2 min-h-[30px] rounded-md ${equipment === e ? 'bg-emerald-500 text-black' : light ? 'text-zinc-600' : 'text-gray-300'}`}>{EQUIPMENT_LABEL[e]}</button>
+              ))}
+            </div>
+          </div>
+          {sel.length > 0 && (
+            <ul className="mt-2 space-y-1.5">
+              {exercisesFor(sel, equipment).slice(0, 6).map((ex) => (
+                <li key={ex.name} className={`rounded-xl ${light ? 'bg-white border border-zinc-200' : 'bg-white/[0.03] border border-white/5'}`}>
+                  <button type="button" onClick={() => setOpenTip(openTip === ex.name ? null : ex.name)} aria-expanded={openTip === ex.name}
+                    className="w-full flex items-center justify-between gap-2 px-3 min-h-[40px] text-left">
+                    <span className={`text-xs font-bold ${light ? 'text-zinc-800' : 'text-gray-200'}`}>{ex.name}</span>
+                    <span className="flex items-center gap-1.5 text-[10px] text-gray-400 shrink-0">{ex.setsReps}<ChevronDown className={`w-3.5 h-3.5 transition-transform ${openTip === ex.name ? 'rotate-180' : ''}`} aria-hidden /></span>
+                  </button>
+                  {openTip === ex.name && <p className={`px-3 pb-2 text-[11px] leading-relaxed ${light ? 'text-zinc-600' : 'text-gray-400'}`}>{ex.tip}</p>}
+                </li>
+              ))}
+              {exercisesFor(sel, equipment).length === 0 && <li className="text-[11px] text-gray-400">Bu ekipmanla uygun hareket yok; başka ekipman seç.</li>}
+            </ul>
+          )}
+          <button type="button" onClick={() => {
+            const w = buildWorkout(sel, load, equipment);
+            if (!w) { toast('Büyük kasların hepsi yorgun görünüyor; bugün dinlenmeyi ya da hafif kardiyo düşün.', { icon: '🧘' }); return; }
+            tap('success');
+            onStartWorkout(w);
+          }} className="mt-3 w-full flex items-center justify-center gap-2 min-h-[44px] rounded-xl bg-emerald-500 text-black text-xs font-extrabold">
+            {sel.length ? <Play className="w-4 h-4" aria-hidden /> : <Sparkles className="w-4 h-4" aria-hidden />}
+            {sel.length ? 'Bu kaslarla antrenman oluştur ve başla' : 'Dinlenmiş kaslara göre antrenman oluştur'}
+          </button>
         </div>
       )}
 

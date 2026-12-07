@@ -189,3 +189,24 @@ export async function updateSmartReminders(state: DayState) {
 }
 
 export const remindersSupportBackground = () => isNative();
+
+// ─── Set arası dinlenme: uygulama arka plandayken/ekran kapalıyken de süre bitince haber ver ──
+const ID_REST = 2301;
+/** Dinlenme bitişine bildirim kurar (yalnız telefonda; izin yoksa sessizce geçer). */
+export async function scheduleRestEnd(at: number, next?: string) {
+  if (!isNative()) return;
+  const LN = plugin();
+  await LN.cancel({ notifications: [{ id: ID_REST }] }).catch(() => {});
+  await LN.schedule({
+    notifications: [{
+      id: ID_REST,
+      title: 'Dinlenme bitti 💪',
+      body: next ? `Sıradaki set: ${next}` : 'Sıradaki sete geçebilirsin.',
+      schedule: { at: new Date(at), allowWhileIdle: true },
+    }],
+  }).catch(() => {});
+}
+export async function cancelRestEnd() {
+  if (!isNative()) return;
+  await plugin().cancel({ notifications: [{ id: ID_REST }] }).catch(() => {});
+}

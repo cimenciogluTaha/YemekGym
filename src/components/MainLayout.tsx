@@ -70,6 +70,8 @@ import { hasValidConsent } from '../utils/account';
 
 // Modular Healthy living child tabs
 import ActiveWorkoutSession from './ActiveWorkoutSession';
+import { recordSession, readLifts, readSetLog, STRENGTH_KEY, SET_LOG_KEY } from '../utils/training';
+import { markWorked } from '../utils/bodyRegions';
 import FastingTracker from './FastingTracker';
 import DailySupplements from './DailySupplements';
 
@@ -437,7 +439,7 @@ export default function MainLayout() {
     const reader = new FileReader();
     reader.onload = () => {
       setRecipeImageBase64(reader.result as string);
-      triggerNotification("📸 Görsel yüklendi! Gemini malzemeleri görsel üzerinden de analiz edecek.");
+      triggerNotification("📸 Görsel yüklendi! Malzemeler görselden de tanınacak.");
     };
     reader.onerror = () => {
       triggerNotification("Dosya okunurken bir hata oluştu.");
@@ -768,7 +770,7 @@ export default function MainLayout() {
         setSelectedRecipe(recipe);
         setAiRecipeIngredients('');
         setRecipeImageBase64(null);
-        triggerNotification(`✨ Gemini AI mutfakta! Özel "${recipe.recipeName}" tarifi ve resmi hazır.`);
+        triggerNotification(`✨ Özel "${recipe.recipeName}" tarifin hazır!`);
       } else {
         setAiRecipeError('Tarif türetilemedi. Lütfen daha belirgin malzemeler yazıp veya başka bir görsel yükleyip tekrar deneyiniz.');
       }
@@ -815,7 +817,7 @@ export default function MainLayout() {
             "Yapışmaz teflon tavada zeytinyağı ile hafifçe soteleyin.",
             "Renklendirmek için taze baharat ve limon suyu sıkın."
           ],
-          tips: "Gemini API anahtarı girildiğinde çok daha spesifik diyetisyen onaylı tarifler üretilir."
+          tips: "İnternet bağlantısı varken sana çok daha özel tarifler oluşturulur."
         };
         setRecipesList(prev => [fallbackRecipe, ...prev]);
         setSelectedRecipe(fallbackRecipe);
@@ -1780,7 +1782,15 @@ export default function MainLayout() {
             {activeWorkoutSession ? (
               <ActiveWorkoutSession
                 workout={activeWorkoutSession}
-                onComplete={(elapsedMin, caloriesBurned) => {
+                onComplete={(elapsedMin, caloriesBurned, sets) => {
+                  // Setler → güç kaydı + set günlüğü; çalışılan kaslar → 3D harita; yeni rekorlar kutlanır
+                  const res = recordSession(sets, readLifts(), readSetLog());
+                  try {
+                    localStorage.setItem(STRENGTH_KEY, JSON.stringify(res.lifts));
+                    localStorage.setItem(SET_LOG_KEY, JSON.stringify(res.setLog));
+                  } catch { /* depolama dolu: seans süresi yine de kaydedilir */ }
+                  if (res.regions.length) markWorked(res.regions);
+                  res.prs.forEach((pr) => toast.success(`🏆 Yeni rekor: ${pr.exercise} ${pr.kg} kg × ${pr.reps}`, { duration: 5000 }));
                   const timeNow = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
                   const logItem: ExerciseLogItem = {
                     id: Date.now().toString(),
@@ -1805,7 +1815,8 @@ export default function MainLayout() {
               <>
                 <div className="space-y-6">
                   <WorkoutTracker theme={theme} />
-                  <InteractiveBody3D theme={theme} />
+                  <InteractiveBody3D theme={theme} onRegionSelect={setActiveWorkoutMuscleFilter}
+                    onStartWorkout={(w) => { setActiveWorkoutSession(w); window.scrollTo({ top: 0 }); }} />
                 </div>
                 {/* Toggles */}
                 <div className="flex gap-3 border-b border-white/5 pb-4 overflow-x-auto">
@@ -1817,7 +1828,7 @@ export default function MainLayout() {
                     : 'bg-[#15181F] text-gray-400 hover:text-white border border-white/5'
                 }`}
               >
-                <Zap className="w-3.5 h-3.5 fill-current text-current" /> 🤖 AI Egzersiz Antrenörü
+                <Zap className="w-3.5 h-3.5 fill-current text-current" /> Antrenman Oluştur
               </button>
               <button 
                 onClick={() => setWorkoutSubTab('library')}
@@ -1878,11 +1889,6 @@ export default function MainLayout() {
                 </div>
               </div>
 
-              {/* 3D Anatomical interactive character widget */}
-              <InteractiveBody3D 
-                onRegionSelect={setActiveWorkoutMuscleFilter} 
-                selectedRegion={activeWorkoutMuscleFilter as any} 
-              />
             </div>
 
             {/* AI WORKOUT ROUTINE GENERATOR */}
@@ -1896,7 +1902,7 @@ export default function MainLayout() {
                     <Zap className="w-5 h-5 text-yellow-400" />
                   </div>
                   <div>
-                    <h3 className="text-xl font-bold text-white">AI Personal Trainer</h3>
+                    <h3 className="text-xl font-bold text-white">Antrenman Oluştur</h3>
                     <p className="text-xs text-gray-500">Antrenörü bölgenize göre özelleştirin</p>
                   </div>
                 </div>
@@ -1963,7 +1969,7 @@ export default function MainLayout() {
                     ) : (
                       <>
                         <Zap className="w-4 h-4 text-black fill-black" />
-                        Gemini Antrenman Programı Üret
+                        Antrenman Oluştur
                       </>
                     )}
                   </button>
