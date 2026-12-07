@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react
 import { Activity, RotateCcw, Check, Eraser, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
-  REGIONS, REGION_BY_ID, fatigueOf, hoursToReady, mergeLoad, readLoad, markWorked, clearWorked, isRegionId,
+  REGIONS, REGION_BY_ID, fatigueOf, hoursToReady, mergeLoad, readLoad, markWorked, clearWorked, isRegionId, overallFatigue,
   type RegionId, type LoadMap, type Fatigue,
 } from '../utils/bodyRegions';
 import { tap } from '../utils/native';
@@ -41,7 +41,6 @@ export default function InteractiveBody3D({
 }) {
   const [selected, setSelected] = useState<Set<RegionId>>(() => new Set());
   const [manual, setManual] = useState<LoadMap>(readLoad);
-  const [view, setView] = useState<'front' | 'back'>('front');
   const [use3d, setUse3d] = useState(webglOk);
   const load = useMemo(() => mergeLoad(manual, strengthLifts()), [manual]);
 
@@ -88,6 +87,7 @@ export default function InteractiveBody3D({
   const light = theme === 'light';
   const sel = [...selected];
   const fatigued = REGIONS.filter((r) => fatigueOf(load[r.id]) !== 'ready');
+  const overall = overallFatigue(load);
 
   return (
     <div className={`w-full max-w-lg mx-auto p-5 rounded-3xl ${light ? 'bg-white shadow-xl' : 'bg-[#15181F] border border-white/5 shadow-2xl'}`}>
@@ -95,29 +95,33 @@ export default function InteractiveBody3D({
         <h3 className={`text-lg font-black flex items-center gap-2 ${light ? 'text-zinc-900' : 'text-white'}`}>
           <Activity className="w-5 h-5 text-emerald-500" aria-hidden /> 3D Kas Haritası
         </h3>
-        {use3d && (
-          <div className="flex rounded-xl p-0.5 text-[11px] font-bold bg-black/20" role="group" aria-label="Görünüm">
-            {(['front', 'back'] as const).map((v) => (
-              <button key={v} type="button" onClick={() => setView(v)} aria-pressed={view === v}
-                className={`px-3 min-h-[32px] rounded-lg ${view === v ? 'bg-emerald-500 text-black' : light ? 'text-zinc-600' : 'text-gray-300'}`}>
-                {v === 'front' ? 'Ön' : 'Arka'}
-              </button>
-            ))}
-          </div>
-        )}
+      </div>
+
+      {/* Günlük yorgunluk: tüm kasların toparlanma durumundan */}
+      <div className={`rounded-2xl p-3 mb-3 ${light ? 'bg-zinc-50 border border-zinc-200' : 'bg-black/25 border border-white/5'}`}>
+        <div className="flex items-center justify-between text-[11px] font-bold">
+          <span className={light ? 'text-zinc-700' : 'text-gray-300'}>Günlük yorgunluk</span>
+          <span className={light ? 'text-zinc-900' : 'text-white'}>{overall.label}</span>
+        </div>
+        <div className="relative h-2 mt-2 rounded-full bg-gradient-to-r from-emerald-500 via-yellow-400 to-red-500"
+          role="meter" aria-label="Günlük yorgunluk" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(overall.value * 100)} aria-valuetext={overall.label}>
+          <span className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-white border-2 border-zinc-900 shadow"
+            style={{ left: `${Math.max(3, Math.min(97, overall.value * 100))}%` }} />
+        </div>
+        <div className={`flex justify-between text-[10px] mt-1 ${light ? 'text-zinc-500' : 'text-gray-400'}`}><span>Dinç</span><span>Çok yüksek</span></div>
       </div>
       <p className={`text-xs mb-3 ${light ? 'text-zinc-600' : 'text-gray-400'}`}>
-        {use3d ? 'Parmağınla sağa-sola çevir, kas bölgelerine dokunarak seç.' : 'Kas bölgelerini aşağıdan seç.'}
+        {use3d ? 'Solda ön, sağda arka görünüm. Kaslara dokunarak seç; sağa-sola sürükleyerek çevir.' : 'Kas bölgelerini aşağıdan seç.'}
       </p>
 
       {use3d && (
-        <div className={`relative w-full aspect-[3/4] max-h-[460px] mx-auto rounded-2xl overflow-hidden ${light ? 'bg-gradient-to-b from-zinc-50 to-zinc-200' : 'bg-gradient-to-b from-[#1A1E27] to-[#0E1116]'}`}>
+        <div className={`relative w-full aspect-[5/6] max-h-[500px] mx-auto rounded-2xl overflow-hidden ${light ? 'bg-gradient-to-b from-zinc-50 to-zinc-200' : 'bg-[radial-gradient(ellipse_at_50%_35%,#232833_0%,#0B0D11_75%)]'}`}>
           <Suspense fallback={<div className="absolute inset-0 flex items-center justify-center"><Loader2 className="w-6 h-6 animate-spin text-emerald-500" aria-label="Yükleniyor" /></div>}>
-            <Body3D theme={theme} selected={selected} load={load} view={view} onToggle={toggle} onViewChange={setView}
+            <Body3D theme={theme} selected={selected} load={load} onToggle={toggle}
               onError={() => { setUse3d(false); toast('3D desteklenmiyor; liste görünümü açıldı.'); }} />
           </Suspense>
           <div className="absolute bottom-2 left-2 right-2 flex flex-wrap justify-center gap-x-3 gap-y-1 px-3 py-1.5 rounded-xl bg-black/55 pointer-events-none">
-            {([['bg-gray-400', 'Hazır'], ['bg-amber-500', 'Toparlanıyor'], ['bg-red-500', 'Yorgun'], ['bg-emerald-500', 'Seçili']] as const).map(([c, l]) => (
+            {([['bg-gray-400', 'Hazır'], ['bg-yellow-400', 'Hafif'], ['bg-orange-500', 'Orta'], ['bg-red-500', 'Yoğun'], ['bg-emerald-500', 'Seçili']] as const).map(([c, l]) => (
               <span key={l} className="flex items-center gap-1.5 text-[10px] font-bold text-white"><span className={`w-2.5 h-2.5 rounded-full ${c}`} />{l}</span>
             ))}
           </div>

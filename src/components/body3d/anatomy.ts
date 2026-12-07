@@ -7,13 +7,21 @@ import { REGIONS, type RegionId } from '../../utils/bodyRegions';
 
 export type Theme = 'light' | 'dark';
 
+// Dinlenmiş kaslar gri (heykel gibi); çalışılanlar yorgunluğa göre sarıdan kırmızıya ısınır
 export const PALETTE = {
-  dark: { muscle: 0xb07a70, other: 0x9a665e, base: 0x8e5d56, skin: 0xb3b6bd },
-  light: { muscle: 0xc08479, other: 0xa86f66, base: 0x9c665e, skin: 0xc8cbd1 },
-  recovering: 0xf2a31b,
-  fatigued: 0xff3b30,
+  dark: { muscle: 0x7d838c, other: 0x676c74, base: 0x5c6168, skin: 0x8f949b },
+  light: { muscle: 0xa3a9b1, other: 0x8d939b, base: 0x80868e, skin: 0xb4b9bf },
   selected: 0x18c98d,
 };
+
+const HEAT = [new THREE.Color(0xf5d142), new THREE.Color(0xf59a23), new THREE.Color(0xf0412c)];
+/** Yorgunluk 0..1 → sarı → turuncu → kırmızı; yüksek yorgunluk hafif parlar. */
+export function heatColor(f: number): { color: number; glow: number } {
+  const x = Math.min(1, Math.max(0, f)) * 2;
+  const c = x < 1 ? HEAT[0].clone().lerp(HEAT[1], x) : HEAT[1].clone().lerp(HEAT[2], x - 1);
+  const g = new THREE.Color(0x000000).lerp(HEAT[2], 0.12 * f);
+  return { color: c.getHex(), glow: g.getHex() };
+}
 
 const TAG_BASE = 200, TAG_SKIN = 201, TAG_OTHER = 202;
 
@@ -107,9 +115,9 @@ export async function loadAnatomy(theme: Theme): Promise<Anatomy> {
 
   const fiber = fiberNoise();
   const mat = new THREE.MeshPhysicalMaterial({
-    vertexColors: true, roughness: 0.48, metalness: 0,
-    sheen: 0.55, sheenRoughness: 0.45, sheenColor: new THREE.Color(0xffd9d2),
-    clearcoat: 0.2, clearcoatRoughness: 0.5,
+    vertexColors: true, roughness: 0.42, metalness: 0.05,
+    sheen: 0.5, sheenRoughness: 0.4, sheenColor: new THREE.Color(0xe8eef7),
+    clearcoat: 0.3, clearcoatRoughness: 0.4,
   });
   // Shader eki: köşe ışıması + triplanar kas lifi dokusu (normali hafif bozar)
   mat.onBeforeCompile = (sh) => {
@@ -128,7 +136,7 @@ export async function loadAnatomy(theme: Theme): Promise<Anatomy> {
           float fy = texture2D(fiberMap, vObjPos.xz * 9.0).r;
           float f = fx * w.x + fz * w.z + fy * w.y - 0.5;
           vec3 t = normalize(cross(normal, vec3(0.0, 1.0, 0.0)) + 1e-4);
-          normal = normalize(normal + t * f * 0.18);
+          normal = normalize(normal + t * f * 0.32);
         }`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vGlow;');
   };
@@ -149,7 +157,7 @@ export async function loadAnatomy(theme: Theme): Promise<Anatomy> {
       let s = styles.get(tags[i]);
       if (!s) { s = tagStyle(tags[i]); styles.set(tags[i], s); }
       // Oluk gölgesi: AO rengi koyulaştırır
-      const occ = 0.35 + 0.65 * (ao[i] / 255);
+      const occ = 0.28 + 0.72 * (ao[i] / 255);
       c.copy(s.color).multiplyScalar(occ);
       col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
       glow[i * 3] = s.glow.r; glow[i * 3 + 1] = s.glow.g; glow[i * 3 + 2] = s.glow.b;

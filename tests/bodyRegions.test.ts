@@ -43,3 +43,18 @@ test('elle işaret + güç kayıtları birleşir', () => {
   assert.equal(m.on_bacak, undefined);
   assert.equal((m as any).hack, undefined);
 });
+
+import { fatigueScore, overallFatigue } from '../src/utils/bodyRegions.ts';
+test('yorgunluk yoğunluğu ve genel yorgunluk', () => {
+  const now = Date.UTC(2026, 11, 8, 12);
+  assert.equal(fatigueScore(now, now), 1);
+  assert.equal(fatigueScore(now - 36 * H, now), 0.5);
+  assert.equal(fatigueScore(now - 100 * H, now), 0);
+  assert.equal(fatigueScore(undefined, now), 0);
+  assert.deepEqual(overallFatigue({}, now), { value: 0, label: 'Dinç' });
+  const leg = overallFatigue({ on_bacak: now, arka_bacak: now, kalca: now, baldir: now }, now);
+  assert.equal(leg.label, 'Çok yüksek');
+  const light = overallFatigue({ biceps: now - 10 * H }, now);
+  assert.equal(light.label, 'Dinç');
+  assert.ok(light.value > 0);
+});

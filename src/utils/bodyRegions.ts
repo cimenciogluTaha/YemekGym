@@ -108,3 +108,26 @@ export function clearWorked(ids: RegionId[]): LoadMap {
   localStorage.setItem(LOAD_KEY, JSON.stringify(next));
   return next;
 }
+
+/** Bölge yorgunluğu 0..1: çalışıldığı an 1, 72 saatte doğrusal olarak 0. */
+export function fatigueScore(lastWorked: number | undefined, now = Date.now()): number {
+  if (!lastWorked || lastWorked > now + H) return 0;
+  return Math.max(0, Math.min(1, 1 - (now - lastWorked) / (RECOVERY_H * H)));
+}
+
+// Büyük kas grupları genel yorgunluğa daha çok katkı yapar
+const WEIGHT: Record<RegionId, number> = {
+  trapez: 0.6, omuz: 0.7, gogus: 1, biceps: 0.4, triceps: 0.5, onkol: 0.3,
+  karin: 0.5, yan_karin: 0.4, sirt_ust: 1, bel: 0.7, kalca: 1, on_bacak: 1.2, arka_bacak: 1, baldir: 0.5,
+};
+
+export const FATIGUE_LEVELS = ['Dinç', 'Hafif', 'Orta', 'Yüksek', 'Çok yüksek'] as const;
+
+/** Tüm vücut için günlük yorgunluk 0..1 ve etiketi. ~3 büyük grubun tam yorgunluğu "çok yüksek" sayılır. */
+export function overallFatigue(load: LoadMap, now = Date.now()): { value: number; label: (typeof FATIGUE_LEVELS)[number] } {
+  let sum = 0;
+  for (const r of REGIONS) sum += fatigueScore(load[r.id], now) * WEIGHT[r.id];
+  const value = Math.min(1, sum / 3.5);
+  const label = FATIGUE_LEVELS[Math.min(FATIGUE_LEVELS.length - 1, Math.floor(value * FATIGUE_LEVELS.length))];
+  return { value, label };
+}
