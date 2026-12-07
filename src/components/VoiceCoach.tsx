@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
 import { speak as speakTts, stopSpeaking as stopTts } from '../utils/tts';
-import VoicePicker, { autoSpeakEnabled } from './VoicePicker';
 import { Mic, MicOff, Volume2, VolumeX, Sparkles, Send, User, Bot, HelpCircle, Check, Plus, Trash2, RefreshCw, AlertCircle, MessageSquare, Clipboard } from 'lucide-react';
 import { callAI } from '../utils/aiClient';
 import { addMemories, getMemoryLocal, removeMemory, syncMemory, type MemoryItem } from '../utils/userData';
@@ -131,7 +130,6 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
 
   const speakSeq = useRef(0);
   const speakText = (text: string) => {
-    if (!autoSpeakEnabled()) return;
     const my = ++speakSeq.current;
     setIsSpeaking(true);
     speakTts(text).finally(() => { if (my === speakSeq.current) setIsSpeaking(false); });
@@ -458,8 +456,6 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
               </button>
             </div>
           )}
-
-          <VoicePicker />
 
           {/* Koç hafızası */}
           <div className="bg-[#0A0C10]/30 border border-white/5 rounded-2xl p-2.5">

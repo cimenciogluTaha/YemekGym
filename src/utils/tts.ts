@@ -1,11 +1,11 @@
 // Sesli okuma (koç, tarif vb.): Android uygulamasında telefonun kendi ses motoru (eklenti; WebView'de
-// speechSynthesis yok), web'de tarayıcınınki. Cihazdaki Türkçe seslerden en kalitelisi seçilir; kullanıcı
-// başka bir sesi seçebilir. Ücretsiz, internet gerekmez (bazı yüksek kaliteli sesler internetle çalışır).
+// speechSynthesis yok), web'de tarayıcınınki. Ses sabittir (aşağıda PREFERRED); kullanıcıya seçtirilmez.
+// Ücretsiz; internet varken sesin daha doğal sürümü, yokken telefondaki sürümü kullanılır.
 import { Capacitor } from '@capacitor/core';
 import { TextToSpeech, QueueStrategy } from '@capacitor-community/text-to-speech';
 
-const VOICE_KEY = 'yemekgym_tts_voice';
-const RATE_KEY = 'yemekgym_tts_rate';
+/** Uygulamanın sesi: Google Türkçe "tmc" konuşmacısı (denemelerde en doğal bulunan). Yoksa en iyi Türkçe ses. */
+const PREFERRED = 'tmc';
 
 export interface TrVoice {
   /** Benzersiz ses kimliği (tercih olarak saklanır) */
@@ -76,20 +76,13 @@ export function listVoices(): Promise<TrVoice[]> {
   })());
 }
 
-export const getVoicePref = () => localStorage.getItem(VOICE_KEY) || '';
-export const setVoicePref = (id: string) => localStorage.setItem(VOICE_KEY, id);
-export const getRate = () => {
-  const r = Number(localStorage.getItem(RATE_KEY));
-  return r >= 0.6 && r <= 1.6 ? r : 1;
-};
-export const setRate = (r: number) => localStorage.setItem(RATE_KEY, String(r));
 
 /** Tercih edilen ses; yoksa ya da artık cihazda yoksa en kalitelisi. Çevrimdışıyken yerel ses seçilir. */
 async function pickVoice(): Promise<TrVoice | null> {
   const vs = await listVoices();
   if (!vs.length) return null;
   const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
-  const pref = vs.find((v) => v.id === getVoicePref()) ?? vs[0];
+  const pref = vs.find((v) => v.id === PREFERRED) ?? vs[0];
   // Çevrimdışı: aynı konuşmacının yerel sürümü; o da yoksa herhangi bir yerel ses
   if (offline && pref.online) {
     if (pref.offlineIndex != null) return { ...pref, index: pref.offlineIndex, online: false };
@@ -133,7 +126,7 @@ export async function speak(text: string, opts: { rate?: number; pitch?: number 
   const parts = chunkText(cleanForSpeech(text));
   if (!parts.length) return;
   const voice = await pickVoice();
-  const rate = (opts.rate ?? 1) * getRate();
+  const rate = opts.rate ?? 1;
   const pitch = opts.pitch ?? 1;
   for (const part of parts) {
     if (my !== session) return;
@@ -160,8 +153,3 @@ export async function stopSpeaking(bump = true): Promise<void> {
 
 /** Seslendirme bu cihazda kullanılabilir mi */
 export const ttsSupported = () => native() || (typeof window !== 'undefined' && 'speechSynthesis' in window);
-
-/** Android: Türkçe ses verisi yoksa sistemin ses paketi indirme ekranını açar */
-export async function openVoiceInstall() {
-  if (native()) await TextToSpeech.openInstall().catch(() => {});
-}
