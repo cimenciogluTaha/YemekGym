@@ -1,5 +1,5 @@
 import { useState, DragEvent, ChangeEvent } from 'react';
-import { Camera, UploadCloud, AlertCircle, Plus, Check, Sparkles, Wand2, Info } from 'lucide-react';
+import { Camera, UploadCloud, AlertCircle, Plus, Check, Wand2, Info, Lightbulb } from 'lucide-react';
 import { callAI } from '../utils/aiClient';
 import { cleanMicros, scaleMicros, sumMicrosStrict, type Micros } from '../utils/micros';
 import { tap } from '../utils/native';
@@ -126,8 +126,8 @@ export default function PhotoAnalysisTab({ fitnessGoal, onLogAnalyzedMeal, trigg
       if (data.analysis) {
         setAnalysis(data.analysis);
         triggerNotification(data.analysis.valueSource === 'ai'
-          ? '✨ Analiz edildi — değerler yapay zekâ tahmini'
-          : '✨ Analiz edildi — değerler USDA tablosundan, porsiyon fotoğraftan tahmini');
+          ? '✅ Analiz edildi — değerler tahmini'
+          : '✅ Analiz edildi — değerler USDA tablosundan, porsiyon fotoğraftan tahmini');
       } else {
         setError(data.error || 'Görsel süzülürken bir sorun oluştu. Lütfen tekrar deneyin.');
       }
@@ -375,7 +375,7 @@ export default function PhotoAnalysisTab({ fitnessGoal, onLogAnalyzedMeal, trigg
               {/* HEALT-SUGGESTIONS ACCORDING TO USER WEIGHT GOAL */}
               <div className="p-4 bg-gradient-to-tr from-[#162230]/50 to-[#121620]/50 border border-blue-500/10 rounded-xl relative">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-sky-400 uppercase tracking-widest mb-2 font-mono">
-                  <Sparkles className="w-4 h-4 text-sky-400" /> Hedefe Göre Ekleme Önerileri ({fitnessGoal})
+                  <Lightbulb className="w-4 h-4 text-sky-400" /> Hedefe Göre Ekleme Önerileri ({fitnessGoal})
                 </div>
                 <ul className="space-y-2 text-xs text-gray-400">
                   {analysis.suggestions.map((sug, sId) => (

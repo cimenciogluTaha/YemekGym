@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { speak as speakTts, stopSpeaking as stopTts } from '../utils/tts';
-import { Mic, MicOff, Volume2, VolumeX, Sparkles, Send, User, Bot, HelpCircle, Check, Plus, Trash2, RefreshCw, AlertCircle, MessageSquare, Clipboard } from 'lucide-react';
+import { Mic, MicOff, Volume2, VolumeX, Send, User, Bot, HelpCircle, Check, Plus, Trash2, RefreshCw, AlertCircle, MessageSquare, Clipboard, Calculator } from 'lucide-react';
+import BrandMark from './BrandMark';
 import { callAI } from '../utils/aiClient';
 import { addMemories, getMemoryLocal, removeMemory, syncMemory, type MemoryItem } from '../utils/userData';
 import { Brain, X } from 'lucide-react';
@@ -335,8 +336,8 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
             : 'Yapay zekâ şu an yanıt vermedi; değerler USDA tablosundan hesaplandı. Miktarları kontrol edip ekle.');
         } else if (triggerNotification) {
           triggerNotification(estimated
-            ? `✨ Ayrıştırıldı — ${estimated} kalem tabloda yok, tahmini değer (sarı etiket)`
-            : '✨ Ayrıştırıldı — değerler USDA tablosundan');
+            ? `✅ Ayrıştırıldı — ${estimated} kalem tabloda yok, tahmini değer (sarı etiket)`
+            : '✅ Ayrıştırıldı — değerler USDA tablosundan');
         }
       } else {
         setParserError(data.error || 'Ayrıştırma yapılamadı. Manuel değerleri ekleyebilirsiniz.');
@@ -409,10 +410,10 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
       {/* HEADER SECTION WITH NAVIGATION */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-white/5 pb-4 mb-4 gap-3">
         <div className="flex items-center gap-2">
-          <Sparkles className="w-5 h-5 text-emerald-400" />
+          <BrandMark className="w-6 h-6" />
           <div>
             <h3 className="font-extrabold text-white text-sm uppercase tracking-wider">Sesli Asistan</h3>
-            <p className="text-[10px] text-gray-400">Yapay Zeka Sesli Koçluk ve Sesli Öğün Tanımlama</p>
+            <p className="text-[10px] text-gray-400">YemekGym sesli koç ve sesle öğün kaydı</p>
           </div>
         </div>
 
@@ -687,7 +688,7 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
                     </>
                   ) : (
                     <>
-                      <Sparkles className="w-3.5 h-3.5 fill-black" />
+                      <Calculator className="w-3.5 h-3.5" />
                       Kalori Bul
                     </>
                   )}

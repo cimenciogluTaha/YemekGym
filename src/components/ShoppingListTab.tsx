@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Sparkles, Plus, Trash2, Check, ShoppingBag, ListChecks, CheckSquare, Square } from 'lucide-react';
+import { Plus, Trash2, Check, ShoppingBag, ListChecks, CheckSquare, Square, Tag } from 'lucide-react';
 
 interface ShoppingItem {
   id: string;
@@ -192,7 +192,7 @@ export default function ShoppingListTab() {
             {Object.keys(groupedItems).map(categoryName => (
               <div key={categoryName} className="space-y-2">
                 <h4 className="flex items-center gap-1 text-[10px] font-black text-emerald-400 uppercase tracking-widest font-mono">
-                  <Sparkles className="w-3.5 h-3.5" /> {categoryName}
+                  <Tag className="w-3.5 h-3.5" /> {categoryName}
                 </h4>
 
                 <div className="space-y-1.5 pl-1.5">

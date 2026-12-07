@@ -1,4 +1,4 @@
-import { Sparkles } from 'lucide-react';
+import { Bell } from 'lucide-react';
 
 interface NotificationBannerProps {
   message: string | null;
@@ -15,7 +15,7 @@ export function NotificationBanner({ message, onClose, isFixed = false }: Notifi
       className={`${isFixed ? 'fixed top-0 left-0 right-0 z-[60]' : ''} bg-gradient-to-r from-emerald-600 to-teal-800 text-white py-3 px-6 text-sm flex items-center justify-between shadow-2xl transition-all duration-500 border-b border-white/10 shrink-0`}
     >
       <div className="flex items-center gap-3 mx-auto">
-        <Sparkles className="w-5 h-5 text-yellow-300 shrink-0" />
+        <Bell className="w-5 h-5 text-yellow-300 shrink-0" />
         <span className="font-semibold tracking-wide font-display">{message}</span>
       </div>
       <button 

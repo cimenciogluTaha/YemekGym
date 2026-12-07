@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  CalendarDays, Sparkles, RefreshCw, Utensils, Dumbbell, Plus, Check, ShoppingCart, Copy, Lightbulb, Watch, AlertCircle,
+  CalendarDays, RefreshCw, Utensils, Dumbbell, Plus, Check, ShoppingCart, Copy, Lightbulb, Watch, AlertCircle,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { callAI } from '../utils/aiClient';
@@ -183,7 +183,7 @@ export default function WeeklyPlanTab({ onAddFoods, onLogWorkout }: WeeklyPlanTa
             disabled={loading}
             className="w-full py-3 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-black font-extrabold text-sm rounded-xl flex items-center justify-center gap-2 cursor-pointer"
           >
-            {loading ? <><RefreshCw className="w-4 h-4 animate-spin" /> Program hazırlanıyor (30 sn kadar sürebilir)…</> : <><Sparkles className="w-4 h-4" /> Programımı oluştur</>}
+            {loading ? <><RefreshCw className="w-4 h-4 animate-spin" /> Program hazırlanıyor (30 sn kadar sürebilir)…</> : <><CalendarDays className="w-4 h-4" /> Programımı oluştur</>}
           </button>
         </div>
       )}

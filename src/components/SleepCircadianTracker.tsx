@@ -423,7 +423,7 @@ export default function SleepCircadianTracker() {
           </div>
 
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest font-mono">✨ Uyku Kalitesi</span>
+            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest font-mono">🌙 Uyku Kalitesi</span>
             <div className="flex gap-1.5">
               {[1, 2, 3, 4, 5].map(stars => (
                 <button aria-label={`${stars} yıldız`} aria-pressed={stars <= sleepQuality}

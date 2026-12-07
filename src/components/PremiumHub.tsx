@@ -1,5 +1,5 @@
 import { useState, lazy, Suspense } from 'react';
-import { Sparkles, Scale, Moon, Scan, ShoppingBag, FileText, Heart, Crown, Target, Dumbbell, Leaf } from 'lucide-react';
+import { Scale, Moon, Scan, ShoppingBag, FileText, Heart, Crown, Target, Dumbbell, Leaf, LayoutGrid } from 'lucide-react';
 import PremiumGate from './PremiumGate';
 import { PREMIUM_FEATURES, usePremium } from '../utils/premium';
 const ProgressCharts = lazy(() => import('./ProgressCharts'));
@@ -63,7 +63,7 @@ export default function PremiumHub({
       <div className="bg-gradient-to-r from-purple-900/35 via-violet-900/15 to-transparent border border-purple-500/20 p-6 rounded-3xl relative overflow-hidden">
         <div className="space-y-1">
           <span className="text-[10px] bg-purple-500/20 text-purple-300 px-3 py-1 rounded-full font-bold uppercase tracking-widest font-mono flex items-center gap-1.5 w-max">
-            <Sparkles className="w-3.5 h-3.5" /> Ekstra araçlar
+            <LayoutGrid className="w-3.5 h-3.5" /> Ekstra araçlar
           </span>
           <h2 className="text-xl md:text-2xl font-black text-white leading-tight font-sans tracking-wide">
             Takibini derinleştir

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ResponsiveContainer, BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
-import { TrendingUp, Sparkles, RefreshCw, Info } from 'lucide-react';
+import { TrendingUp, RefreshCw, Info } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { callAI } from '../utils/aiClient';
 import { checkAvailability, fetchHistory, historyFromLogs, loadHistory, type HistoryDay } from '../utils/health';
@@ -154,7 +154,7 @@ export default function TrendsPanel() {
           disabled={analyzing || !hasData}
           className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-violet-500 text-black hover:bg-violet-400 disabled:opacity-50 cursor-pointer"
         >
-          {analyzing ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+          {analyzing ? <RefreshCw className="w-4 h-4 animate-spin" /> : <TrendingUp className="w-4 h-4" />}
           {analyzing ? 'Yorumlanıyor…' : `Son ${range} günü yorumla`}
         </button>
         {analysis && (

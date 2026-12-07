@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { PremiumStatusCard } from './PremiumGate';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db, auth, handleFirestoreError, OperationType } from '../firebase';
-import { Scale, Heart, Shield, Award, Sparkles, Save, Calculator, AlertTriangle, ArrowRightLeft, Sun, Moon } from 'lucide-react';
+import { Scale, Heart, Shield, Award, Save, Calculator, AlertTriangle, ArrowRightLeft, Sun, Moon } from 'lucide-react';
 import LoginCalendar from './LoginCalendar';
 import ThemeSwitch from './micro/ThemeSwitch';
 import AccountPrivacyCard from './AccountPrivacyCard';

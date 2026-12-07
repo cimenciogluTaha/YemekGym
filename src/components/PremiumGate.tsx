@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Crown, Check, Gift, Sparkles, X, Lock } from 'lucide-react';
+import { Crown, Check, Gift, X, Lock } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { PREMIUM_FEATURES, TRIAL_DAYS, startTrial, redeemInviteCode, usePremium, type PremiumFeature } from '../utils/premium';
 import { BILLING_ENABLED, PLANS, purchase } from '../utils/billing';
@@ -71,7 +71,7 @@ export function Paywall({ onClose }: { onClose: () => void }) {
       <div className="w-full sm:max-w-md bg-[#121620] border border-white/10 rounded-t-3xl sm:rounded-3xl p-6 space-y-5 max-h-[92vh] overflow-y-auto">
         <div className="flex items-start justify-between">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-amber-500 flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5" /> YemekGym Premium</p>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-amber-500 flex items-center gap-1.5"><Crown className="w-3.5 h-3.5" /> YemekGym Premium</p>
             <h2 className="text-xl font-black text-white mt-1">Takibini bir üst seviyeye taşı</h2>
           </div>
           <button type="button" onClick={onClose} aria-label="Kapat" className="p-2 -m-2 text-gray-400"><X className="w-5 h-5" /></button>

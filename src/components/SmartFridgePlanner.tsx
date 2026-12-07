@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { speak as speakTts, stopSpeaking as stopTts } from '../utils/tts';
-import { Sparkles, Plus, Trash2, CheckCircle2, Volume2, VolumeX, Flame, Clock, Apple, Eye, RefreshCw } from 'lucide-react';
+import { Plus, Trash2, CheckCircle2, Volume2, VolumeX, Flame, Clock, Apple, Eye, RefreshCw, ChefHat } from 'lucide-react';
+import BrandMark from './BrandMark';
 import { Recipe } from '../types';
 import { playPopSound } from '../utils/audio';
 import { callAI } from '../utils/aiClient';
@@ -174,7 +175,7 @@ export default function SmartFridgePlanner({ onAddRecipeToSuggested }: SmartFrid
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/5 pb-4">
             <div>
               <h2 className="text-xl font-black text-white flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-emerald-400" /> Akıllı Buzdolabım
+                <BrandMark className="w-5 h-5" /> Akıllı Buzdolabım
               </h2>
               <p className="text-xs text-gray-400 mt-1">
                 Buzdolabınızda kalan malzemeleri seçin, size özel bir diyet tarifi oluşturalım.
@@ -392,7 +393,7 @@ export default function SmartFridgePlanner({ onAddRecipeToSuggested }: SmartFrid
               </>
             ) : (
               <>
-                <Sparkles className="w-4 h-4" /> Tarif Oluştur
+                <ChefHat className="w-4 h-4" /> Tarif Oluştur
               </>
             )}
           </button>

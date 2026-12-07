@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Dumbbell, Plus, Check, RefreshCw, Zap, Shield, Sparkles, AlertCircle } from 'lucide-react';
+import { Dumbbell, Plus, Check, RefreshCw, Zap, Shield, AlertCircle } from 'lucide-react';
 import { callAI } from '../utils/aiClient';
 
 interface Exercise {

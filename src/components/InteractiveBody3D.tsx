@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { Activity, RotateCcw, Check, Eraser, Loader2, Play, Sparkles, ChevronDown } from 'lucide-react';
+import { Activity, RotateCcw, Check, Eraser, Loader2, Play, ChevronDown, Dumbbell } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
   REGIONS, REGION_BY_ID, fatigueOf, hoursToReady, mergeLoad, readLoad, markWorked, clearWorked, isRegionId, overallFatigue,
@@ -235,7 +235,7 @@ export default function InteractiveBody3D({
             tap('success');
             onStartWorkout(w);
           }} className="mt-3 w-full flex items-center justify-center gap-2 min-h-[44px] rounded-xl bg-emerald-500 text-black text-xs font-extrabold">
-            {sel.length ? <Play className="w-4 h-4" aria-hidden /> : <Sparkles className="w-4 h-4" aria-hidden />}
+            {sel.length ? <Play className="w-4 h-4" aria-hidden /> : <Dumbbell className="w-4 h-4" aria-hidden />}
             {sel.length ? 'Bu kaslarla antrenman oluştur ve başla' : 'Dinlenmiş kaslara göre antrenman oluştur'}
           </button>
         </div>

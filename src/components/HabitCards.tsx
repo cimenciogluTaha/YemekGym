@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { Flame, Droplets, Beef, Footprints, NotebookPen, Zap, RotateCcw, Plus, CalendarCheck2, Sparkles, Loader2, Award, Lock, Share2, BookmarkPlus, X, ChefHat } from 'lucide-react';
+import { Flame, Droplets, Beef, Footprints, NotebookPen, Zap, RotateCcw, Plus, CalendarCheck2, Loader2, Award, Lock, Share2, BookmarkPlus, X, ChefHat, MessageCircle } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import toast from 'react-hot-toast';
 import { useNutrition } from '../contexts/NutritionContext';
@@ -319,7 +319,7 @@ export function WeeklyReportCard() {
               disabled={loading}
               className="w-full py-3 rounded-2xl bg-emerald-500 text-black text-sm font-bold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
             >
-              {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />} Koç haftanı yorumlasın
+              {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <MessageCircle className="w-4 h-4" />} Koç haftanı yorumlasın
             </button>
           )}
         </>

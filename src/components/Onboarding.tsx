@@ -194,7 +194,7 @@ export default function Onboarding({ uid, initialName, onDone, onSkip }: Props) 
               {step === 2 && (
                 <div className="space-y-4">
                   <div>
-                    <h2 className="text-2xl font-bold tracking-tight">Son dokunuşlar ✨</h2>
+                    <h2 className="text-2xl font-bold tracking-tight">Son dokunuşlar</h2>
                     <p className="text-sm text-[#555A52] mt-1">İstersen şimdi, istersen sonra ayarlardan.</p>
                   </div>
                   <div className="rounded-2xl bg-[#F4F6F5] p-4 flex items-center gap-3">

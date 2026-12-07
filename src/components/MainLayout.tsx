@@ -5,46 +5,7 @@ import { useNotification } from '../contexts/NotificationContext';
 import { useNutrition } from '../contexts/NutritionContext';
 import { useRecipes } from '../contexts/RecipeContext';
 import { useState, useEffect, useMemo, useRef, FormEvent, lazy, Suspense, type ReactNode } from 'react';
-import { 
-  Shield,
-  Flame, 
-  Droplet, 
-  Dumbbell, 
-  Apple, 
-  Sparkles, 
-  Crown,
-  Plus, 
-  Trash2, 
-  ChevronRight, 
-  Check, 
-  UtensilsCrossed, 
-  Footprints, 
-  Scale, 
-  TrendingUp, 
-  Zap, 
-  User, 
-  Clock,
-  Settings,
-  ChevronDown,
-  Info,
-  Clipboard,
-  Mic,
-  Camera,
-  LogOut,
-  Sun,
-  Moon,
-  LayoutGrid,
-  CalendarDays,
-  ChefHat,
-  Trophy,
-  Bell,
-  MessageCircle,
-  Search,
-  MoreHorizontal,
-  RotateCw,
-  X,
-  Target,
-} from 'lucide-react';
+import { Shield, Flame, Droplet, Dumbbell, Apple, Crown, Plus, Trash2, ChevronRight, Check, UtensilsCrossed, Footprints, Scale, TrendingUp, Zap, User, Clock, Settings, ChevronDown, Info, Clipboard, Mic, Camera, LogOut, Sun, Moon, LayoutGrid, CalendarDays, ChefHat, Trophy, Bell, MessageCircle, Search, MoreHorizontal, RotateCw, X, Target } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { tap, listenShortcuts, updateWidget, takeWidgetWater } from '../utils/native';
 import { initPush, clearPushToken } from '../utils/push';
@@ -770,7 +731,7 @@ export default function MainLayout() {
         setSelectedRecipe(recipe);
         setAiRecipeIngredients('');
         setRecipeImageBase64(null);
-        triggerNotification(`✨ Özel "${recipe.recipeName}" tarifin hazır!`);
+        triggerNotification(`🍽️ Özel "${recipe.recipeName}" tarifin hazır!`);
       } else {
         setAiRecipeError('Tarif türetilemedi. Lütfen daha belirgin malzemeler yazıp veya başka bir görsel yükleyip tekrar deneyiniz.');
       }
@@ -841,7 +802,7 @@ export default function MainLayout() {
         const workout: Workout = data.workout;
         setCustomWorkouts(prev => [workout, ...prev]);
         setSelectedWorkout(workout);
-        triggerNotification(`✨ Trainer asistanı devrede! "${workout.workoutName}" geliştirildi.`);
+        triggerNotification(`💪 "${workout.workoutName}" antrenmanın hazır!`);
       } else {
         setAiWorkoutError('Egzersiz programı oluşturulamadı.');
       }
@@ -1700,7 +1661,7 @@ export default function MainLayout() {
                     ) : (
                       <div className="bg-[#15181F]/40 p-10 rounded-3xl border border-white/5 text-center flex flex-col items-center justify-center py-20">
                         <div className="w-12 h-12 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-400 mb-3 animate-pulse">
-                          <Sparkles className="w-6 h-6" />
+                          <ChefHat className="w-6 h-6" />
                         </div>
                         <h4 className="text-sm font-bold text-white font-display">Yemek Seçilmedi veya Üretilmedi</h4>
                         <p className="text-xs text-gray-400 max-w-xs mt-1.5 leading-relaxed">

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Calendar, Heart, Activity, Flame, Sparkles, Plus, Trash2, Droplets, Smile, Brain, Zap, Clock, AlertCircle } from 'lucide-react';
+import { Calendar, Heart, Activity, Flame, Plus, Trash2, Droplets, Smile, Brain, Zap, Clock, AlertCircle, HeartPulse } from 'lucide-react';
 
 interface PeriodLog {
   id: string;
@@ -185,7 +185,7 @@ export default function PeriodCycleTracker() {
           <div className="md:col-span-2 space-y-3">
             <div className="bg-white/[0.02] border border-white/5 p-4 rounded-2xl space-y-2">
               <h4 className="text-[11px] font-black font-mono text-rose-400 uppercase tracking-widest flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5" /> Biyolojik Faz Değerlendirmesi
+                <HeartPulse className="w-3.5 h-3.5" /> Biyolojik Faz Değerlendirmesi
               </h4>
               <p className="text-xs text-gray-300 leading-relaxed font-sans">{phaseDesc}</p>
             </div>
