@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "node --import tsx --test tests/nutrition.test.ts tests/progress.test.ts tests/push.test.ts tests/micros.test.ts tests/admin.test.ts tests/templates.test.ts",
+    "test": "node --import tsx --test tests/nutrition.test.ts tests/progress.test.ts tests/push.test.ts tests/micros.test.ts tests/admin.test.ts tests/templates.test.ts tests/recipeBuilder.test.ts",
     "test:rules": "firebase emulators:exec --only firestore --project demo-yemekgym \"node tests/rules.test.mjs\""
   },
   "dependencies": {

@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Flame, Droplets, Beef, Footprints, NotebookPen, Zap, RotateCcw, Plus, CalendarCheck2, Sparkles, Loader2, Award, Lock, Share2, BookmarkPlus, X } from 'lucide-react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { Flame, Droplets, Beef, Footprints, NotebookPen, Zap, RotateCcw, Plus, CalendarCheck2, Sparkles, Loader2, Award, Lock, Share2, BookmarkPlus, X, ChefHat } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import toast from 'react-hot-toast';
 import { useNutrition } from '../contexts/NutritionContext';
@@ -10,6 +10,7 @@ import {
 import { callAI } from '../utils/aiClient';
 import { tap } from '../utils/native';
 import { shareCard } from '../utils/shareCard';
+const RecipeBuilder = lazy(() => import('./RecipeBuilder'));
 import { getTemplates, saveTemplate, deleteTemplate, templateKcal, type MealTemplate } from '../utils/mealTemplates';
 
 const nowTime = () => new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
@@ -93,6 +94,7 @@ export function QuickAddCard() {
   const [templates, setTemplates] = useState<MealTemplate[]>(getTemplates);
   const [naming, setNaming] = useState(false);
   const [tplName, setTplName] = useState('');
+  const [building, setBuilding] = useState(false);
 
   const addTemplate = (t: MealTemplate) => {
     const time = nowTime();
@@ -140,7 +142,6 @@ export function QuickAddCard() {
     toast.success(`Dünkü ${yesterday.length} öğün eklendi`);
   };
 
-  if (!foods.length && !yesterday.length && !templates.length && !dailyLog.foodLogs.length) return null;
 
   return (
     <div className="bg-[#15181F] p-5 rounded-3xl border border-white/5 space-y-3">
@@ -148,6 +149,11 @@ export function QuickAddCard() {
         <h3 className="text-sm font-bold text-white flex items-center gap-2">
           <Zap className="w-5 h-5 text-amber-400" /> Hızlı ekle
         </h3>
+        <div className="flex flex-wrap justify-end gap-1.5">
+        <button type="button" onClick={() => setBuilding(true)}
+          className="text-[11px] font-bold px-3 py-1.5 rounded-full bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 flex items-center gap-1.5 cursor-pointer min-h-[32px]">
+          <ChefHat className="w-3.5 h-3.5" aria-hidden /> Tarif oluştur
+        </button>
         {yesterday.length > 0 && (
           <button
             onClick={repeatYesterday}
@@ -156,6 +162,7 @@ export function QuickAddCard() {
             <RotateCcw className="w-3.5 h-3.5" /> Dünü tekrarla ({yesterday.length})
           </button>
         )}
+        </div>
       </div>
       {templates.length > 0 && (
         <div className="flex flex-wrap gap-2" aria-label="Öğün şablonları">
@@ -199,6 +206,11 @@ export function QuickAddCard() {
           <BookmarkPlus className="w-3.5 h-3.5" aria-hidden /> Bugünkü {dailyLog.foodLogs.length} yemeği şablon olarak kaydet
         </button>
       ))}
+      {building && (
+        <Suspense fallback={null}>
+          <RecipeBuilder onClose={() => setBuilding(false)} onSaved={() => setTemplates(getTemplates())} />
+        </Suspense>
+      )}
       <p className="text-[10px] text-gray-500">Şablonlar ve son 30 günde en sık kaydettiklerin. Dokununca bugüne eklenir.</p>
     </div>
   );
