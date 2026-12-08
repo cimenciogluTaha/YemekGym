@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { collection, query, orderBy, getDocs, getDoc, addDoc, updateDoc, deleteDoc, doc, onSnapshot, where, serverTimestamp, limit, documentId, getCountFromServer } from 'firebase/firestore';
 import { db } from '../firebase';
 import { notifyEvent, requestPushPermission } from '../utils/push';
+import { LOCALE } from '../i18n';
 
 interface LeaderboardUser {
   uid: string;
@@ -320,13 +321,13 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
                 </p>
                 <div className="flex items-center gap-1 text-[10px] text-gray-500 mt-0.5">
                   {isTop3 && <Star className="w-3 h-3 text-yellow-500" fill="currentColor" />}
-                  <span>{user.streak} gün seri · {user.stepsCount.toLocaleString('tr-TR')} adım</span>
+                  <span>{user.streak} gün seri · {user.stepsCount.toLocaleString(LOCALE)} adım</span>
                 </div>
               </div>
             </div>
 
             <div className={`w-32 text-right font-mono font-bold hidden sm:block ${theme === 'light' ? 'text-zinc-700' : 'text-gray-300'}`}>
-              {user.stepsCount.toLocaleString('tr-TR')}
+              {user.stepsCount.toLocaleString(LOCALE)}
             </div>
 
             <div className="w-24 text-right hidden sm:flex items-center justify-end gap-1 font-bold text-orange-500">
@@ -335,7 +336,7 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
             </div>
 
             <div className={`w-20 sm:w-32 text-right text-lg font-black pr-2 sm:pr-4 ${isCurrentUser ? 'text-emerald-500' : (theme === 'light' ? 'text-indigo-600' : 'text-indigo-400')}`}>
-              {user.score.toLocaleString('tr-TR')}
+              {user.score.toLocaleString(LOCALE)}
             </div>
 
             {!isCurrentUser && !isFriendsTab && (

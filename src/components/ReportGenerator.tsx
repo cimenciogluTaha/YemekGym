@@ -3,6 +3,7 @@ import { Award, CheckCircle2, AlertTriangle, Lightbulb, FileText, Printer, Refre
 import { FoodLogItem, ExerciseLogItem } from '../types';
 import toast from 'react-hot-toast';
 import { callAI } from '../utils/aiClient';
+import { LOCALE } from '../i18n';
 
 interface HealthReport {
   overallScore: number;
@@ -259,7 +260,7 @@ export default function ReportGenerator({
             <h2 className="text-2xl font-black text-white mt-1 leading-tight uppercase font-sans tracking-wide print:text-black">
               Beslenme ve Aktivite Özeti
             </h2>
-            <p className="text-xs text-gray-450 mt-1 font-mono">Veri Kayıt Tarihi: {new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+            <p className="text-xs text-gray-450 mt-1 font-mono">Veri Kayıt Tarihi: {new Date().toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' })}</p>
           </div>
 
           <div className="text-left sm:text-right font-mono text-[10px] text-gray-400 space-y-1">

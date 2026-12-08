@@ -8,6 +8,7 @@ import { PROFILE_STORAGE_KEY } from '../utils/aiClient';
 import { checkAvailability, requestPermissions } from '../utils/health';
 import { getReminderSettings, saveReminderSettings, requestReminderPermission } from '../utils/reminders';
 import { tap, isNativeApp } from '../utils/native';
+import { LOCALE } from '../i18n';
 
 export const onboardedKey = (uid: string) => `vitacore_onboarded_${uid}`;
 
@@ -184,7 +185,7 @@ export default function Onboarding({ uid, initialName, onDone, onSkip }: Props) 
                   {t && (
                     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl bg-[#DCE8DE] p-4">
                       <div className="flex items-center gap-2 text-[#2E5B43] text-xs font-bold"><GoalIcon className="w-4 h-4" /> Günlük hedefin</div>
-                      <p className="text-3xl font-extrabold text-[#1B1E19] mt-1">{t.calGoal.toLocaleString('tr-TR')} <span className="text-base font-semibold text-[#4A4F47]">kcal</span></p>
+                      <p className="text-3xl font-extrabold text-[#1B1E19] mt-1">{t.calGoal.toLocaleString(LOCALE)} <span className="text-base font-semibold text-[#4A4F47]">kcal</span></p>
                       <p className="text-xs text-[#4A4F47] mt-1">Protein {t.macros.protein} g · Karbonhidrat {t.macros.carbs} g · Yağ {t.macros.fat} g · VKİ {t.bmi}</p>
                     </motion.div>
                   )}

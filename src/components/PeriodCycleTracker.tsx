@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Calendar, Heart, Activity, Flame, Plus, Trash2, Droplets, Smile, Brain, Zap, Clock, AlertCircle, HeartPulse } from 'lucide-react';
+import { LOCALE } from '../i18n';
 
 interface PeriodLog {
   id: string;
@@ -195,7 +196,7 @@ export default function PeriodCycleTracker() {
               <div className="bg-[#0A0C10]/45 p-3 rounded-xl border border-white/5">
                 <span className="text-[9px] text-gray-500 block">GELECEK REGL TARİHİ</span>
                 <span className="text-[11px] font-black text-white mt-1 block">
-                  {nextPeriodDate.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })}
+                  {nextPeriodDate.toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' })}
                 </span>
               </div>
               <div className="bg-[#0A0C10]/45 p-3 rounded-xl border border-white/5">
@@ -335,7 +336,7 @@ export default function PeriodCycleTracker() {
                   <div className="space-y-1 leading-tight">
                     <div className="flex items-center gap-1.5">
                       <Clock className="w-3 h-3 text-rose-400" />
-                      <strong className="text-gray-300 font-mono">{new Date(log.date).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })}</strong>
+                      <strong className="text-gray-300 font-mono">{new Date(log.date).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' })}</strong>
                       <span className="text-gray-450 bg-white/5 px-1.5 py-0.5 rounded text-[9px] font-mono leading-none">{log.symptoms.mood}</span>
                     </div>
                     {log.symptoms.notes && <p className="text-gray-400 italic">"{log.symptoms.notes}"</p>}

@@ -2,6 +2,7 @@
 // Android WebView tarayıcı ses tanımasını desteklemediği için uygulamada eklenti şart.
 import { Capacitor } from '@capacitor/core';
 import { SpeechRecognition as NativeSpeech } from '@capacitor-community/speech-recognition';
+import { SPEECH_LANG } from '../i18n';
 
 export interface SpeechHandlers {
   /** Mikrofon açıldı */
@@ -101,7 +102,7 @@ async function startNative(continuous: boolean, h: SpeechHandlers): Promise<Spee
 
   const begin = async () => {
     armSilence();
-    await NativeSpeech.start({ language: 'tr-TR', maxResults: 1, partialResults: true, popup: false });
+    await NativeSpeech.start({ language: SPEECH_LANG, maxResults: 1, partialResults: true, popup: false });
   };
 
   await NativeSpeech.removeAllListeners().catch(() => {});
@@ -157,7 +158,7 @@ async function startWeb(continuous: boolean, h: SpeechHandlers): Promise<SpeechS
     return null;
   }
   const rec = new SR();
-  rec.lang = 'tr-TR';
+  rec.lang = SPEECH_LANG;
   rec.continuous = continuous;
   rec.interimResults = true;
   rec.maxAlternatives = 1;

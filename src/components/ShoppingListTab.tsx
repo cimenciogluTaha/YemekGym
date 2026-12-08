@@ -10,6 +10,7 @@ import {
 } from '../utils/pantry';
 import PremiumGate from './PremiumGate';
 import { card, btn } from './shopping/ui';
+import { LOCALE } from '../i18n';
 
 const MenuPanel = lazy(() => import('./shopping/MenuPanel'));
 const PantryPanel = lazy(() => import('./shopping/PantryPanel'));
@@ -228,17 +229,17 @@ export default function ShoppingListTab({ calorieGoal = 2000 }: { calorieGoal?: 
                   <div className="grid grid-cols-2 gap-2">
                     <div className="p-3 rounded-xl bg-black/20">
                       <div className="flex items-center gap-1 text-[10px] text-gray-400"><Flame className="w-3.5 h-3.5 text-orange-400" /> Kalori</div>
-                      <div className="text-lg font-black text-white">{cov.total.calories.toLocaleString('tr-TR')}</div>
-                      <div className="text-[10px] text-gray-400">≈ <b className="text-white">{cov.calorieDays.toLocaleString('tr-TR')} gün</b> yeter</div>
+                      <div className="text-lg font-black text-white">{cov.total.calories.toLocaleString(LOCALE)}</div>
+                      <div className="text-[10px] text-gray-400">≈ <b className="text-white">{cov.calorieDays.toLocaleString(LOCALE)} gün</b> yeter</div>
                     </div>
                     <div className="p-3 rounded-xl bg-black/20">
                       <div className="flex items-center gap-1 text-[10px] text-gray-400"><Beef className="w-3.5 h-3.5 text-rose-400" /> Protein</div>
-                      <div className="text-lg font-black text-white">{cov.total.protein.toLocaleString('tr-TR')} g</div>
-                      <div className="text-[10px] text-gray-400">≈ <b className="text-white">{cov.proteinDays.toLocaleString('tr-TR')} gün</b> yeter</div>
+                      <div className="text-lg font-black text-white">{cov.total.protein.toLocaleString(LOCALE)} g</div>
+                      <div className="text-[10px] text-gray-400">≈ <b className="text-white">{cov.proteinDays.toLocaleString(LOCALE)} gün</b> yeter</div>
                     </div>
                   </div>
                   <div className="text-[10px] text-gray-400">
-                    Karbonhidrat {cov.total.carbs.toLocaleString('tr-TR')} g · Yağ {cov.total.fat.toLocaleString('tr-TR')} g · Günlük hedef {calorieGoal} kcal, {proteinGoal} g protein
+                    Karbonhidrat {cov.total.carbs.toLocaleString(LOCALE)} g · Yağ {cov.total.fat.toLocaleString(LOCALE)} g · Günlük hedef {calorieGoal} kcal, {proteinGoal} g protein
                   </div>
                   {cov.weakest === 'protein' && (
                     <p className="text-[11px] text-amber-200 bg-amber-500/10 border border-amber-500/20 rounded-lg p-2">

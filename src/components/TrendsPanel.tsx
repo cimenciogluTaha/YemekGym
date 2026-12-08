@@ -4,11 +4,12 @@ import { TrendingUp, RefreshCw, Info } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { callAI } from '../utils/aiClient';
 import { checkAvailability, fetchHistory, historyFromLogs, loadHistory, type HistoryDay } from '../utils/health';
+import { LOCALE } from '../i18n';
 
 type Metric = 'steps' | 'sleepMinutes' | 'restingHeartRate' | 'weight' | 'calories' | 'eaten';
 
 const METRICS: { key: Metric; label: string; unit: string; color: string; kind: 'bar' | 'line'; format?: (v: number) => string }[] = [
-  { key: 'steps', label: 'Adım', unit: '', color: '#10B981', kind: 'bar', format: (v) => v.toLocaleString('tr-TR') },
+  { key: 'steps', label: 'Adım', unit: '', color: '#10B981', kind: 'bar', format: (v) => v.toLocaleString(LOCALE) },
   { key: 'sleepMinutes', label: 'Uyku', unit: '', color: '#818CF8', kind: 'bar', format: (v) => `${Math.floor(v / 60)}s ${Math.round(v % 60)}dk` },
   { key: 'restingHeartRate', label: 'Dinlenik nabız', unit: ' bpm', color: '#F43F5E', kind: 'line' },
   { key: 'weight', label: 'Kilo', unit: ' kg', color: '#F59E0B', kind: 'line' },

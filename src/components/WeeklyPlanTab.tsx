@@ -7,6 +7,7 @@ import { callAI } from '../utils/aiClient';
 import { getPlanLocal, savePlan, syncPlan, type SavedPlan, type WeeklyPlan, type PlanMeal } from '../utils/userData';
 import { todayActiveCalories } from '../utils/health';
 import { addToList, readJSON, writeJSON, SHOPPING_KEY, type ShoppingItem } from '../utils/pantry';
+import { LOCALE } from '../i18n';
 
 interface WeeklyPlanTabProps {
   onAddFoods: (foods: { name: string; calories: number; protein: number; carbs: number; fat: number }[]) => void;
@@ -128,7 +129,7 @@ export default function WeeklyPlanTab({ onAddFoods, onLogWorkout }: WeeklyPlanTa
             <h2 className="text-lg font-black text-white">Haftalık Diyet & Antrenman Programı</h2>
             <p className="text-xs text-gray-400">
               {saved
-                ? `${new Date(saved.createdAt).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} tarihinde ${saved.isAI ? 'yapay zekâ ile' : 'standart şablonla'} oluşturuldu`
+                ? `${new Date(saved.createdAt).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' })} tarihinde ${saved.isAI ? 'yapay zekâ ile' : 'standart şablonla'} oluşturuldu`
                 : 'Profiline, hedefine, saat verine ve koçun hatırladıklarına göre hazırlanır'}
             </p>
           </div>

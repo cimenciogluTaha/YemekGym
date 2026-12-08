@@ -4,6 +4,7 @@ import type { FoodLogItem } from '../types';
 import { MICRO_KEYS, MICRO_META, dayMicros, microTips, type MicroKey, type Micros } from '../utils/micros';
 import { readLog, daysAgo } from '../utils/logStore';
 import { PROFILE_STORAGE_KEY } from '../utils/aiClient';
+import { LOCALE } from '../i18n';
 
 function profileSex(): string {
   try { return JSON.parse(localStorage.getItem(PROFILE_STORAGE_KEY) || '{}')?.gender || ''; } catch { return ''; }
@@ -30,7 +31,7 @@ function weekAverage(): { totals: Micros; coverage: Record<MicroKey, number>; an
 }
 
 const fmt = (k: MicroKey, v: number) =>
-  MICRO_META[k].unit === 'mg' ? Math.round(v).toLocaleString('tr-TR') : (Math.round(v * 10) / 10).toLocaleString('tr-TR');
+  MICRO_META[k].unit === 'mg' ? Math.round(v).toLocaleString(LOCALE) : (Math.round(v * 10) / 10).toLocaleString(LOCALE);
 
 /** Bugünkü ve son 7 günlük mikro besin alımı; günlük önerilere göre. */
 export default function MicroNutrients({ foodLogs, calorieGoal }: { foodLogs: FoodLogItem[]; calorieGoal: number }) {

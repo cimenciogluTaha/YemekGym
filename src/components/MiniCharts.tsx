@@ -2,6 +2,7 @@
 // Çubuklar HTML (her ekranda keskin), çizgi SVG. Bir sütuna dokununca değeri üstte gösterilir.
 import { useState } from 'react';
 import { lineDomain, linePath, niceMax, shortNum } from '../utils/chartScale';
+import { LOCALE } from '../i18n';
 
 export interface BarSeries { name: string; color: string; format?: (v: number) => string }
 
@@ -16,7 +17,7 @@ interface BarProps {
   ariaLabel: string;
 }
 
-const fmtDefault = (v: number) => v.toLocaleString('tr-TR', { maximumFractionDigits: 1 });
+const fmtDefault = (v: number) => v.toLocaleString(LOCALE, { maximumFractionDigits: 1 });
 
 function Readout({ label, items }: { label: string; items: { name: string; color: string; text: string }[] }) {
   return (

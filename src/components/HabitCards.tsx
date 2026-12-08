@@ -12,6 +12,7 @@ import { tap } from '../utils/native';
 import { shareCard } from '../utils/shareCard';
 const RecipeBuilder = lazy(() => import('./RecipeBuilder'));
 import { getTemplates, saveTemplate, deleteTemplate, templateKcal, type MealTemplate } from '../utils/mealTemplates';
+import { LOCALE } from '../i18n';
 
 const nowTime = () => new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
 
@@ -255,12 +256,12 @@ export function WeeklyReportCard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const fmtDate = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
+  const fmtDate = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' });
   const tiles = [
     { label: 'Kayıtlı gün', value: `${summary.loggedDays}/7` },
     { label: 'Ort. kalori', value: summary.avgCalories !== null ? `${summary.avgCalories}` : '—' },
     { label: 'Ort. protein', value: summary.avgProtein !== null ? `${summary.avgProtein} g` : '—' },
-    { label: 'Ort. adım', value: summary.avgSteps !== null ? summary.avgSteps.toLocaleString('tr-TR') : '—' },
+    { label: 'Ort. adım', value: summary.avgSteps !== null ? summary.avgSteps.toLocaleString(LOCALE) : '—' },
     { label: 'Ort. uyku', value: summary.avgSleep !== null ? `${Math.floor(summary.avgSleep / 60)}s ${summary.avgSleep % 60}dk` : '—' },
     { label: 'Kilo değişimi', value: summary.weightChange !== null ? `${summary.weightChange > 0 ? '+' : ''}${summary.weightChange} kg` : '—' },
   ];

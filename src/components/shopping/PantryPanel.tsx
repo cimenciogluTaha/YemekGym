@@ -6,6 +6,7 @@ import { canScanBarcode, lookupBarcode, scanBarcode } from '../../utils/barcode'
 import { callAI } from '../../utils/aiClient';
 import { downscale } from '../../utils/image';
 import { card, btn, field, tl } from './ui';
+import { LOCALE } from '../../i18n';
 
 /** Kiler: alınan ürünler, son kullanma, kullanıldı / çöpe gitti ve aylık israf özeti */
 export default function PantryPanel({ pantry, setPantry }: { pantry: PantryItem[]; setPantry: (p: PantryItem[]) => void }) {
@@ -169,7 +170,7 @@ export default function PantryPanel({ pantry, setPantry }: { pantry: PantryItem[
             </div>
             {waste.wasted > 0 && (
               <p className="text-[11px] text-gray-300">
-                Çöpe giden: {waste.wastedCalories.toLocaleString('tr-TR')} kcal{waste.wastedMoney > 0 ? `, ${tl(waste.wastedMoney)}` : ''}.
+                Çöpe giden: {waste.wastedCalories.toLocaleString(LOCALE)} kcal{waste.wastedMoney > 0 ? `, ${tl(waste.wastedMoney)}` : ''}.
                 {waste.topWasted.length > 0 && <> En çok israf edilen: <b>{waste.topWasted.join(', ')}</b> — bunları daha küçük paketlerle almayı dene.</>}
               </p>
             )}

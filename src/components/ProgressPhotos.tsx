@@ -6,8 +6,9 @@ import toast from 'react-hot-toast';
 import { auth } from '../firebase';
 import { downscale } from '../utils/image';
 import { addPhoto, deletePhoto, listPhotos, defaultPair, pairSummary, photoDue, MAX_PHOTOS, type ProgressPhoto } from '../utils/progressPhotos';
+import { LOCALE } from '../i18n';
 
-const fmtDate = (t: number) => new Date(t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' });
+const fmtDate = (t: number) => new Date(t).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' });
 
 function currentWeight(): number | undefined {
   const w = Number(localStorage.getItem('vitacore_current_weight'));

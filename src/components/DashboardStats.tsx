@@ -2,6 +2,7 @@ import { useState, useEffect, memo } from 'react';
 import { BarChartLite } from './MiniCharts';
 import { Target } from 'lucide-react';
 import { StreaksCard } from './HabitCards';
+import { LOCALE } from '../i18n';
 
 function DashboardStats({ stepsCount, calorieGoal }: { stepsCount: number, calorieGoal: number }) {
   const [weeklyData, setWeeklyData] = useState<any[]>([]);
@@ -56,8 +57,8 @@ function DashboardStats({ stepsCount, calorieGoal }: { stepsCount: number, calor
             labels={weeklyData.map((d) => d.name)}
             values={[weeklyData.map((d) => d.kalori || null), weeklyData.map((d) => d.adim || null)]}
             series={[
-              { name: 'Kalori', color: '#C9DCCD', format: (v) => `${Math.round(v).toLocaleString('tr-TR')} kcal` },
-              { name: 'Adım', color: '#2E5B43', format: (v) => Math.round(v).toLocaleString('tr-TR') },
+              { name: 'Kalori', color: '#C9DCCD', format: (v) => `${Math.round(v).toLocaleString(LOCALE)} kcal` },
+              { name: 'Adım', color: '#2E5B43', format: (v) => Math.round(v).toLocaleString(LOCALE) },
             ]}
             height={200}
           />

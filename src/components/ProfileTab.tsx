@@ -8,6 +8,7 @@ import ThemeSwitch from './micro/ThemeSwitch';
 import AccountPrivacyCard from './AccountPrivacyCard';
 import Badges from './Badges';
 import { PROFILE_STORAGE_KEY } from '../utils/aiClient';
+import { COUNTRIES, COUNTRY, LANG, setCountry } from '../i18n';
 
 interface ProfileTabProps {
   userId: string | null;
@@ -389,6 +390,28 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
               <span className={`text-xs ${labelText}`}>{isLight ? 'Açık tema kullanılıyor' : 'Koyu tema kullanılıyor'}</span>
               <ThemeSwitch theme={isLight ? 'light' : 'dark'} onChange={(t) => onThemeChange && onThemeChange(t)} />
             </div>
+          </div>
+
+          {/* ÜLKE VE DİL: iki dilde yazılı, dili bilmeyen de bulabilsin */}
+          <div data-i18n-skip className={`p-4 rounded-xl border ${isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-white/5 border-white/5'} space-y-2`}>
+            <label htmlFor="yg-country" className={`text-[10px] font-bold uppercase tracking-wider block ${labelText}`}>
+              {LANG === 'tr' ? 'Ülke ve dil · Country & language' : 'Country & language · Ülke ve dil'}
+            </label>
+            <select
+              id="yg-country"
+              value={COUNTRY}
+              onChange={(e) => setCountry(e.target.value)}
+              className={`w-full rounded-lg px-3 py-2 text-sm border ${isLight ? 'bg-white border-zinc-300 text-zinc-900' : 'bg-black/30 border-white/10 text-white'}`}
+            >
+              {COUNTRIES.map((c) => (
+                <option key={c.code} value={c.code}>{LANG === 'tr' ? c.name : c.nameEn}</option>
+              ))}
+            </select>
+            <p className={`text-[11px] ${labelText}`}>
+              {LANG === 'tr'
+                ? 'Türkiye dışında bir ülke seçersen uygulama İngilizce olur. Seçim yalnızca bu cihazda tutulur; uygulama yeniden açılır.'
+                : 'Choosing Türkiye switches the app to Turkish. Stored only on this device; the app reloads.'}
+            </p>
           </div>
         </div>
 

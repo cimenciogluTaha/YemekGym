@@ -50,6 +50,7 @@ import { openPath } from '../utils/deepLink';
 import { NotificationBanner } from './NotificationBanner';
 import { cleanMicros, type Micros } from '../utils/micros';
 import { callAI } from '../utils/aiClient';
+import { LOCALE, SPEECH_LANG } from '../i18n';
 
 // Açılışta gerekmeyen ekranlar ilk açıldıklarında yüklenir (daha hızlı başlangıç, daha küçük ilk paket)
 const Auth = lazy(() => import('./Auth'));
@@ -332,7 +333,7 @@ export default function MainLayout() {
 
     try {
       const recognition = new SpeechRecognition();
-      recognition.lang = 'tr-TR';
+      recognition.lang = SPEECH_LANG;
       recognition.interimResults = false;
       recognition.maxAlternatives = 1;
 
@@ -2091,7 +2092,7 @@ export default function MainLayout() {
               onApplyCalorieGoal={(kcal) => {
                 setDailyLog(prev => ({ ...prev, calorieGoal: kcal }));
                 saveCalorieGoalToCloud(kcal);
-                triggerNotification(`Günlük kalori hedefin ${kcal.toLocaleString('tr-TR')} kcal olarak güncellendi.`);
+                triggerNotification(`Günlük kalori hedefin ${kcal.toLocaleString(LOCALE)} kcal olarak güncellendi.`);
               }}
               onAddFoodFromBarcode={(food) => {
                 const newItem = {

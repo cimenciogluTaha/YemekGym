@@ -3,6 +3,7 @@
 // Ücretsiz; internet varken sesin daha doğal sürümü, yokken telefondaki sürümü kullanılır.
 import { Capacitor } from '@capacitor/core';
 import { TextToSpeech, QueueStrategy } from '@capacitor-community/text-to-speech';
+import { SPEECH_LANG } from '../i18n';
 
 /** Uygulamanın sesi: Google Türkçe "tmc" konuşmacısı (denemelerde en doğal bulunan). Yoksa en iyi Türkçe ses. */
 const PREFERRED = 'tmc';
@@ -131,11 +132,11 @@ export async function speak(text: string, opts: { rate?: number; pitch?: number 
   for (const part of parts) {
     if (my !== session) return;
     if (native()) {
-      await TextToSpeech.speak({ text: part, lang: 'tr-TR', rate, pitch, voice: voice?.index, queueStrategy: QueueStrategy.Flush }).catch(() => {});
+      await TextToSpeech.speak({ text: part, lang: SPEECH_LANG, rate, pitch, voice: voice?.index, queueStrategy: QueueStrategy.Flush }).catch(() => {});
     } else if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       await new Promise<void>((resolve) => {
         const u = new SpeechSynthesisUtterance(part);
-        u.lang = 'tr-TR';
+        u.lang = SPEECH_LANG;
         if (voice?.web) u.voice = voice.web;
         u.rate = rate; u.pitch = pitch;
         u.onend = () => resolve(); u.onerror = () => resolve();

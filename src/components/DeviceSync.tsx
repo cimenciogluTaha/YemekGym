@@ -7,6 +7,7 @@ import {
   checkAvailability, requestPermissions, openHealthSettings, fetchToday, saveSnapshot, loadSnapshot, demoSnapshot,
   type Availability, type HealthSnapshot, type HealthMeta,
 } from '../utils/health';
+import { LOCALE } from '../i18n';
 
 interface DeviceSyncProps {
   theme?: 'light' | 'dark';
@@ -26,7 +27,7 @@ const WORKOUT_TR: Record<string, string> = {
 
 const fmtSleep = (m: number | null) => (m ? `${Math.floor(m / 60)}s ${m % 60}dk` : '—');
 const fmtTime = (iso?: string) =>
-  iso ? new Date(iso).toLocaleString('tr-TR', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: 'short' }) : '';
+  iso ? new Date(iso).toLocaleString(LOCALE, { hour: '2-digit', minute: '2-digit', day: '2-digit', month: 'short' }) : '';
 
 export default function DeviceSync({ theme = 'dark', onSyncComplete }: DeviceSyncProps) {
   const [availability, setAvailability] = useState<Availability | null>(null);
@@ -142,7 +143,7 @@ export default function DeviceSync({ theme = 'dark', onSyncComplete }: DeviceSyn
   })();
 
   const metrics = data ? [
-    { icon: Footprints, label: 'Adım', value: data.steps.toLocaleString('tr-TR'), color: 'text-emerald-400' },
+    { icon: Footprints, label: 'Adım', value: data.steps.toLocaleString(LOCALE), color: 'text-emerald-400' },
     { icon: Flame, label: 'Aktif kcal', value: String(data.calories), color: 'text-orange-400' },
     { icon: Route, label: 'Mesafe', value: `${data.distance} km`, color: 'text-sky-400' },
     { icon: Heart, label: 'Nabız', value: data.heartRate ? `${data.heartRate} bpm` : '—', color: 'text-rose-400' },

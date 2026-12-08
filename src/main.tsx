@@ -4,6 +4,7 @@ import App from './App.tsx';
 import './index.css';
 import { Capacitor } from '@capacitor/core';
 import { installErrorReporting } from './utils/errorReport';
+import { LANG, loadLanguage } from './i18n';
 
 installErrorReporting();
 
@@ -45,18 +46,31 @@ import { ErrorBoundary } from './components/ErrorBoundary';
   document.addEventListener('focusout', () => setTimeout(check, 100));
 }
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <ErrorBoundary>
-      <App />
-    </ErrorBoundary>
-    <Toaster position="bottom-center" toastOptions={{
-      style: {
-        background: '#1B1E19',
-        color: '#fff',
-        borderRadius: '14px',
-        fontSize: '13px',
-      }
-    }} />
-  </StrictMode>,
-);
+// İngilizce modda sözlük ve ekran çevirmeni ilk çizimden önce kurulur (Türkçe metin görünüp kaybolmasın)
+async function boot() {
+  if (LANG === 'en') {
+    try {
+      await loadLanguage();
+      const { startDomTranslation } = await import('./i18n/domTranslate');
+      startDomTranslation();
+    } catch (e) {
+      console.warn('[i18n] yüklenemedi', e);
+    }
+  }
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <ErrorBoundary>
+        <App />
+      </ErrorBoundary>
+      <Toaster position="bottom-center" toastOptions={{
+        style: {
+          background: '#1B1E19',
+          color: '#fff',
+          borderRadius: '14px',
+          fontSize: '13px',
+        }
+      }} />
+    </StrictMode>,
+  );
+}
+boot();

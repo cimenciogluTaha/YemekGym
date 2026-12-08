@@ -5,6 +5,7 @@
 import { Health as HealthNative } from '@capgo/capacitor-health';
 import { Capacitor } from '@capacitor/core';
 import type { HealthDataType, HealthPlugin } from '@capgo/capacitor-health';
+import { LOCALE } from '../i18n';
 
 export const HEALTH_DATA_KEY = 'vitacore_health_data';
 export const HEALTH_META_KEY = 'vitacore_health_meta';
@@ -420,7 +421,7 @@ export async function fetchSleepSessions(days: number): Promise<SleepSession[]> 
       n.minutes += minutes;
     }
   }
-  const hm = (d: Date) => d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+  const hm = (d: Date) => d.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
   return [...nights.entries()]
     .filter(([, n]) => n.minutes >= 60)
     .map(([date, n]) => ({ date, bedTime: hm(n.start), wakeTime: hm(n.end), minutes: Math.round(n.minutes) }))

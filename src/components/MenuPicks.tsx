@@ -1,6 +1,7 @@
 // Dışarıda yemek modu: restoran menüsü fotoğrafından günün kalan hedefine en uygun seçimler.
 import { useState } from 'react';
 import { Check, Plus, ThumbsDown, Utensils, Lightbulb } from 'lucide-react';
+import { LOCALE } from '../i18n';
 
 export interface MenuPick { name: string; why: string; tip: string; calories: number; protein: number; carbs: number; fat: number }
 export interface MenuResult { picks: MenuPick[]; avoid: { name: string; why: string }[]; remaining: number | null }
@@ -12,7 +13,7 @@ export default function MenuPicks({ result, onLog }: { result: MenuResult; onLog
       <div>
         <span className="text-[10px] bg-amber-500/10 text-amber-300 px-2.5 py-1 rounded-full font-bold uppercase tracking-wider font-mono">Menüden seçimler</span>
         {result.remaining != null && (
-          <p className="text-xs text-gray-400 mt-2">Bugün kalan: <b className="text-white">{result.remaining.toLocaleString('tr-TR')} kcal</b></p>
+          <p className="text-xs text-gray-400 mt-2">Bugün kalan: <b className="text-white">{result.remaining.toLocaleString(LOCALE)} kcal</b></p>
         )}
       </div>
 

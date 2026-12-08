@@ -3,6 +3,7 @@ import { Dumbbell, Trophy, Plus, Trash2, TrendingUp, CalendarRange } from 'lucid
 import toast from 'react-hot-toast';
 import { estimate1RM, suggestNextSet, deloadTarget } from '../utils/progress';
 import { currentBlock, BLOCK_RESTART_KEY } from '../utils/training';
+import { LOCALE } from '../i18n';
 
 const KEY = 'vitacore_strength_log';
 const MAX_ENTRIES = 300;
@@ -22,7 +23,7 @@ const today = () => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 };
 const norm = (s: string) => s.trim().replace(/\s+/g, ' ').toLocaleLowerCase('tr-TR');
-const fmt = (iso: string) => new Date(iso + 'T00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
+const fmt = (iso: string) => new Date(iso + 'T00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' });
 
 /** Kaldırış kaydı: her hareket için en iyi tahmini 1RM (Epley) ve rekor kutlaması. */
 export default function StrengthPRs() {
@@ -73,7 +74,7 @@ export default function StrengthPRs() {
     setRestartTick((t) => t + 1);
     toast('Yeni yüklenme bloğu bugünden başladı.');
   };
-  const fmtDay = (t: number) => new Date(t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' });
+  const fmtDay = (t: number) => new Date(t).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' });
   const input = 'w-full rounded-xl bg-white/[0.04] border border-white/10 px-3 py-3 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:border-violet-400/50';
 
   return (

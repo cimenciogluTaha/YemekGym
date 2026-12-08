@@ -8,6 +8,7 @@ import {
   getRamadanSettings, saveRamadanSettings, RAMADAN_EVENT, type RamadanSettings,
 } from '../utils/ramadan';
 import { requestReminderPermission, scheduleRamadan } from '../utils/reminders';
+import { LOCALE } from '../i18n';
 
 /** Ana ekranda gösterilmeli mi: mod açık ya da Ramazan'a 45 günden az var. */
 export function shouldShowRamadanCard(now = new Date()): boolean {
@@ -119,9 +120,9 @@ function RamadanCard({ calorieGoal }: { calorieGoal: number }) {
           </label>
 
           <div className="bg-black/20 border border-white/5 rounded-2xl p-3 text-xs text-gray-300 space-y-1">
-            <p className="text-white font-bold">Günlük {calorieGoal.toLocaleString('tr-TR')} kcal hedefin</p>
-            <p>Sahur: ~{split.sahur.toLocaleString('tr-TR')} kcal · protein, yulaf, yumurta, peynir; tuzu az tut.</p>
-            <p>İftar ve sonrası: ~{split.iftar.toLocaleString('tr-TR')} kcal · su ve çorbayla başla, ana yemeği 10–15 dk sonra ye.</p>
+            <p className="text-white font-bold">Günlük {calorieGoal.toLocaleString(LOCALE)} kcal hedefin</p>
+            <p>Sahur: ~{split.sahur.toLocaleString(LOCALE)} kcal · protein, yulaf, yumurta, peynir; tuzu az tut.</p>
+            <p>İftar ve sonrası: ~{split.iftar.toLocaleString(LOCALE)} kcal · su ve çorbayla başla, ana yemeği 10–15 dk sonra ye.</p>
             <p>Su: iftarla sahur arasında parça parça (her saat 1–2 bardak).</p>
           </div>
 

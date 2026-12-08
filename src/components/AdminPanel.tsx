@@ -6,6 +6,7 @@ import {
   listCodes, createCode, deleteCode, listErrors, deleteErrors, listRecipes, listComments, deleteComment, deleteRecipe,
   type UserRow, type EntRow, type CodeRow, type ErrRow, type RecipeRow, type CommentRow,
 } from '../utils/admin';
+import { LOCALE } from '../i18n';
 
 type Section = 'stats' | 'premium' | 'codes' | 'errors' | 'community';
 
@@ -17,7 +18,7 @@ const SECTIONS: { id: Section; label: string; icon: any }[] = [
   { id: 'community', label: 'Topluluk', icon: MessageSquare },
 ];
 
-const when = (ms?: number) => ms ? new Date(ms).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+const when = (ms?: number) => ms ? new Date(ms).toLocaleString(LOCALE, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
 const errMsg = (e: any) => (e?.code === 'permission-denied' ? 'Yetki yok (yönetici kuralı)' : e?.message || 'Hata');
 
 function Card({ children }: { children: ReactNode }) {
@@ -88,7 +89,7 @@ function Stats() {
       <div className="grid grid-cols-2 gap-2">
         {items.map(([k, v]) => (
           <div key={k} className="rounded-xl bg-white/[0.04] p-3">
-            <div className="text-xl font-black text-white">{v == null ? '—' : v.toLocaleString('tr-TR')}</div>
+            <div className="text-xl font-black text-white">{v == null ? '—' : v.toLocaleString(LOCALE)}</div>
             <div className="text-[11px] text-gray-400">{k}</div>
           </div>
         ))}

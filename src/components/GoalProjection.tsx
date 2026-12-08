@@ -3,6 +3,7 @@ import { Target, TrendingDown, TrendingUp, Minus, CalendarCheck, Info, Gauge } f
 import { weightTrend, projectGoal, adaptiveTarget, type WeightPoint } from '../utils/progress';
 import { readLog, daysAgo } from '../utils/logStore';
 import { PROFILE_STORAGE_KEY } from '../utils/aiClient';
+import { LOCALE } from '../i18n';
 
 function readJson<T>(key: string, fallback: T): T {
   try { return JSON.parse(localStorage.getItem(key) || 'null') ?? fallback; } catch { return fallback; }
@@ -26,7 +27,7 @@ export default function GoalProjection({ currentWeight, calorieGoal, onApplyGoal
   const p = target ? projectGoal(currentWeight, target, trend) : null;
   const direction: -1 | 0 | 1 = !target || Math.abs(target - currentWeight) < 0.5 ? 0 : target < currentWeight ? -1 : 1;
   const adapt = useMemo(() => adaptiveTarget(recentIntakes(), trend, direction), [trend, direction]);
-  const fmtDate = (d: Date) => d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+  const fmtDate = (d: Date) => d.toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' });
   const TrendIcon = !trend ? Minus : trend.perDay < 0 ? TrendingDown : TrendingUp;
 
   return (
@@ -92,12 +93,12 @@ export default function GoalProjection({ currentWeight, calorieGoal, onApplyGoal
             <Gauge className="w-3.5 h-3.5" aria-hidden /> Uyarlanan kalori hedefi
           </p>
           <p className="text-sm text-white">
-            Gerçek günlük harcaman yaklaşık <b>{adapt.tdee.toLocaleString('tr-TR')} kcal</b>. Önerilen hedef:{' '}
-            <b>{adapt.target.toLocaleString('tr-TR')} kcal</b>
-            {calorieGoal ? <span className="text-gray-400"> (şu an {calorieGoal.toLocaleString('tr-TR')})</span> : null}
+            Gerçek günlük harcaman yaklaşık <b>{adapt.tdee.toLocaleString(LOCALE)} kcal</b>. Önerilen hedef:{' '}
+            <b>{adapt.target.toLocaleString(LOCALE)} kcal</b>
+            {calorieGoal ? <span className="text-gray-400"> (şu an {calorieGoal.toLocaleString(LOCALE)})</span> : null}
           </p>
           <p className="text-[11px] text-gray-400">
-            Son {adapt.days} günlük kaydın (ort. {adapt.avgIntake.toLocaleString('tr-TR')} kcal) ve tartı eğilimine göre.
+            Son {adapt.days} günlük kaydın (ort. {adapt.avgIntake.toLocaleString(LOCALE)} kcal) ve tartı eğilimine göre.
           </p>
           {onApplyGoal && calorieGoal !== adapt.target && Math.abs((calorieGoal || 0) - adapt.target) >= 50 && (
             <button
@@ -105,7 +106,7 @@ export default function GoalProjection({ currentWeight, calorieGoal, onApplyGoal
               onClick={() => onApplyGoal(adapt.target)}
               className="mt-1 w-full rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-sm font-bold py-2.5"
             >
-              Hedefi {adapt.target.toLocaleString('tr-TR')} kcal yap
+              Hedefi {adapt.target.toLocaleString(LOCALE)} kcal yap
             </button>
           )}
         </div>

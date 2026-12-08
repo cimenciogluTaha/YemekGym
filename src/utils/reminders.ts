@@ -5,6 +5,7 @@ import { Capacitor } from '@capacitor/core';
 import { getRamadanSettings, isFastingAt, ramadanPlan, ramadanWindowActive, ramadanFastPlanActive, ID_RAMADAN_BASE, ID_RAMADAN_END } from './ramadan';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { cookReminderPlan } from './pantry';
+import { LOCALE } from '../i18n';
 
 export interface ReminderSettings {
   water: boolean;
@@ -177,7 +178,7 @@ export async function updateSmartReminders(state: DayState) {
     ? `Protein hedefinin ${proteinGap} g altındasın. Akşam yemeğine yumurta, tavuk, yoğurt veya lor ekleyebilirsin.`
     : null;
   const moveMsg = s.move && state.steps < MOVE_MIN_STEPS
-    ? `Bugün ${state.steps.toLocaleString('tr-TR')} adım attın. 15 dakikalık bir yürüyüş iyi gelir.`
+    ? `Bugün ${state.steps.toLocaleString(LOCALE)} adım attın. 15 dakikalık bir yürüyüş iyi gelir.`
     : null;
   const streakMsg = s.streak && !state.loggedToday && (state.streakDays || 0) >= 2
     ? `${state.streakDays} günlük serin bu gece bitiyor. Tek bir öğün kaydı seriyi korur.`

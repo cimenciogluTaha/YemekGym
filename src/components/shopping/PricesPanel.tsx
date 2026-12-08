@@ -10,6 +10,7 @@ import {
 import { card, btn, field, tl } from './ui';
 import CommunityPricesCard from './CommunityPricesCard';
 import { shareEntries } from '../../utils/communityPrices';
+import { LOCALE } from '../../i18n';
 
 const DAY = 86_400_000;
 
@@ -217,7 +218,7 @@ export default function PricesPanel({ items, analysis, pantry, setPantry, onAddT
             {protein.map((p, n) => (
               <div key={p.name + p.store} className="flex items-center justify-between p-2.5 rounded-xl bg-black/20 text-[11px]">
                 <span className="text-gray-200"><b className="text-gray-500 mr-1.5">{n + 1}.</b>{p.name} <span className="text-gray-500">· {p.store}</span></span>
-                <span className="text-white font-bold">{p.proteinPerTL.toLocaleString('tr-TR')} g/TL <span className="text-gray-500 font-normal">({tl(p.pricePerKg)}/kg)</span></span>
+                <span className="text-white font-bold">{p.proteinPerTL.toLocaleString(LOCALE)} g/TL <span className="text-gray-500 font-normal">({tl(p.pricePerKg)}/kg)</span></span>
               </div>
             ))}
           </div>
@@ -257,7 +258,7 @@ export default function PricesPanel({ items, analysis, pantry, setPantry, onAddT
             <div className="flex items-center justify-between text-[12px] font-bold text-white px-1">
               <span>Toplam</span><span>{tl(budgetResult.total)} / {tl(budgetResult.budget)}</span>
             </div>
-            <p className="text-[10px] text-gray-400 px-1">≈ {budgetResult.calories.toLocaleString('tr-TR')} kcal · {budgetResult.protein.toLocaleString('tr-TR')} g protein. {budgetResult.notes}</p>
+            <p className="text-[10px] text-gray-400 px-1">≈ {budgetResult.calories.toLocaleString(LOCALE)} kcal · {budgetResult.protein.toLocaleString(LOCALE)} g protein. {budgetResult.notes}</p>
             {budgetResult.items.some((i) => i.estimated) && (
               <p className="text-[10px] text-amber-300/80 px-1">"Tahmini" fiyatlar genel piyasa tahminidir; fiş taradıkça kendi fiyatların kullanılır.</p>
             )}
