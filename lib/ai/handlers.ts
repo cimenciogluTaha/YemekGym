@@ -337,7 +337,14 @@ ${catalogForPrompt()}` +
 const parseFoodText: Handler = async (body) => {
   const input = text(body.text, "", 1000);
   if (!input) return bad("İçerik boş olamaz.");
+  return foodsFromText(input, { maxGrams: 5000, shopping: false });
+};
 
+/**
+ * Metinden yiyecek + miktar listesi (besin değerleri USDA tablosundan). Öğün kaydı ve alışveriş listesi ortak kullanır;
+ * alışveriş listesinde miktarlar paket büyüklüğüdür (5 kg pirinç), bu yüzden üst sınır daha yüksektir.
+ */
+async function foodsFromText(input: string, opts: { maxGrams: number; shopping: boolean }): Promise<ActionResult> {
   // Basit cümleler ("2 haşlanmış yumurta, 30 g zeytin") doğrudan tablodan: yapay zekâ kotası harcanmaz
   const direct = parseWithCatalog(input);
   if (direct.confident) {
@@ -350,7 +357,11 @@ const parseFoodText: Handler = async (body) => {
 
   // Yapay zekâ yalnızca "ne, ne kadar" bilgisini çıkarır; besin değerleri USDA tablosundan hesaplanır.
   const prompt =
-    `Aşağıdaki metindeki tüm yiyecekleri ve malzemeleri miktarlarıyla çıkar.\n` +
+    (opts.shopping
+      ? `Aşağıdaki ALIŞVERİŞ LİSTESİNDEKİ tüm gıdaları miktarlarıyla çıkar. Miktarlar paket büyüklüğüdür (1 kg, 30 adet, 1 lt); ` +
+        `miktar yoksa tipik market paketi kabul et (örn. 1 paket makarna = 500 g) ve assumptions'ta belirt. ` +
+        `Temizlik, kişisel bakım gibi gıda dışı ürünleri atla. Her satır ayrı bir üründür, mealName boş olsun.\n`
+      : `Aşağıdaki metindeki tüm yiyecekleri ve malzemeleri miktarlarıyla çıkar.\n`) +
     `Her biri için KATALOG'daki en uygun anahtarı seç (key). Pişirme şekli önemli: "haşlanmış" ile "çiğ", "pilav" ile "haşlanmış pirinç" farklıdır.\n` +
     `Katalogda karşılığı olmayan yiyecekte key boş olsun ve kalori/makroları kendin tahmin et. Hazır yemek katalogda yoksa ` +
     `(örn. karnıyarık, mantı) yemeği tek satır olarak yaz, key boş bırak ve kendi tahminini ver.\n` +
@@ -406,7 +417,7 @@ const parseFoodText: Handler = async (body) => {
     const food = f.key ? BY_KEY[String(f.key).trim()] : undefined;
     if (food) {
       const grams = toGrams(food, Number(f.amount), String(f.unit || "")) ?? (Number(f.grams) > 0 ? Number(f.grams) : null);
-      if (grams != null && grams > 0 && grams < 5000) {
+      if (grams != null && grams > 0 && grams < opts.maxGrams) {
         return { ...resolve(food, grams, String(f.name || food.n)), id, time };
       }
     }
@@ -423,7 +434,7 @@ const parseFoodText: Handler = async (body) => {
     isAI: true,
     provider: r.provider,
   });
-};
+}
 
 const generateFitnessPlan: Handler = async (body, ctx) => {
   const level = text(body.level, "Başlangıç", 30);
@@ -666,7 +677,181 @@ const analyzeTrends: Handler = async (body, ctx) => {
   return ok({ analysis: r.data, isAI: r.isAI, provider: r.provider, error: r.error });
 };
 
+// ─── Alışveriş listesi, kiler ve fiyatlar ─────────────────────────
+const strList = (v: unknown, maxItems: number, maxLen = 120): string[] =>
+  (Array.isArray(v) ? v : []).map((x) => text(x, "", maxLen)).filter(Boolean).slice(0, maxItems);
+
+/** Listedeki gıdaların besin değerleri (USDA tablosundan); kaç gün yettiğini istemci hesaplar */
+const analyzeShoppingList: Handler = async (body) => {
+  const items = strList(body.items, 80);
+  if (!items.length) return bad("Liste boş.");
+  return foodsFromText(items.join("\n").slice(0, 4000), { maxGrams: 60_000, shopping: true });
+};
+
+const PANTRY_MENU_SCHEMA = S.obj({
+  summary: S.str("Menünün 1-2 cümlelik özeti: liste hedefe ne kadar uygun"),
+  days: S.arr(
+    S.obj({
+      day: S.str("Gün adı (1. gün, 2. gün ... ya da Pazartesi ...)"),
+      meals: S.arr(
+        S.obj({
+          type: S.str("Kahvaltı, Öğle, Akşam veya Ara öğün"),
+          name: S.str("Yemeğin adı ve porsiyonu"),
+          uses: S.arr(S.str(), "Listeden kullanılan malzemeler"),
+          calories: S.int(),
+          protein: S.int(),
+        }),
+        "3-4 öğün"
+      ),
+    })
+  ),
+  useFirst: S.arr(S.str(), "Çabuk bozulduğu için ilk günlerde kullanılması gereken ürünler"),
+  missing: S.arr(
+    S.obj({ item: S.str("Eklenmesi önerilen ürün ve miktarı, örn. '1 kg yoğurt'"), reason: S.str("Kısa gerekçe") }),
+    "Hedefe ulaşmak için listede eksik olanlar, en fazla 5"
+  ),
+});
+
+/** Yalnızca listedeki/kilerdeki malzemelerle günlük menü */
+const pantryMenu: Handler = async (body, ctx) => {
+  const items = strList(body.items, 80);
+  if (!items.length) return bad("Menü için listede ya da kilerde ürün olmalı.");
+  const days = Math.min(7, Math.max(1, Math.round(Number(body.days) || 7)));
+  const t = computeTargets(ctx.profile ?? {});
+  const prompt =
+    `Kullanıcının elindeki ürünler (alışveriş listesi/kiler):\n${items.map((i) => `- ${i}`).join("\n")}\n\n` +
+    `Bu ürünlerle ${days} günlük menü hazırla. Kurallar:\n` +
+    `- Ana malzemeler YALNIZCA bu listeden olsun; tuz, baharat, su ve az miktar sıvı yağ serbest.\n` +
+    `- Toplam miktarları aşma: ürünü günlere paylaştır, ${days} günde tükenecek şekilde planla.\n` +
+    `- Çabuk bozulanları (et, balık, yeşillik, süt ürünleri) ilk günlere koy ve useFirst'e yaz.\n` +
+    (t ? `- Günlük hedef: yaklaşık ${t.calories} kcal ve ${t.protein} g protein; listeyle ulaşılamıyorsa missing'e eksikleri yaz.\n` : "") +
+    `- Türk mutfağına uygun, pratik yemekler; günler arasında çeşitlilik olsun.\n` +
+    `- Koçun hatırladıklarındaki alerji ve sevmediği yiyeceklere kesinlikle uy.` +
+    contextBlock(ctx);
+  const r = await withFallback(
+    "listeden menü",
+    () => generateJSON<any>({ system: system("Görevin: eldeki malzemelerden israfsız, hedefe uygun menü planlamak."), prompt, schema: PANTRY_MENU_SCHEMA, temperature: 0.5, timeoutMs: 45_000 }),
+    () => null
+  );
+  if (!r.isAI || !r.data) return ok({ isAI: false, error: "Menü şu an hazırlanamadı. Biraz sonra tekrar dene." });
+  return ok({ menu: r.data, isAI: true, provider: r.provider });
+};
+
+const RECEIPT_SCHEMA = S.obj({
+  store: S.str("Market zincirinin adı (fişin en üstündeki); okunamıyorsa boş string"),
+  date: S.str("Fiş tarihi YYYY-AA-GG; okunamıyorsa boş string"),
+  items: S.arr(
+    S.obj({
+      name: S.str("Ürünün okunur adı, kısaltmalar açılmış (örn. 'PNR BYZ' → 'Beyaz peynir')"),
+      key: S.str("Gıdaysa KATALOG'daki en uygun anahtar; yoksa boş string"),
+      amount: S.num("Paket miktarı (örn. 1, 500); bilinmiyorsa 0"),
+      unit: S.str("Birim: kg, g, l, ml, adet; bilinmiyorsa boş string"),
+      price: S.num("Satırın ödenen tutarı (TL, indirim düşülmüş)"),
+      food: S.str("Gıda ise 'evet', değilse 'hayır'"),
+    }),
+    "Fişteki ürün satırları"
+  ),
+  total: S.num("Fiş toplamı (TL); okunamıyorsa 0"),
+});
+
+/** Market fişi: ürünler, fiyatlar, market, tarih (Premium). Kişisel bilgiler okunmaz, görsel saklanmaz. */
+const scanReceipt: Handler = async (body) => {
+  const image = parseImage(body.image);
+  if (!image) return bad("Fiş fotoğrafı okunamadı. 6 MB'den küçük bir JPEG, PNG veya WEBP görsel yükleyin.");
+  const prompt =
+    `Bu bir Türk market fişi. Yalnızca ürün satırlarını, fiyatlarını, market adını, tarihi ve toplamı çıkar.\n` +
+    `Kart numarası, müşteri/sadakat numarası, kasiyer adı, adres, vergi numarası gibi bilgileri ASLA yazma.\n` +
+    `İndirim satırlarını ilgili ürünün fiyatından düş; poşet, depozito ve indirim satırlarını ayrı ürün yapma.\n` +
+    `Tartılı ürünlerde (örn. 0,850 KG) amount ve unit'i yaz. Fiş değilse items boş olsun.\n` +
+    `KATALOG (anahtar: ad):\n${catalogForPrompt()}`;
+  const r = await withFallback(
+    "fiş okuma",
+    () => generateJSON<any>({ system: system("Görevin: market fişlerinden ürün ve fiyat okumak."), prompt, schema: RECEIPT_SCHEMA, image, temperature: 0.1 }),
+    () => null
+  );
+  if (!r.isAI || !r.data) return ok({ isAI: false, error: "Fiş şu an okunamadı. Daha net bir fotoğrafla tekrar dene." });
+  const items = (Array.isArray(r.data.items) ? r.data.items : []).slice(0, 120).map((it: any) => {
+    const food = it.key ? BY_KEY[String(it.key).trim()] : undefined;
+    const amount = Number(it.amount) || 0;
+    const unit = String(it.unit || "");
+    const grams = amount > 0 ? toGrams(food, amount, unit || (food?.u.adet ? "adet" : "g")) ?? 0 : 0;
+    return {
+      name: text(it.name, "Ürün", 80),
+      key: food ? food.k : "",
+      grams: Math.round(grams > 0 && grams < 100_000 ? grams : 0),
+      price: Math.max(0, Math.round((Number(it.price) || 0) * 100) / 100),
+      food: /^e/i.test(String(it.food || "")) || !!food,
+      p100: food?.p, kcal100: food?.kcal,
+    };
+  }).filter((i: any) => i.price > 0);
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(String(r.data.date)) ? String(r.data.date) : "";
+  return ok({
+    receipt: { store: text(r.data.store, "", 60), date, total: Math.max(0, Number(r.data.total) || 0), items },
+    isAI: true, provider: r.provider,
+  });
+};
+
+const BUDGET_SCHEMA = S.obj({
+  items: S.arr(
+    S.obj({
+      name: S.str("Ürün ve miktarı, örn. '2 kg tavuk göğsü'"),
+      price: S.num("Tahmini tutar (TL)"),
+      store: S.str("Fiyat kayıtlarından geldiyse market adı; yoksa boş string"),
+      fromRecords: S.str("Fiyat kullanıcının kayıtlarından geldiyse 'evet', tahminse 'hayır'"),
+    })
+  ),
+  total: S.num("Toplam (TL)"),
+  calories: S.int("Listenin toplam kalorisi (yaklaşık)"),
+  protein: S.int("Listenin toplam proteini (g, yaklaşık)"),
+  notes: S.str("Bütçeyi verimli kullanma ipuçları, 1-2 cümle"),
+});
+
+/** Bütçeye göre hedefe uygun alışveriş listesi (Premium). Kayıtlı fiyat yoksa tutarlar "tahmini" işaretlenir. */
+const budgetList: Handler = async (body, ctx) => {
+  const budget = Math.round(Number(body.budget) || 0);
+  if (budget < 50 || budget > 50_000) return bad("Bütçe 50 ile 50.000 TL arasında olmalı.");
+  const days = Math.min(31, Math.max(1, Math.round(Number(body.days) || 7)));
+  const prices = (Array.isArray(body.prices) ? body.prices : []).slice(0, 150).map((p: any) => ({
+    name: text(p?.name, "", 60), store: text(p?.store, "", 30), price: Number(p?.price) || 0, grams: Number(p?.grams) || 0,
+  })).filter((p: any) => p.name && p.price > 0);
+  const t = computeTargets(ctx.profile ?? {});
+  const prompt =
+    `${budget} TL bütçeyle ${days} günlük, hedefe uygun bir market alışveriş listesi hazırla.\n` +
+    (t ? `Günlük hedef ≈ ${t.calories} kcal, ${t.protein} g protein; toplamda ${days} gün yetecek miktarlar.\n` : "") +
+    `Öncelik: TL başına protein ve besin değeri yüksek, temel gıdalar (bakliyat, yumurta, yoğurt, tavuk, yulaf, sebze, meyve).\n` +
+    (prices.length
+      ? `Kullanıcının fişlerinden bilinen fiyatlar (market, tutar, paket gramı):\n${prices.map((p: any) => `- ${p.name} | ${p.store} | ${p.price} TL | ${p.grams || "?"} g`).join("\n")}\n` +
+        `Bu ürünlerde bu fiyatları ve en ucuz marketi kullan (fromRecords: evet). Diğerlerinde güncel Türkiye fiyatını tahmin et (fromRecords: hayır).\n`
+      : `Kayıtlı fiyat yok: tüm tutarlar güncel Türkiye market fiyatı tahminidir (fromRecords: hayır).\n`) +
+    `Toplam bütçeyi aşma. Koçun hatırladıklarındaki alerji ve sevmediği yiyeceklere uy.` +
+    contextBlock(ctx);
+  const r = await withFallback(
+    "bütçe listesi",
+    () => generateJSON<any>({ system: system("Görevin: sınırlı bütçeyle besleyici alışveriş listesi hazırlamak."), prompt, schema: BUDGET_SCHEMA, temperature: 0.4, timeoutMs: 45_000 }),
+    () => null
+  );
+  if (!r.isAI || !r.data) return ok({ isAI: false, error: "Bütçe listesi şu an hazırlanamadı. Biraz sonra tekrar dene." });
+  // "Kayıttan" denilen fiyat gerçekten kayıtlarda yoksa tahmini say (uydurma fiyatı kayıt gibi gösterme)
+  const lowerTr = (s: string) => s.toLocaleLowerCase("tr-TR");
+  const known = prices.map((p: any) => lowerTr(p.name));
+  const items = (Array.isArray(r.data.items) ? r.data.items : []).slice(0, 40).map((i: any) => {
+    const name = text(i.name, "Ürün", 80);
+    const n = lowerTr(name);
+    const fromRecords = /^e/i.test(String(i.fromRecords || "")) && known.some((k: string) => k && (n.includes(k) || k.includes(n)));
+    return { name, price: Math.max(0, Math.round(Number(i.price) || 0)), store: fromRecords ? text(i.store, "", 30) : "", estimated: !fromRecords };
+  });
+  const total = items.reduce((s: number, i: any) => s + i.price, 0);
+  return ok({
+    list: { items, total, budget, days, calories: Math.max(0, Number(r.data.calories) || 0), protein: Math.max(0, Number(r.data.protein) || 0), notes: text(r.data.notes, "", 300) },
+    isAI: true, provider: r.provider,
+  });
+};
+
 const ACTIONS: Record<string, Handler> = {
+  "analyze-shopping-list": analyzeShoppingList,
+  "pantry-menu": pantryMenu,
+  "scan-receipt": scanReceipt,
+  "budget-list": budgetList,
   "generate-recipe": generateRecipe,
   "generate-workout": generateWorkout,
   "analyze-meal-photo": analyzeMealPhoto,

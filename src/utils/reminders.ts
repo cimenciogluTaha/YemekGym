@@ -197,16 +197,45 @@ export async function scheduleRestEnd(at: number, next?: string) {
   if (!isNative()) return;
   const LN = plugin();
   await LN.cancel({ notifications: [{ id: ID_REST }] }).catch(() => {});
+  // Tam zamanlı alarm izni yoksa eklenti "Alarmlar ve hatırlatıcılar" ayarını açar: antrenman ortasında
+  // kullanıcıyı ayara atmamak için izin yalnızca zaten verilmişse tam zamanlı kur.
+  const exact = await LN.checkExactNotificationSetting().then((r: any) => r?.exact_alarm === 'granted').catch(() => false);
   await LN.schedule({
     notifications: [{
       id: ID_REST,
       title: 'Dinlenme bitti 💪',
       body: next ? `Sıradaki set: ${next}` : 'Sıradaki sete geçebilirsin.',
-      schedule: { at: new Date(at), allowWhileIdle: true },
+      schedule: { at: new Date(at), allowWhileIdle: true }, isExactNotification: exact,
     }],
   }).catch(() => {});
 }
 export async function cancelRestEnd() {
   if (!isNative()) return;
   await plugin().cancel({ notifications: [{ id: ID_REST }] }).catch(() => {});
+}
+
+// ─── Kiler: son kullanma tarihi yaklaşan ürünler ──────────────────
+const ID_EXPIRY = 2401;
+/**
+ * Kilerdeki en yakın son kullanma tarihinden bir gün önce sabah 10'da tek bildirim kurar (yalnız telefonda).
+ * Her kiler değişikliğinde yeniden çağrılır; önceki bildirim iptal edilir.
+ */
+export async function scheduleExpiryReminder(items: { name: string; expiresAt: number; closedAt?: number }[], now = Date.now()) {
+  if (!isNative()) return;
+  const LN = plugin();
+  await LN.cancel({ notifications: [{ id: ID_EXPIRY }] }).catch(() => {});
+  const open = items.filter((i) => i.closedAt == null && i.expiresAt > now).sort((a, b) => a.expiresAt - b.expiresAt);
+  if (!open.length) return;
+  const at = new Date(open[0].expiresAt - 86_400_000);
+  at.setHours(10, 0, 0, 0);
+  if (at.getTime() <= now + 60_000) return; // zaten yakın: uygulama içindeki uyarı yeterli
+  const sameDay = open.filter((i) => i.expiresAt - open[0].expiresAt < 86_400_000).map((i) => i.name);
+  await LN.schedule({
+    notifications: [{
+      id: ID_EXPIRY,
+      title: 'Kilerde bozulmak üzere olanlar 🥬',
+      body: `${sameDay.slice(0, 3).join(', ')}${sameDay.length > 3 ? ' ve diğerleri' : ''} yarın bozulabilir. Bugün değerlendir.`,
+      schedule: { at, allowWhileIdle: true }, isExactNotification: false,
+    }],
+  }).catch(() => {});
 }

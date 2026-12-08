@@ -48,7 +48,7 @@ export default function PremiumHub({
     { id: 'strength', label: 'Güç Rekorları', desc: 'Tahmini 1RM & rekorlar', icon: Dumbbell, color: 'text-violet-400 border-violet-500/10' },
     { id: 'sleep', label: 'Sirkadyen Saat & Uyku', desc: 'Biyolojik Uyum Raporu', icon: Moon, color: 'text-indigo-400 border-indigo-500/10' },
     { id: 'barcode', label: 'Barkod Tarayıcı', desc: 'Canlı Kamera Gıda Analizi', icon: Scan, color: 'text-violet-400 border-violet-500/10' },
-    { id: 'shopping', label: 'Akıllı Alışveriş', desc: 'Tarif Bazlı Liste', icon: ShoppingBag, color: 'text-teal-400 border-teal-500/10' },
+    { id: 'shopping', label: 'Alışveriş & Kiler', desc: 'Liste, Menü, Fiyat', icon: ShoppingBag, color: 'text-teal-400 border-teal-500/10' },
     { id: 'report', label: 'Sağlık Özeti', desc: 'Yapay zekâ ile haftalık özet', icon: FileText, color: 'text-purple-400 border-purple-500/10' },
     { id: 'cycle', label: 'Regl Düngü Takibi', desc: 'Kadın Sağlığı & Diyet', icon: Heart, color: 'text-rose-400 border-rose-500/10' }
   ];
@@ -140,7 +140,7 @@ export default function PremiumHub({
         )}
 
         {activeSection === 'shopping' && (
-          <PremiumGate feature="shopping"><ShoppingListTab /></PremiumGate>
+          <ShoppingListTab calorieGoal={calorieGoal} />
         )}
 
         {activeSection === 'report' && (

@@ -13,7 +13,11 @@ export type AIAction =
   | 'generate-health-report'
   | 'voice-coach'
   | 'generate-weekly-plan'
-  | 'analyze-trends';
+  | 'analyze-trends'
+  | 'analyze-shopping-list'
+  | 'pantry-menu'
+  | 'scan-receipt'
+  | 'budget-list';
 
 export const PROFILE_STORAGE_KEY = 'vitacore_user_profile';
 export const HEALTH_META_KEY = 'vitacore_health_meta';

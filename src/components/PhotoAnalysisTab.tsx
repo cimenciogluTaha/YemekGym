@@ -3,27 +3,7 @@ import { Camera, UploadCloud, AlertCircle, Plus, Check, Wand2, Info, Lightbulb }
 import { callAI } from '../utils/aiClient';
 import { cleanMicros, scaleMicros, sumMicrosStrict, type Micros } from '../utils/micros';
 import { tap } from '../utils/native';
-
-/** Telefon fotoğrafını en uzun kenarı 1280 px olan JPEG'e küçültür (sunucu sınırı ~4 MB). */
-async function downscale(file: File, max = 1280): Promise<string> {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const i = new Image();
-      i.onload = () => resolve(i);
-      i.onerror = reject;
-      i.src = url;
-    });
-    const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(img.naturalWidth * scale);
-    canvas.height = Math.round(img.naturalHeight * scale);
-    canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL('image/jpeg', 0.82);
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
+import { downscale } from '../utils/image';
 
 const PORTIONS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 

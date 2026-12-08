@@ -1,245 +1,315 @@
-import React, { useState, useEffect } from 'react';
-import { Plus, Trash2, Check, ShoppingBag, ListChecks, CheckSquare, Square, Tag } from 'lucide-react';
+import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { Plus, Trash2, ShoppingBag, ListChecks, CheckSquare, Square, Tag, Flame, Beef, PackageCheck, RefreshCw, Utensils, Archive, Crown, AlertTriangle } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { callAI } from '../utils/aiClient';
+import { scheduleExpiryReminder } from '../utils/reminders';
+import {
+  SHOPPING_KEY, PANTRY_KEY, LIST_ANALYSIS_KEY, readJSON, writeJSON, addToList, toPantry, capPantry, coverage,
+  defaultProteinGoal, expiringSoon, type ShoppingItem, type PantryItem, type ListFood,
+} from '../utils/pantry';
+import PremiumGate from './PremiumGate';
+import { card, btn } from './shopping/ui';
 
-interface ShoppingItem {
-  id: string;
-  recipeName: string; // Grouping category (e.g. "Kişisel Eklemeler" or "AI Fırında Tavuk")
-  name: string;
-  completed: boolean;
+const MenuPanel = lazy(() => import('./shopping/MenuPanel'));
+const PantryPanel = lazy(() => import('./shopping/PantryPanel'));
+const PricesPanel = lazy(() => import('./shopping/PricesPanel'));
+
+type Section = 'list' | 'menu' | 'pantry' | 'prices';
+
+interface ListAnalysis { signature: string; foods: ListFood[]; assumptions: string; at: number }
+
+
+/** Analiz edilen listenin imzası: liste değişince "yeniden analiz et" gösterilir */
+const signatureOf = (items: ShoppingItem[]) => items.map((i) => i.name.trim().toLocaleLowerCase('tr-TR')).sort().join('|');
+
+function proteinGoalFor(calorieGoal: number): number {
+  try {
+    const p = Number(JSON.parse(localStorage.getItem('vitacore_profile_macros') || '{}').protein);
+    if (p > 0) return p;
+  } catch { /* yok say */ }
+  return defaultProteinGoal(calorieGoal);
 }
 
-const DEFAULT_ITEMS: ShoppingItem[] = [
-  { id: '1', recipeName: 'Kişisel Eklemeler', name: '200g Yulaf Ezmesi', completed: false },
-  { id: '2', recipeName: 'Kişisel Eklemeler', name: '1 adet Olgun Muz', completed: false },
-  { id: '3', recipeName: 'Kişisel Eklemeler', name: '1 su bardağı Yarım Yağlı Süt', completed: false }
-];
-
-export default function ShoppingListTab() {
-  const [items, setItems] = useState<ShoppingItem[]>([]);
+export default function ShoppingListTab({ calorieGoal = 2000 }: { calorieGoal?: number }) {
+  const [section, setSection] = useState<Section>('list');
+  const [items, setItems] = useState<ShoppingItem[]>(() => readJSON<ShoppingItem[]>(SHOPPING_KEY, []));
+  const [pantry, setPantryState] = useState<PantryItem[]>(() => readJSON<PantryItem[]>(PANTRY_KEY, []));
+  const [analysis, setAnalysis] = useState<ListAnalysis | null>(() => readJSON<ListAnalysis | null>(LIST_ANALYSIS_KEY, null));
+  const [analyzing, setAnalyzing] = useState(false);
   const [newItemName, setNewItemName] = useState('');
   const [newItemCategory, setNewItemCategory] = useState('Kişisel Eklemeler');
 
-  useEffect(() => {
-    const stored = localStorage.getItem('vitacore_shopping_list');
-    if (stored) {
-      try {
-        setItems(JSON.parse(stored));
-      } catch (e) {
-        setItems(DEFAULT_ITEMS);
-      }
-    } else {
-      setItems(DEFAULT_ITEMS);
-      localStorage.setItem('vitacore_shopping_list', JSON.stringify(DEFAULT_ITEMS));
-    }
-  }, []);
-
   const saveItems = (updated: ShoppingItem[]) => {
     setItems(updated);
-    localStorage.setItem('vitacore_shopping_list', JSON.stringify(updated));
+    writeJSON(SHOPPING_KEY, updated);
   };
+  const setPantry = (updated: PantryItem[]) => {
+    const capped = capPantry(updated);
+    setPantryState(capped);
+    writeJSON(PANTRY_KEY, capped);
+    scheduleExpiryReminder(capped).catch(() => {});
+  };
+  const addNames = (names: string[], group: string) => {
+    const next = addToList(items, names, group);
+    saveItems(next);
+    return next.length - items.length;
+  };
+
+  // Başka ekrandan (haftalık program) eklenenleri yakala
+  useEffect(() => {
+    const sync = () => setItems(readJSON<ShoppingItem[]>(SHOPPING_KEY, []));
+    window.addEventListener('focus', sync);
+    return () => window.removeEventListener('focus', sync);
+  }, []);
 
   const handleAddItem = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newItemName.trim()) return;
-
-    const added: ShoppingItem = {
-      id: Date.now().toString(),
-      recipeName: newItemCategory.trim(),
-      name: newItemName.trim(),
-      completed: false
-    };
-
-    saveItems([...items, added]);
+    // Birden çok satır ya da virgülle ayrılmış liste yapıştırılabilir
+    const names = newItemName.split(/\n|,(?!\d)/).map((s) => s.trim()).filter(Boolean);
+    if (!names.length) return;
+    const added = addNames(names, newItemCategory.trim());
+    if (!added) toast('Bu ürün zaten listende');
     setNewItemName('');
   };
 
-  const toggleItem = (id: string) => {
-    const updated = items.map(item => {
-      if (item.id === id) {
-        return { ...item, completed: !item.completed };
-      }
-      return item;
-    });
-    saveItems(updated);
-  };
-
+  const toggleItem = (id: string) => saveItems(items.map((i) => (i.id === id ? { ...i, completed: !i.completed } : i)));
   const deleteItem = (id: string, e: React.MouseEvent) => {
-    e.stopPropagation(); // prevent checkboxes click bubbles trigger
-    const updated = items.filter(item => item.id !== id);
-    saveItems(updated);
+    e.stopPropagation();
+    saveItems(items.filter((i) => i.id !== id));
   };
 
-  const clearCompleted = () => {
-    const updated = items.filter(item => !item.completed);
-    saveItems(updated);
+  const moveBoughtToPantry = () => {
+    const bought = items.filter((i) => i.completed);
+    if (!bought.length) return;
+    setPantry([...pantry, ...toPantry(bought.map((i) => i.name), analysis?.foods ?? [])]);
+    saveItems(items.filter((i) => !i.completed));
+    toast.success(`${bought.length} ürün kilere taşındı`);
   };
 
   const clearAll = () => {
-    if (window.confirm("Alışveriş listenizdeki TÜM malzemeleri silmek istediğinize emin misiniz?")) {
-      saveItems([]);
+    if (window.confirm('Alışveriş listenizdeki TÜM ürünleri silmek istediğinize emin misiniz?')) saveItems([]);
+  };
+
+  const signature = useMemo(() => signatureOf(items), [items]);
+  const stale = !!analysis && analysis.signature !== signature;
+  const proteinGoal = proteinGoalFor(calorieGoal);
+  const cov = analysis ? coverage(analysis.foods, calorieGoal, proteinGoal) : null;
+  const expiring = expiringSoon(pantry);
+
+  const analyze = async () => {
+    if (!items.length) return;
+    setAnalyzing(true);
+    try {
+      const data = await callAI<any>('analyze-shopping-list', { items: items.map((i) => i.name) });
+      if (!data.foods?.length) {
+        toast.error(data.error || 'Listedeki gıdalar tanınamadı.');
+        return;
+      }
+      const a: ListAnalysis = { signature, foods: data.foods.map((f: any) => ({ name: f.name, grams: f.grams, key: f.key, source: f.source, calories: f.calories, protein: f.protein, carbs: f.carbs, fat: f.fat })), assumptions: data.assumptions || '', at: Date.now() };
+      setAnalysis(a);
+      writeJSON(LIST_ANALYSIS_KEY, a);
+    } catch (err: any) {
+      toast.error(err?.message || 'Liste analiz edilemedi.');
+    } finally {
+      setAnalyzing(false);
     }
   };
 
-  // Group items helper
-  const groupedItems: { [key: string]: ShoppingItem[] } = {};
-  items.forEach(item => {
-    if (!groupedItems[item.recipeName]) {
-      groupedItems[item.recipeName] = [];
-    }
-    groupedItems[item.recipeName].push(item);
-  });
-
+  const grouped: Record<string, ShoppingItem[]> = {};
+  for (const item of items) (grouped[item.recipeName] ??= []).push(item);
   const totalCount = items.length;
-  const completedCount = items.filter(i => i.completed).length;
-  const progressPercent = totalCount ? Math.round((completedCount / totalCount) * 105) : 0;
+  const completedCount = items.filter((i) => i.completed).length;
+  const progressPercent = totalCount ? Math.round((completedCount / totalCount) * 100) : 0;
+
+  const tabs: { id: Section; label: string; icon: typeof ListChecks; badge?: number; premium?: boolean }[] = [
+    { id: 'list', label: 'Liste', icon: ListChecks, badge: totalCount - completedCount },
+    { id: 'menu', label: 'Menü', icon: Utensils },
+    { id: 'pantry', label: 'Kiler', icon: Archive, badge: expiring.length || undefined },
+    { id: 'prices', label: 'Fiyatlar', icon: Crown, premium: true },
+  ];
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-      
-      {/* ADD ITEM & STATS LEFT SIDE PANEL */}
-      <div className="lg:col-span-4 bg-[#121620] border border-white/5 rounded-3xl p-6 relative overflow-hidden shadow-xl space-y-6">
-        <div className="absolute right-0 top-0 w-32 h-32 bg-emerald-500/5 blur-3xl rounded-full pointer-events-none" />
-
-        <div className="border-b border-white/5 pb-4">
-          <h3 className="font-extrabold text-white text-sm uppercase tracking-wider flex items-center gap-2">
-            <ShoppingBag className="w-5 h-5 text-emerald-400" /> Alışveriş Bölgesi
-          </h3>
-          <p className="text-[10px] text-gray-400">Diyet Malzemeleri & Gıda Takipçisi</p>
-        </div>
-
-        {/* Progress Tracker bar */}
-        <div className="bg-[#0A0C10]/45 p-4 rounded-xl border border-white/5 space-y-2">
-          <div className="flex items-center justify-between text-xs font-mono">
-            <span className="text-gray-400 font-bold">Tamamlanan:</span>
-            <span className="text-emerald-450 text-emerald-405 text-emerald-400 font-extrabold">{completedCount} / {totalCount}</span>
-          </div>
-
-          <div className="w-full bg-[#0F1117] h-2 rounded-full overflow-hidden border border-white/5">
-            <div 
-              className="bg-gradient-to-r from-emerald-500 to-teal-500 h-full rounded-full transition-all duration-300" 
-              style={{ width: `${Math.min(progressPercent, 100)}%` }}
-            />
-          </div>
-        </div>
-
-        {/* Form to submit custom item */}
-        <form onSubmit={handleAddItem} className="space-y-3">
-          <div>
-            <label className="text-[9px] font-bold text-gray-400 uppercase tracking-widest block mb-2 font-mono">🛒 Alınacak Malzeme</label>
-            <input
-              type="text"
-              placeholder="Örn: 200g Yulaf Ezmesi, Somon Dilimi"
-              value={newItemName}
-              onChange={e => setNewItemName(e.target.value)}
-              className="w-full bg-[#0F1117] border border-white/10 rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-emerald-555"
-            />
-          </div>
-
-          <div>
-            <label className="text-[9px] font-bold text-gray-400 uppercase tracking-widest block mb-2 font-mono">🍴 Kategori / Tarif</label>
-            <select
-              value={newItemCategory}
-              onChange={e => setNewItemCategory(e.target.value)}
-              className="w-full bg-[#0F1117] border border-white/10 rounded-xl px-3 py-3 text-xs text-white focus:outline-none focus:border-emerald-500"
-            >
-              <option value="Kişisel Eklemeler">Kişisel Eklemeler</option>
-              <option value="Diyet Ana Öğünleri">Diyet Ana Öğünleri</option>
-              <option value="Sağlıklı Atıştırmalıklar">Sağlıklı Atıştırmalıklar</option>
-            </select>
-          </div>
-
+    <div className="space-y-4">
+      <div className="grid grid-cols-4 gap-1.5 bg-[#0F1117] p-1.5 rounded-2xl border border-white/5" role="tablist">
+        {tabs.map((t) => (
           <button
-            type="submit"
-            className="w-full py-3 bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs rounded-xl shadow-md cursor-pointer transition-all flex items-center justify-center gap-1.5"
+            key={t.id}
+            role="tab"
+            aria-selected={section === t.id}
+            onClick={() => setSection(t.id)}
+            className={`relative flex flex-col items-center gap-1 py-2 rounded-xl text-[11px] font-bold cursor-pointer transition-all ${
+              section === t.id ? 'bg-emerald-500 text-black' : 'text-gray-400 hover:text-white hover:bg-white/5'
+            }`}
           >
-            <Plus className="w-4 h-4" /> Alışveriş Listesine Ekle
+            <t.icon className={`w-4 h-4 ${t.premium && section !== t.id ? 'text-amber-400' : ''}`} />
+            {t.label}
+            {!!t.badge && (
+              <span className={`absolute top-1 right-2 min-w-4 h-4 px-1 rounded-full text-[9px] leading-4 ${t.id === 'pantry' ? 'bg-red-500 text-white' : 'bg-white/10 text-gray-200'} ${section === t.id ? '!bg-black/20 !text-black' : ''}`}>
+                {t.badge}
+              </span>
+            )}
           </button>
-        </form>
-
-        {/* Action button toggles */}
-        <div className="flex gap-2 text-center text-[10px]">
-          <button
-            onClick={clearCompleted}
-            disabled={completedCount === 0}
-            className="flex-1 py-2 bg-[#1A1E29] hover:bg-[#202735] text-red-400 border border-white/5 hover:border-red-500/10 rounded-xl font-bold cursor-pointer transition-all disabled:opacity-40"
-          >
-            Alınanları Temizle
-          </button>
-          <button
-            onClick={clearAll}
-            disabled={totalCount === 0}
-            className="flex-1 py-2 bg-[#1A1E29] hover:bg-[#202735] text-gray-450 hover:text-red-400 border border-white/5 hover:border-red-500/10 rounded-xl font-bold cursor-pointer transition-all disabled:opacity-40"
-          >
-            Tümünü Sil
-          </button>
-        </div>
+        ))}
       </div>
 
-      {/* CHECKLIST VIEW RIGHT PANEL */}
-      <div className="lg:col-span-8 bg-[#121620] border border-white/5 rounded-3xl p-6 relative overflow-hidden shadow-xl min-h-[400px]">
-        {/* Background neon blob */}
-        <div className="absolute left-0 bottom-0 w-32 h-32 bg-emerald-500/5 blur-3xl rounded-full pointer-events-none" />
-
-        <div className="border-b border-white/5 pb-4 mb-4">
-          <h3 className="font-extrabold text-white text-sm uppercase tracking-wider flex items-center gap-1.5">
-            <ListChecks className="w-5 h-5 text-emerald-400" /> Alınacaklar Listem
-          </h3>
-          <p className="text-[10px] text-gray-400">Tariflerden Gruplanmış Akıllı Alışveriş Listesi</p>
-        </div>
-
-        {totalCount > 0 ? (
-          <div className="space-y-5 max-h-[300px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-white/5">
-            {Object.keys(groupedItems).map(categoryName => (
-              <div key={categoryName} className="space-y-2">
-                <h4 className="flex items-center gap-1 text-[10px] font-black text-emerald-400 uppercase tracking-widest font-mono">
-                  <Tag className="w-3.5 h-3.5" /> {categoryName}
-                </h4>
-
-                <div className="space-y-1.5 pl-1.5">
-                  {groupedItems[categoryName].map(item => (
-                    <div
-                      key={item.id}
-                      onClick={() => toggleItem(item.id)}
-                      className={`flex items-center justify-between p-3 rounded-xl border border-white/5 transition-all text-xs cursor-pointer ${
-                        item.completed 
-                          ? 'bg-black/15 text-gray-550 line-through opacity-55 hover:bg-black/20' 
-                          : 'bg-[#0A0C10]/40 text-gray-200 hover:bg-[#0A0C10]/60'
-                      }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        {item.completed ? (
-                          <CheckSquare className="w-4 h-4 text-emerald-400 shrink-0" />
-                        ) : (
-                          <Square className="w-4 h-4 text-gray-600 shrink-0" />
-                        )}
-                        <span className="label-font text-[11px] font-medium leading-none">{item.name}</span>
-                      </div>
-
-                      <button
-                        onClick={(e) => deleteItem(item.id, e)}
-                        className="p-1.5 bg-white/5 hover:bg-red-500/10 rounded-lg text-gray-500 hover:text-red-400 transition-all cursor-pointer shrink-0"
-                        title="Malzemeyi Sil"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="flex flex-col items-center justify-center text-center h-[260px] space-y-3">
-            <div className="p-4 rounded-full bg-[#1A1E29] border border-white/5">
-              <ShoppingBag className="w-8 h-8 text-gray-550" />
-            </div>
-            <h4 className="font-bold text-white text-sm label-font">Listeniz Boş</h4>
-            <p className="text-xs text-gray-450 max-w-[240px] leading-relaxed">
-              Buzdolabınızda veya tarif tasıyıcınızda eksik olan gıdaları ekleyerek listenizi doldurmaya başlayın!
-            </p>
-          </div>
+      <Suspense fallback={<div className="h-64 rounded-3xl bg-white/[0.03] animate-pulse" aria-hidden="true" />}>
+        {section === 'menu' && <MenuPanel items={items} pantry={pantry} onAddToList={addNames} />}
+        {section === 'pantry' && <PantryPanel pantry={pantry} setPantry={setPantry} />}
+        {section === 'prices' && (
+          <PremiumGate feature="prices">
+            <PricesPanel items={items} analysis={analysis?.foods ?? []} pantry={pantry} setPantry={setPantry} onAddToList={addNames} />
+          </PremiumGate>
         )}
-      </div>
+      </Suspense>
+
+      {section === 'list' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <div className={`lg:col-span-5 ${card} space-y-5`}>
+            <div className="border-b border-white/5 pb-3">
+              <h3 className="font-extrabold text-white text-sm uppercase tracking-wider flex items-center gap-2">
+                <ShoppingBag className="w-5 h-5 text-emerald-400" /> Alışveriş Listesi
+              </h3>
+              <p className="text-[11px] text-gray-400 mt-1">Haftalık ya da aylık listeni yaz; kaç gün yettiğini ve bu listeyle neler yapabileceğini gösterelim.</p>
+            </div>
+
+            {expiring.length > 0 && (
+              <button onClick={() => setSection('pantry')} className="w-full text-left flex items-start gap-2 p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-[11px] text-red-200 cursor-pointer">
+                <AlertTriangle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+                <span><b>{expiring.slice(0, 3).map((i) => i.name).join(', ')}</b> bozulmak üzere. Kilere bak.</span>
+              </button>
+            )}
+
+            <form onSubmit={handleAddItem} className="space-y-3">
+              <div>
+                <label htmlFor="shop-item" className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block mb-2">Alınacak ürün</label>
+                <textarea
+                  id="shop-item"
+                  rows={2}
+                  placeholder={'Örn: 1 kg tavuk göğsü, 30 yumurta\nBirden çok ürünü virgülle ya da alt alta yazabilirsin'}
+                  value={newItemName}
+                  onChange={(e) => setNewItemName(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleAddItem(e as any); } }}
+                  className="w-full resize-none bg-[#0F1117] border border-white/10 rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-emerald-500"
+                />
+              </div>
+              <div className="flex gap-2">
+                <select
+                  aria-label="Grup"
+                  value={newItemCategory}
+                  onChange={(e) => setNewItemCategory(e.target.value)}
+                  className="flex-1 bg-[#0F1117] border border-white/10 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500"
+                >
+                  <option>Kişisel Eklemeler</option>
+                  <option>Haftalık Alışveriş</option>
+                  <option>Aylık Alışveriş</option>
+                  <option>Sağlıklı Atıştırmalıklar</option>
+                </select>
+                <button type="submit" className={`${btn} bg-emerald-500 hover:bg-emerald-400 text-black px-4`}>
+                  <Plus className="w-4 h-4" /> Ekle
+                </button>
+              </div>
+            </form>
+
+            {/* Besin özeti */}
+            <div className="p-4 rounded-2xl bg-[#0A0C10]/50 border border-white/5 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold text-gray-300 uppercase tracking-widest">Listenin besin değeri</span>
+                <button onClick={analyze} disabled={!totalCount || analyzing} className={`${btn} py-1.5 bg-white/5 hover:bg-white/10 text-emerald-300`}>
+                  <RefreshCw className={`w-3.5 h-3.5 ${analyzing ? 'animate-spin' : ''}`} /> {analysis ? (stale ? 'Yeniden hesapla' : 'Yenile') : 'Hesapla'}
+                </button>
+              </div>
+              {cov ? (
+                <>
+                  {stale && <p className="text-[10px] text-amber-300">Liste değişti; güncel sonuç için yeniden hesapla.</p>}
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="p-3 rounded-xl bg-black/20">
+                      <div className="flex items-center gap-1 text-[10px] text-gray-400"><Flame className="w-3.5 h-3.5 text-orange-400" /> Kalori</div>
+                      <div className="text-lg font-black text-white">{cov.total.calories.toLocaleString('tr-TR')}</div>
+                      <div className="text-[10px] text-gray-400">≈ <b className="text-white">{cov.calorieDays.toLocaleString('tr-TR')} gün</b> yeter</div>
+                    </div>
+                    <div className="p-3 rounded-xl bg-black/20">
+                      <div className="flex items-center gap-1 text-[10px] text-gray-400"><Beef className="w-3.5 h-3.5 text-rose-400" /> Protein</div>
+                      <div className="text-lg font-black text-white">{cov.total.protein.toLocaleString('tr-TR')} g</div>
+                      <div className="text-[10px] text-gray-400">≈ <b className="text-white">{cov.proteinDays.toLocaleString('tr-TR')} gün</b> yeter</div>
+                    </div>
+                  </div>
+                  <div className="text-[10px] text-gray-400">
+                    Karbonhidrat {cov.total.carbs.toLocaleString('tr-TR')} g · Yağ {cov.total.fat.toLocaleString('tr-TR')} g · Günlük hedef {calorieGoal} kcal, {proteinGoal} g protein
+                  </div>
+                  {cov.weakest === 'protein' && (
+                    <p className="text-[11px] text-amber-200 bg-amber-500/10 border border-amber-500/20 rounded-lg p-2">
+                      Protein, kaloriye göre erken bitiyor. Menü sekmesinde eksikleri tamamlama önerisi alabilirsin.
+                    </p>
+                  )}
+                  {analysis?.assumptions && <p className="text-[10px] text-gray-500">{analysis.assumptions}</p>}
+                </>
+              ) : (
+                <p className="text-[11px] text-gray-500">Listeni yazıp "Hesapla"ya dokun: toplam kalori, protein ve hedefine göre kaç gün yettiği çıkar.</p>
+              )}
+            </div>
+          </div>
+
+          <div className={`lg:col-span-7 ${card} min-h-[320px]`}>
+            <div className="flex items-center justify-between border-b border-white/5 pb-3 mb-3">
+              <h3 className="font-extrabold text-white text-sm uppercase tracking-wider flex items-center gap-1.5">
+                <ListChecks className="w-5 h-5 text-emerald-400" /> Alınacaklar
+              </h3>
+              <span className="text-[11px] text-gray-400 font-mono">{completedCount} / {totalCount}</span>
+            </div>
+            <div className="w-full bg-[#0F1117] h-1.5 rounded-full overflow-hidden mb-4">
+              <div className="bg-gradient-to-r from-emerald-500 to-teal-500 h-full rounded-full transition-all duration-300" style={{ width: `${progressPercent}%` }} />
+            </div>
+
+            {totalCount > 0 ? (
+              <div className="space-y-4 max-h-[420px] overflow-y-auto pr-1">
+                {Object.keys(grouped).map((categoryName) => (
+                  <div key={categoryName} className="space-y-1.5">
+                    <h4 className="flex items-center gap-1 text-[10px] font-black text-emerald-400 uppercase tracking-widest">
+                      <Tag className="w-3.5 h-3.5" /> {categoryName}
+                    </h4>
+                    {grouped[categoryName].map((item) => (
+                      <div
+                        key={item.id}
+                        onClick={() => toggleItem(item.id)}
+                        className={`flex items-center justify-between p-3 rounded-xl border border-white/5 transition-all text-xs cursor-pointer ${
+                          item.completed ? 'bg-black/15 text-gray-500 line-through opacity-60' : 'bg-[#0A0C10]/40 text-gray-200 hover:bg-[#0A0C10]/60'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3">
+                          {item.completed ? <CheckSquare className="w-4 h-4 text-emerald-400 shrink-0" /> : <Square className="w-4 h-4 text-gray-600 shrink-0" />}
+                          <span className="text-[12px] font-medium leading-tight">{item.name}</span>
+                        </div>
+                        <button onClick={(e) => deleteItem(item.id, e)} aria-label={`${item.name} sil`} className="p-1.5 bg-white/5 hover:bg-red-500/10 rounded-lg text-gray-500 hover:text-red-400 cursor-pointer shrink-0">
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="flex flex-col items-center justify-center text-center h-[240px] space-y-3">
+                <div className="p-4 rounded-full bg-[#1A1E29] border border-white/5">
+                  <ShoppingBag className="w-8 h-8 text-gray-500" />
+                </div>
+                <h4 className="font-bold text-white text-sm">Listen boş</h4>
+                <p className="text-xs text-gray-400 max-w-[260px] leading-relaxed">
+                  Ürün ekle ya da Haftalık Program'daki alışveriş listesini "Listeme ekle" ile buraya al.
+                </p>
+              </div>
+            )}
+
+            <div className="flex gap-2 mt-4">
+              <button onClick={moveBoughtToPantry} disabled={!completedCount} className={`${btn} flex-1 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/20`}>
+                <PackageCheck className="w-4 h-4" /> Alınanları kilere taşı
+              </button>
+              <button onClick={clearAll} disabled={!totalCount} className={`${btn} bg-[#1A1E29] hover:bg-[#202735] text-gray-400 hover:text-red-400 border border-white/5`}>
+                Tümünü sil
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

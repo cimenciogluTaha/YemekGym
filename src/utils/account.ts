@@ -5,7 +5,7 @@ import { deleteCloudBackup } from './cloudBackup';
 import { auth, db } from '../firebase';
 
 /** Metinler değişirse sürümü artır: kullanıcılardan yeniden onay istenir. */
-export const CONSENT_VERSION = '2026-12-06';
+export const CONSENT_VERSION = '2026-12-08';
 export const KVKK_URL = 'https://yemek-gym.vercel.app/kvkk.html';
 export const EXPLICIT_CONSENT_URL = 'https://yemek-gym.vercel.app/kvkk.html#acik-riza';
 

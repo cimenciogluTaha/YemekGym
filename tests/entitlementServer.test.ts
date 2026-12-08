@@ -17,7 +17,8 @@ test('sunucu hak hesabı uygulamayla aynı', () => {
   assert.equal(expiresFromDoc(doc('premium', iso, 0)), null);
   assert.equal(expiresFromDoc(doc('admin', iso, 30)), null);
   assert.equal(expiresFromDoc({}), null);
-  assert.ok(PREMIUM_ACTIONS.has('generate-health-report'));
+  for (const a of ['generate-health-report', 'scan-receipt', 'budget-list']) assert.ok(PREMIUM_ACTIONS.has(a), a);
+  for (const a of ['analyze-shopping-list', 'pantry-menu']) assert.ok(!PREMIUM_ACTIONS.has(a), a);
   assert.ok(!PREMIUM_ACTIONS.has('voice-coach'));
 });
 

@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import { callAI } from '../utils/aiClient';
 import { getPlanLocal, savePlan, syncPlan, type SavedPlan, type WeeklyPlan, type PlanMeal } from '../utils/userData';
 import { todayActiveCalories } from '../utils/health';
+import { addToList, readJSON, writeJSON, SHOPPING_KEY, type ShoppingItem } from '../utils/pantry';
 
 interface WeeklyPlanTabProps {
   onAddFoods: (foods: { name: string; calories: number; protein: number; carbs: number; fat: number }[]) => void;
@@ -104,6 +105,15 @@ export default function WeeklyPlanTab({ onAddFoods, onLogWorkout }: WeeklyPlanTa
     } catch {
       toast.error('Kopyalanamadı');
     }
+  };
+
+  const addShoppingToList = () => {
+    if (!plan) return;
+    const list = readJSON<ShoppingItem[]>(SHOPPING_KEY, []);
+    const next = addToList(list, plan.shoppingList, 'Haftalık Program');
+    writeJSON(SHOPPING_KEY, next);
+    const added = next.length - list.length;
+    toast.success(added ? `${added} ürün alışveriş listene eklendi` : 'Bu ürünler zaten listende');
   };
 
   const input = 'w-full bg-[#0F1117] border border-white/10 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500';
@@ -287,9 +297,14 @@ export default function WeeklyPlanTab({ onAddFoods, onLogWorkout }: WeeklyPlanTa
           <div className="bg-[#15181F] p-5 rounded-3xl border border-white/5">
             <h3 className="text-xs uppercase tracking-widest text-gray-400 font-semibold flex items-center justify-between mb-3">
               <span className="flex items-center gap-2"><ShoppingCart className="w-4 h-4 text-amber-400" /> Haftalık alışveriş listesi</span>
-              <button onClick={copyShopping} className="flex items-center gap-1 text-[10px] normal-case text-gray-300 hover:text-white cursor-pointer">
-                <Copy className="w-3.5 h-3.5" /> Kopyala
-              </button>
+              <span className="flex items-center gap-3">
+                <button onClick={addShoppingToList} className="flex items-center gap-1 text-[10px] normal-case text-emerald-300 hover:text-emerald-200 cursor-pointer">
+                  <Plus className="w-3.5 h-3.5" /> Listeme ekle
+                </button>
+                <button onClick={copyShopping} className="flex items-center gap-1 text-[10px] normal-case text-gray-300 hover:text-white cursor-pointer">
+                  <Copy className="w-3.5 h-3.5" /> Kopyala
+                </button>
+              </span>
             </h3>
             <div className="flex flex-wrap gap-1.5">
               {plan.shoppingList.map((s, i) => (

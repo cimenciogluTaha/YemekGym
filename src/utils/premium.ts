@@ -15,7 +15,7 @@ export type PremiumPlan = 'trial' | 'invite' | 'premium';
 export const PREMIUM_FEATURES = {
   charts: 'Biyometrik grafikler',
   sleep: 'Sirkadyen ritim ve uyku analizi',
-  shopping: 'Akıllı alışveriş listesi',
+  prices: 'Fiş tarama, market fiyat karşılaştırma ve bütçe listesi',
   report: 'Yapay zekâ sağlık özeti',
   micros: 'Mikro besin takibi (lif, tuz, vitamin, mineral)',
   projection: 'Hedef tarihi tahmini',

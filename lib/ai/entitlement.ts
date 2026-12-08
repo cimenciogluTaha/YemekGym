@@ -5,7 +5,7 @@ import { accessToken, DB, serviceAccountConfigured } from "../google/serviceAcco
 const DAY = 86_400_000;
 
 /** Premium gerektiren işlemler (src/utils/premium.ts → PREMIUM_FEATURES ile eş) */
-export const PREMIUM_ACTIONS = new Set(["generate-health-report"]);
+export const PREMIUM_ACTIONS = new Set(["generate-health-report", "scan-receipt", "budget-list"]);
 
 /** Firestore REST belgesinden hak bitiş zamanı (uygulamadaki toEntitlement ile aynı kural) */
 export function expiresFromDoc(doc: any): number | null {
