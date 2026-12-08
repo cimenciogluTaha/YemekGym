@@ -4,7 +4,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pause, Play, Check, ArrowRight, ArrowLeft, Coffee, Award, Plus, Minus, X, Lightbulb, Volume2, VolumeX } from 'lucide-react';
 import type { Workout } from '../types';
-import { parseSetsReps, prefillSet, readLifts, type SetEntry } from '../utils/training';
+import { parseSetsReps, prefillSet, readLifts, currentBlock, type SetEntry } from '../utils/training';
+import { deloadTarget } from '../utils/progress';
 import { EXERCISES } from '../data/exercises';
 import { scheduleRestEnd, cancelRestEnd } from '../utils/reminders';
 import { tap } from '../utils/native';
@@ -25,14 +26,18 @@ const num = (s: string) => parseFloat(s.replace(',', '.'));
 
 export default function ActiveWorkoutSession({ workout, onComplete, onCancel, triggerNotification }: Props) {
   const lifts = useMemo(readLifts, []);
+  // Planlı yüklenme bloğu: 4. hafta deload (set sayısı yarıya, ağırlık ~%10 aşağı)
+  const block = useMemo(() => currentBlock(Date.now(), lifts), [lifts]);
+  const deload = !!block?.deload;
   const plan = useMemo(() => workout.exercises.map((ex) => {
     const p = parseSetsReps(ex.setsReps);
     const def = EXERCISES.find((e) => e.name.toLocaleLowerCase('tr-TR') === ex.name.trim().toLocaleLowerCase('tr-TR'));
-    const pre = prefillSet(ex.name, lifts, p.reps);
+    const pre = prefillSet(ex.name, lifts, p.reps, deload);
     // Ağırlıklı mı: kütüphanede tanımlıysa ona, değilse geçmiş kayda göre
     const weighted = def ? def.weighted : pre.kg != null;
-    return { ...p, weighted, note: pre.note, kg: pre.kg, reps: pre.reps };
-  }), [workout, lifts]);
+    const sets = deload ? deloadTarget(0, 0, p.sets).sets : p.sets;
+    return { ...p, sets, weighted, note: pre.note, kg: pre.kg, reps: pre.reps };
+  }), [workout, lifts, deload]);
 
   const [rows, setRows] = useState<Row[][]>(() => plan.map((p) =>
     Array.from({ length: p.sets }, () => ({ kg: p.kg != null ? String(p.kg) : '', reps: p.reps != null ? String(p.reps) : '', done: false, t: 0 }))));
@@ -163,7 +168,14 @@ export default function ActiveWorkoutSession({ workout, onComplete, onCancel, tr
       {/* Üst bilgi: ad, süre, duraklat */}
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <span className="text-[10px] font-bold text-emerald-300 uppercase tracking-wider">Canlı seans</span>
+          <span className="text-[10px] font-bold text-emerald-300 uppercase tracking-wider">
+            Canlı seans{block ? ` · Blok haftası ${block.week}/4` : ''}
+          </span>
+          {deload && (
+            <span className="ml-2 text-[10px] font-bold text-sky-200 bg-sky-500/15 rounded-md px-1.5 py-0.5" title="Bu hafta set sayısı yarıya, ağırlıklar ~%10 aşağı">
+              Deload haftası
+            </span>
+          )}
           <h3 className="text-lg font-black text-white truncate">{workout.workoutName}</h3>
         </div>
         <div className="flex items-center gap-2 shrink-0">

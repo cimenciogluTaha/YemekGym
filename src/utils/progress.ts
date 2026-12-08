@@ -130,6 +130,46 @@ export function suggestNextSet(exercise: string, sets: { kg: number; reps: numbe
   return { kg: last.kg, reps: last.reps + 1, kind: 'add-rep', note: '10 tekrara kadar aynı ağırlıkta tekrar artır.' };
 }
 
+/** Planlı yüklenme bloğu: 3 hafta yüklenme + 1 hafta deload. */
+export const BLOCK_WEEKS = 4;
+/** Bu kadar gün antrenman yapılmazsa blok sıfırlanır (ara sonrası ilk antrenman yeni bloğu başlatır). */
+const BLOCK_BREAK_DAYS = 14;
+
+export interface BlockState {
+  /** 1..BLOCK_WEEKS */
+  week: number;
+  deload: boolean;
+  /** Bu döngünün ilk günü (ms) */
+  cycleStart: number;
+  /** Döngüdeki deload haftasının ilk günü (ms) */
+  deloadStartsAt: number;
+}
+
+const startOfDay = (t: number) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+
+/**
+ * Antrenman yapılan günlerden (ms) şu anki blok haftası. Kesintisiz antrenman dizisinin ilk gününden
+ * itibaren 4'er haftalık döngüler sayılır; 4. hafta deload. restartAt: kullanıcı bloğu elle yeniden başlattıysa.
+ * Hiç antrenman yoksa ya da 14 günden uzun ara verildiyse null.
+ */
+export function trainingBlock(days: number[], now = Date.now(), restartAt?: number | null): BlockState | null {
+  const ts = [...new Set(days.filter((t) => t > 0 && t <= now + DAY).map(startOfDay))].sort((a, b) => a - b);
+  if (!ts.length || now - ts[ts.length - 1] > BLOCK_BREAK_DAYS * DAY) return null;
+  let start = ts[ts.length - 1];
+  for (let i = ts.length - 1; i > 0 && ts[i] - ts[i - 1] <= BLOCK_BREAK_DAYS * DAY; i--) start = ts[i - 1];
+  if (restartAt && restartAt > start && restartAt <= now) start = startOfDay(restartAt);
+  // Yaz saati kayması olmasın diye yarım gün payı
+  const weeks = Math.max(0, Math.floor((startOfDay(now) - start + DAY / 2) / (7 * DAY)));
+  const cyc = weeks % BLOCK_WEEKS;
+  const cycleStart = start + (weeks - cyc) * 7 * DAY;
+  return { week: cyc + 1, deload: cyc === BLOCK_WEEKS - 1, cycleStart, deloadStartsAt: cycleStart + (BLOCK_WEEKS - 1) * 7 * DAY };
+}
+
+/** Deload haftası seti: ağırlık ~%10 azalır (2,5 kg'a yuvarlanır), tekrar aynı kalır; set sayısı yarıya iner. */
+export function deloadTarget(kg: number, reps: number, sets: number): { kg: number; reps: number; sets: number } {
+  return { kg: kg > 0 ? Math.max(2.5, roundTo(kg * 0.9, 2.5)) : 0, reps, sets: Math.max(1, Math.ceil(sets / 2)) };
+}
+
 /**
  * Yumuşatılmış kilo eğilimi (üstel hareketli ortalama). Su ve tuz kaynaklı günlük oynamaları
  * bastırır; çizgi gerçek yağ/kas değişimini daha iyi gösterir. alpha küçüldükçe çizgi düzleşir.

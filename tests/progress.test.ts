@@ -87,3 +87,36 @@ test('smoothWeights: günlük oynamaları bastırır, eğilimi korur', () => {
   // geçersiz kayıt öncekini taşır
   assert.deepEqual(smoothWeights([0, 70, NaN]), [0, 70, 70]);
 });
+
+import { trainingBlock, deloadTarget } from '../src/utils/progress.ts';
+
+test('trainingBlock: 4 haftalık döngü, 4. hafta deload', () => {
+  const d = (y: number, m: number, day: number) => new Date(y, m, day, 18).getTime();
+  // 1 Kasım'dan beri haftada 3 gün
+  const days: number[] = [];
+  for (let i = 0; i < 40; i += 2) days.push(d(2026, 10, 1 + i));
+  const w1 = trainingBlock(days, d(2026, 10, 3))!;
+  assert.equal(w1.week, 1); assert.equal(w1.deload, false);
+  const w4 = trainingBlock(days, d(2026, 10, 24))!;
+  assert.equal(w4.week, 4); assert.equal(w4.deload, true);
+  assert.equal(new Date(w4.deloadStartsAt).getDate(), 22);
+  const next = trainingBlock(days, d(2026, 10, 30))!;
+  assert.equal(next.week, 1); // yeni döngü
+});
+
+test('trainingBlock: 14 günden uzun ara bloğu sıfırlar; elle yeniden başlatma', () => {
+  const d = (m: number, day: number) => new Date(2026, m, day, 18).getTime();
+  const days = [d(9, 1), d(9, 3), d(9, 5), d(10, 1), d(10, 3)]; // Ekim ile Kasım arası 27 gün boşluk
+  assert.equal(trainingBlock(days, d(10, 3))!.week, 1);
+  assert.equal(trainingBlock(days, d(10, 20)), null); // 17 gün ara
+  assert.equal(trainingBlock([], d(10, 3)), null);
+  const ws = [d(10, 1), d(10, 8), d(10, 15), d(10, 22)];
+  assert.equal(trainingBlock(ws, d(10, 23))!.week, 4);
+  assert.equal(trainingBlock(ws, d(10, 23), d(10, 21))!.week, 1);
+});
+
+test('deloadTarget: %10 hafif, set yarıya', () => {
+  assert.deepEqual(deloadTarget(100, 8, 4), { kg: 90, reps: 8, sets: 2 });
+  assert.deepEqual(deloadTarget(22.5, 10, 3), { kg: 20, reps: 10, sets: 2 });
+  assert.deepEqual(deloadTarget(0, 12, 1), { kg: 0, reps: 12, sets: 1 });
+});

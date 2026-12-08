@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Dumbbell, Trophy, Plus, Trash2, TrendingUp } from 'lucide-react';
+import { Dumbbell, Trophy, Plus, Trash2, TrendingUp, CalendarRange } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { estimate1RM, suggestNextSet } from '../utils/progress';
+import { estimate1RM, suggestNextSet, deloadTarget } from '../utils/progress';
+import { currentBlock, BLOCK_RESTART_KEY } from '../utils/training';
 
 const KEY = 'vitacore_strength_log';
 const MAX_ENTRIES = 300;
@@ -65,6 +66,14 @@ export default function StrengthPRs() {
   };
 
   const remove = (id: string) => save(lifts.filter(l => l.id !== id));
+  const [restartTick, setRestartTick] = useState(0);
+  const block = useMemo(() => currentBlock(Date.now(), lifts), [lifts, restartTick]);
+  const restartBlock = () => {
+    localStorage.setItem(BLOCK_RESTART_KEY, String(Date.now()));
+    setRestartTick((t) => t + 1);
+    toast('Yeni yüklenme bloğu bugünden başladı.');
+  };
+  const fmtDay = (t: number) => new Date(t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' });
   const input = 'w-full rounded-xl bg-white/[0.04] border border-white/10 px-3 py-3 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:border-violet-400/50';
 
   return (
@@ -78,6 +87,27 @@ export default function StrengthPRs() {
           <p className="text-[11px] text-gray-400">En iyi setini kaydet; tahmini 1 tekrar maksimumun (1RM) hesaplanır</p>
         </div>
       </div>
+
+      {block && (
+        <div className={`rounded-2xl p-4 border ${block.deload ? 'bg-sky-500/10 border-sky-500/20' : 'bg-white/[0.03] border-white/5'}`}>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-gray-300 flex items-center gap-1.5">
+              <CalendarRange className="w-3.5 h-3.5" aria-hidden /> Yüklenme bloğu · Hafta {block.week}/4
+            </p>
+            <button type="button" onClick={restartBlock} className="text-[11px] text-gray-400 underline min-h-[32px] px-1">Yeniden başlat</button>
+          </div>
+          <div className="flex gap-1 mt-2" aria-hidden>
+            {[1, 2, 3, 4].map((w) => (
+              <div key={w} className={`h-1.5 flex-1 rounded-full ${w === 4 ? (w <= block.week ? 'bg-sky-400' : 'bg-sky-400/20') : w <= block.week ? 'bg-violet-400' : 'bg-white/10'}`} />
+            ))}
+          </div>
+          <p className="text-[11px] text-gray-400 mt-2">
+            {block.deload
+              ? 'Deload haftası: set sayısını yarıya indir, ağırlıkları ~%10 azalt. Vücudun toparlanıp bir sonraki blokta daha güçlü döner. Canlı seans bunu otomatik uygular.'
+              : `Yüklenme haftası: her antrenmanda bir tekrar ya da biraz ağırlık ekle. Deload haftası ${fmtDay(block.deloadStartsAt)} başlıyor.`}
+          </p>
+        </div>
+      )}
 
       <div className="space-y-2">
         <input className={input} list="yg-lift-names" value={exercise} onChange={e => setExercise(e.target.value)} placeholder="Hareket (örn. Bench Press)" maxLength={40} aria-label="Hareket" />
@@ -108,7 +138,9 @@ export default function StrengthPRs() {
                 </div>
               </button>
               {open === g.key && (() => {
-                const next = suggestNextSet(g.name, g.list);
+                const next = block?.deload
+                  ? { ...deloadTarget(g.list[0].kg, g.list[0].reps, 1), note: 'Deload haftası: hafif tut, tükenişe gitme; gelecek hafta kaldığın yerden devam.' }
+                  : suggestNextSet(g.name, g.list);
                 return next ? (
                   <div className="mx-4 mb-2 rounded-xl bg-violet-500/10 border border-violet-500/20 p-3">
                     <p className="text-[11px] font-bold text-violet-300 flex items-center gap-1.5">

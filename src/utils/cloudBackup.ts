@@ -20,7 +20,7 @@ const BACKUP_KEYS = [
   'vitacore_reminders', 'vitacore_voice_autoadd', 'vitacore_badges_seen', 'vitacore_wellness_points',
   'vitacore_weekly_report', 'vitacore_trend_analysis', 'vitacore_ai_health_report', 'vitacore_login_history',
   'vitacore_theme_v2', 'yemekgym_quick_foods', 'vitacore_strength_log', 'yemekgym_meal_templates', 'yemekgym_muscle_load', 'yemekgym_set_log',
-  'yemekgym_pantry', 'yemekgym_prices', 'yemekgym_list_analysis', 'yemekgym_list_menu', 'yemekgym_equipment', 'yemekgym_rhr_history',
+  'yemekgym_pantry', 'yemekgym_prices', 'yemekgym_list_analysis', 'yemekgym_list_menu', 'yemekgym_equipment', 'yemekgym_rhr_history', 'yemekgym_block_restart',
 ];
 const MAX_BYTES = 800_000; // Firestore belge sınırı 1 MB; pay bırak
 const MIN_INTERVAL_MS = 20_000;

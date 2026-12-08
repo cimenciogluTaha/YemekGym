@@ -1,6 +1,6 @@
 // Antrenman seansı ↔ güç kaydı ↔ kas haritası bağlantısı; haftalık hacim; haritadan antrenman oluşturma.
 // Arayüzden bağımsız, test edilebilir.
-import { estimate1RM, suggestNextSet } from './progress';
+import { estimate1RM, suggestNextSet, trainingBlock, deloadTarget, type BlockState } from './progress';
 import { REGIONS, regionsForExercise, fatigueScore, type RegionId, type LoadMap } from './bodyRegions';
 import { EXERCISES, equipmentAllows, type Equipment, type ExerciseDef } from '../data/exercises';
 import type { Workout } from '../types';
@@ -50,11 +50,28 @@ export function lastSetsFor(exercise: string, lifts: Lift[]): { kg: number; reps
 }
 
 /** Set satırını önceden doldurur: kademeli yüklenme önerisi, yoksa son set, yoksa hareketin hedef tekrarı */
-export function prefillSet(exercise: string, lifts: Lift[], targetReps: number | null): { kg: number | null; reps: number | null; note: string | null } {
+export function prefillSet(exercise: string, lifts: Lift[], targetReps: number | null, deload = false): { kg: number | null; reps: number | null; note: string | null } {
   const sets = lastSetsFor(exercise, lifts);
+  if (deload && sets.length) {
+    const d = deloadTarget(sets[0].kg, sets[0].reps, 1);
+    return { kg: d.kg, reps: d.reps, note: `Deload haftası: geçen sefer ${sets[0].kg} kg × ${sets[0].reps}; bu hafta ${d.kg} kg ile, tükenişe gitmeden.` };
+  }
   const next = suggestNextSet(exercise, sets);
   if (next) return { kg: next.kg, reps: next.reps, note: `Geçen sefer ${sets[0].kg} kg × ${sets[0].reps}. ${next.note}` };
   return { kg: null, reps: targetReps, note: null };
+}
+
+/** Elle yeniden başlatılan bloğun tarihi (ms) */
+export const BLOCK_RESTART_KEY = 'yemekgym_block_restart';
+
+/** Güç kayıtları ve set günlüğündeki antrenman günlerinden şu anki yüklenme bloğu. */
+export function currentBlock(now = Date.now(), lifts = readLifts(), log = readSetLog()): BlockState | null {
+  const days = [
+    ...log.map((s) => s.t),
+    ...lifts.map((l) => (/^\d{4}-\d{2}-\d{2}$/.test(l.date) ? new Date(`${l.date}T12:00`).getTime() : NaN)),
+  ].filter(Number.isFinite);
+  const restart = Number(localStorage.getItem(BLOCK_RESTART_KEY)) || null;
+  return trainingBlock(days, now, restart);
 }
 
 export interface SessionResult { prs: { exercise: string; kg: number; reps: number }[]; regions: RegionId[]; lifts: Lift[]; setLog: SetEntry[] }
