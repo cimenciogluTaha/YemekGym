@@ -11,7 +11,7 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "body:generate": "node --import tsx scripts/body/generate.ts",
-    "test": "node --import tsx --test tests/nutrition.test.ts tests/progress.test.ts tests/push.test.ts tests/micros.test.ts tests/admin.test.ts tests/templates.test.ts tests/recipeBuilder.test.ts tests/bodyRegions.test.ts tests/training.test.ts tests/tts.test.ts tests/entitlementServer.test.ts tests/pantry.test.ts tests/backupDiff.test.ts tests/providerRace.test.ts tests/recovery.test.ts tests/voiceCoach.test.ts",
+    "test": "node --import tsx --test tests/nutrition.test.ts tests/progress.test.ts tests/push.test.ts tests/micros.test.ts tests/admin.test.ts tests/templates.test.ts tests/recipeBuilder.test.ts tests/bodyRegions.test.ts tests/training.test.ts tests/tts.test.ts tests/entitlementServer.test.ts tests/pantry.test.ts tests/backupDiff.test.ts tests/providerRace.test.ts tests/recovery.test.ts tests/voiceCoach.test.ts tests/billing.test.ts",
     "test:rules": "firebase emulators:exec --only firestore --project demo-yemekgym \"node tests/rules.test.mjs\""
   },
   "dependencies": {

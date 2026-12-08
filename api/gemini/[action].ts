@@ -6,6 +6,7 @@ type VercelRequest = IncomingMessage & { query: Record<string, string | string[]
 type VercelResponse = ServerResponse & { status(code: number): VercelResponse; json(body: unknown): VercelResponse };
 import { handleAIRequest } from '../../lib/ai/gateway.js';
 import { handleNotify } from '../../lib/push/notify.js';
+import { handleBillingWebhook } from '../../lib/billing/revenuecat.js';
 
 // Android (Capacitor) uygulaması API'yi farklı bir origin'den çağırır; yalnızca onlara izin ver.
 const ALLOWED_ORIGINS = new Set(['capacitor://localhost', 'https://localhost', 'http://localhost']);
@@ -25,9 +26,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
   const action = Array.isArray(req.query.action) ? req.query.action[0] : req.query.action;
   // Anlık bildirim ayrı bir Vercel fonksiyonu açmadan aynı uçtan geçer (Hobby planı fonksiyon sınırı)
-  const result = action === 'notify'
+  // Ödeme bildirimi de aynı uçtan; REVENUECAT_WEBHOOK_SECRET tanımlanana dek kapalı (503)
+  const result: { status: number; body: unknown; headers?: Record<string, string> } = action === 'notify'
     ? await handleNotify(req.body, req.headers.authorization)
-    : await handleAIRequest(action ?? '', req.body, req.headers.authorization);
+    : action === 'billing-webhook'
+      ? await handleBillingWebhook(req.body, req.headers.authorization)
+      : await handleAIRequest(action ?? '', req.body, req.headers.authorization);
   for (const [k, v] of Object.entries(result.headers ?? {})) res.setHeader(k, v);
   return res.status(result.status).json(result.body);
 }

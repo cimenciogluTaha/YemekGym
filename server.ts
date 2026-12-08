@@ -3,6 +3,7 @@ import path from "path";
 import { createServer as createViteServer } from "vite";
 import { handleAIRequest } from "./lib/ai/gateway.js";
 import { handleNotify } from "./lib/push/notify.js";
+import { handleBillingWebhook } from "./lib/billing/revenuecat.js";
 import dotenv from "dotenv";
 
 dotenv.config();
@@ -15,9 +16,11 @@ const PORT = 3000;
 
 // Tüm yapay zekâ uç noktaları lib/ai içinde (Vercel ile aynı kod).
 app.post("/api/gemini/:action", async (req, res) => {
-  const result = req.params.action === "notify"
+  const result: { status: number; body: unknown; headers?: Record<string, string> } = req.params.action === "notify"
     ? await handleNotify(req.body, req.headers.authorization)
-    : await handleAIRequest(req.params.action, req.body, req.headers.authorization);
+    : req.params.action === "billing-webhook"
+      ? await handleBillingWebhook(req.body, req.headers.authorization)
+      : await handleAIRequest(req.params.action, req.body, req.headers.authorization);
   if (result.headers) res.set(result.headers);
   res.status(result.status).json(result.body);
 });
