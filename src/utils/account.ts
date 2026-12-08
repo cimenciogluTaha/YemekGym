@@ -80,7 +80,8 @@ export async function deleteAccountAndData(): Promise<void> {
   await deleteDoc(doc(db, 'publicProfiles', uid));
   await deleteDoc(doc(db, 'users', uid));
 
-  // Bu cihazdaki kayıtlar
+  // Bu cihazdaki kayıtlar (gelişim fotoğrafları IndexedDB'de)
+  await import('./progressPhotos').then((m) => m.deleteAllPhotos(uid)).catch(() => {});
   Object.keys(localStorage).filter((k) => k.startsWith('vitacore_') || k.startsWith('yemekgym_')).forEach((k) => localStorage.removeItem(k));
   sessionStorage.clear();
 

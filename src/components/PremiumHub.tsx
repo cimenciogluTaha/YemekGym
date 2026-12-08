@@ -1,5 +1,5 @@
 import { useState, lazy, Suspense } from 'react';
-import { Scale, Moon, Scan, ShoppingBag, FileText, Heart, Crown, Target, Dumbbell, Leaf, LayoutGrid } from 'lucide-react';
+import { Scale, Moon, Scan, ShoppingBag, FileText, Heart, Crown, Target, Dumbbell, Leaf, LayoutGrid, Camera } from 'lucide-react';
 import PremiumGate from './PremiumGate';
 import { useDeepLink } from '../utils/deepLink';
 import { PREMIUM_FEATURES, usePremium } from '../utils/premium';
@@ -12,6 +12,7 @@ const PeriodCycleTracker = lazy(() => import('./PeriodCycleTracker'));
 const GoalProjection = lazy(() => import('./GoalProjection'));
 const MicroNutrients = lazy(() => import('./MicroNutrients'));
 const StrengthPRs = lazy(() => import('./StrengthPRs'));
+const ProgressPhotos = lazy(() => import('./ProgressPhotos'));
 import type { Micros } from '../utils/micros';
 import { FoodLogItem, ExerciseLogItem } from '../types';
 
@@ -27,7 +28,7 @@ interface PremiumHubProps {
   onAddFoodFromBarcode: (food: { name: string; calories: number; protein: number; carbs: number; fat: number; micros?: Micros }) => void;
 }
 
-type PremiumSection = 'charts' | 'micros' | 'projection' | 'strength' | 'sleep' | 'barcode' | 'shopping' | 'report' | 'cycle';
+type PremiumSection = 'charts' | 'photos' | 'micros' | 'projection' | 'strength' | 'sleep' | 'barcode' | 'shopping' | 'report' | 'cycle';
 
 export default function PremiumHub({
   currentWeight,
@@ -48,6 +49,7 @@ export default function PremiumHub({
 
   const SECTIONS = [
     { id: 'charts', label: 'Biyometrik Grafikler', desc: 'Ağırlık & Kalori Dengesi', icon: Scale, color: 'text-emerald-400 border-emerald-500/10' },
+    { id: 'photos', label: 'Gelişim Fotoğrafları', desc: 'Önce/sonra, yalnızca telefonda', icon: Camera, color: 'text-emerald-400 border-emerald-500/10' },
     { id: 'micros', label: 'Mikro Besinler', desc: 'Lif, tuz, vitamin, mineral', icon: Leaf, color: 'text-lime-400 border-lime-500/10' },
     { id: 'projection', label: 'Hedef Tahmini', desc: 'Hedef kiloya varış tarihi', icon: Target, color: 'text-emerald-400 border-emerald-500/10' },
     { id: 'strength', label: 'Güç Rekorları', desc: 'Tahmini 1RM & rekorlar', icon: Dumbbell, color: 'text-violet-400 border-violet-500/10' },
@@ -74,7 +76,7 @@ export default function PremiumHub({
             Takibini derinleştir
           </h2>
           <p className="text-xs text-violet-200/70 font-sans max-w-[480px]">
-            Kilo ve kalori grafikleri, mikro besinler, hedef tarihi tahmini, güç rekorları, uyku ritmi, barkod okuyucu, alışveriş listesi ve yapay zekâ ile sağlık özeti.
+            Kilo ve kalori grafikleri, gelişim fotoğrafları, mikro besinler, hedef tarihi tahmini, güç rekorları, uyku ritmi, barkod okuyucu, alışveriş listesi ve yapay zekâ ile sağlık özeti.
           </p>
         </div>
       </div>
@@ -121,6 +123,8 @@ export default function PremiumHub({
             />
           </PremiumGate>
         )}
+
+        {activeSection === 'photos' && <ProgressPhotos />}
 
         {activeSection === 'micros' && (
           <PremiumGate feature="micros"><MicroNutrients foodLogs={foodLogs} calorieGoal={calorieGoal} /></PremiumGate>
