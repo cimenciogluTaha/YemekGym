@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, memo } from 'react';
 import { BarChartLite, LineChartLite } from './MiniCharts';
 import { TrendingUp, RefreshCw, Info } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -24,7 +24,7 @@ const short = (date: string) => {
 
 interface Analysis { headline: string; insights: string[]; suggestion: string }
 
-export default function TrendsPanel() {
+function TrendsPanel() {
   const [range, setRange] = useState<7 | 30>(7);
   const [metric, setMetric] = useState<Metric>('steps');
   const [native, setNative] = useState<boolean | null>(null);
@@ -172,3 +172,6 @@ export default function TrendsPanel() {
     </div>
   );
 }
+
+// Ana ekranda su/adım eklenince yeniden çizilmesin: prop'ları değişmedikçe atlanır
+export default memo(TrendsPanel);

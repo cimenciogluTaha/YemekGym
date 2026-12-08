@@ -1,7 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, memo } from 'react';
 import { Wind, Activity, CheckCircle2 } from 'lucide-react';
 
-export default function BreathingZone() {
+function BreathingZone() {
   const [isActive, setIsActive] = useState(false);
   const [phase, setPhase] = useState<'IDLE' | 'INHALING' | 'HOLDING' | 'EXHALING'>('IDLE');
   const [timer, setTimer] = useState(0);
@@ -108,3 +108,6 @@ export default function BreathingZone() {
     </div>
   );
 }
+
+// Ana ekranda su/adım eklenince yeniden çizilmesin: prop'ları değişmedikçe atlanır
+export default memo(BreathingZone);

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState , memo } from 'react';
 import { Pill, CheckCircle2, Circle, Plus, X } from 'lucide-react';
 
 type Supplement = {
@@ -21,7 +21,7 @@ function loadTaken(): string[] {
   try { return JSON.parse(localStorage.getItem(takenKey()) || '[]'); } catch { return []; }
 }
 
-export default function DailySupplements() {
+function DailySupplements() {
   const [list, setList] = useState(loadList);
   const [taken, setTaken] = useState<string[]>(loadTaken);
   const [adding, setAdding] = useState(false);
@@ -135,3 +135,6 @@ export default function DailySupplements() {
     </div>
   );
 }
+
+// Ana ekranda su/adım eklenince yeniden çizilmesin: prop'ları değişmedikçe atlanır
+export default memo(DailySupplements);

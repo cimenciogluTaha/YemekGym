@@ -4,7 +4,7 @@ import { useTheme } from '../contexts/ThemeContext';
 import { useNotification } from '../contexts/NotificationContext';
 import { useNutrition } from '../contexts/NutritionContext';
 import { useRecipes } from '../contexts/RecipeContext';
-import { useState, useEffect, useMemo, useRef, FormEvent, lazy, Suspense, type ReactNode } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback, FormEvent, lazy, Suspense, type ReactNode } from 'react';
 import { Shield, Flame, Droplet, Dumbbell, Apple, Crown, Plus, Trash2, ChevronRight, Check, UtensilsCrossed, Footprints, Scale, TrendingUp, Zap, User, Clock, Settings, ChevronDown, Info, Clipboard, Mic, Camera, LogOut, Sun, Moon, LayoutGrid, CalendarDays, ChefHat, Trophy, Bell, MessageCircle, Search, MoreHorizontal, RotateCw, X, Target } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { tap, listenShortcuts, updateWidget, takeWidgetWater } from '../utils/native';
@@ -810,6 +810,7 @@ export default function MainLayout() {
 
   // Akıllı hatırlatmalar: protein açığı ve adım durumuna göre akşam bildirimlerini güncelle
   const [remindersVersion, setRemindersVersion] = useState(0);
+  const bumpReminders = useCallback(() => setRemindersVersion(v => v + 1), []);
   useEffect(() => {
     const run = () => {
       let proteinGoal = 0;
@@ -1422,7 +1423,7 @@ export default function MainLayout() {
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="lg:col-span-2"><Suspense fallback={<CardFallback tall />}><TrendsPanel /></Suspense></div>
-              <RemindersCard onChange={() => setRemindersVersion(v => v + 1)} calorieGoal={dailyLog.calorieGoal} />
+              <RemindersCard onChange={bumpReminders} calorieGoal={dailyLog.calorieGoal} />
             </div>
 
             <WeeklyReportCard />

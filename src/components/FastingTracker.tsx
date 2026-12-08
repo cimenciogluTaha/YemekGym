@@ -1,7 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, memo } from 'react';
 import { Timer, Zap, Flame, Info } from 'lucide-react';
 
-export default function FastingTracker() {
+function FastingTracker() {
   // Başlangıç zamanı saklanır: sayfa yenilense ya da uygulama kapansa da oruç sürer.
   const [fastingStartTime, setFastingStartTime] = useState<Date | null>(() => {
     const v = localStorage.getItem('vitacore_fasting_start');
@@ -140,3 +140,6 @@ export default function FastingTracker() {
     </div>
   );
 }
+
+// Ana ekranda su/adım eklenince yeniden çizilmesin: prop'ları değişmedikçe atlanır
+export default memo(FastingTracker);

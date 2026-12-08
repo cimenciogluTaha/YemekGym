@@ -1,6 +1,6 @@
 // Ramazan modu kartı: il seçimi, bugünün imsak/iftar vakti, sahur hatırlatması, kalori bölüşümü.
 // Mod varsayılan kapalıdır; oruç tutmayan kullanıcının su hatırlatmaları susmasın diye kendiliğinden açılmaz.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, memo } from 'react';
 import { Moon, Sunset, Sunrise, Info } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
@@ -17,7 +17,7 @@ export function shouldShowRamadanCard(now = new Date()): boolean {
   return until !== null && until <= 45;
 }
 
-export default function RamadanCard({ calorieGoal }: { calorieGoal: number }) {
+function RamadanCard({ calorieGoal }: { calorieGoal: number }) {
   const [s, setS] = useState<RamadanSettings>(() => getRamadanSettings());
   const [now, setNow] = useState(() => new Date());
 
@@ -149,3 +149,6 @@ export default function RamadanCard({ calorieGoal }: { calorieGoal: number }) {
     </div>
   );
 }
+
+// Ana ekranda su/adım eklenince yeniden çizilmesin: prop'ları değişmedikçe atlanır
+export default memo(RamadanCard);

@@ -36,7 +36,8 @@ export function BarChartLite({ labels, values, series, height = 180, labelEvery 
   const n = labels.length;
   const [sel, setSel] = useState<number>(n - 1);
   const maxes = series.map((_, s) => niceMax(Math.max(0, ...values[s].map((v) => v ?? 0))));
-  const at = Math.min(sel, n - 1);
+  // Veri sonradan gelirse (ilk çizimde boş) ya da kısalırsa son güne düş
+  const at = sel >= 0 && sel < n ? sel : n - 1;
 
   return (
     <div className="space-y-2">
@@ -106,7 +107,8 @@ export function LineChartLite({ labels, values, color, name, format = fmtDefault
   const nums = values.filter((v): v is number => v != null);
   const domain = lineDomain(nums);
   const { d, points } = linePath(values, domain);
-  const at = Math.min(sel, n - 1);
+  // Veri sonradan gelirse (ilk çizimde boş) ya da kısalırsa son güne düş
+  const at = sel >= 0 && sel < n ? sel : n - 1;
 
   return (
     <div className="space-y-2">

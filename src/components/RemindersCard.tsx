@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, memo } from 'react';
 import { Bell, Droplets, Beef, Footprints, CalendarCheck2, UtensilsCrossed, Flame, Moon } from 'lucide-react';
 import RamadanCard, { shouldShowRamadanCard } from './RamadanCard';
 import toast from 'react-hot-toast';
@@ -15,7 +15,7 @@ const ITEMS: { key: keyof ReminderSettings; icon: any; title: string; desc: stri
   { key: 'weekly', icon: CalendarCheck2, title: 'Haftalık rapor', desc: 'Her pazartesi 09:00 özet', color: 'text-violet-400' },
 ];
 
-export default function RemindersCard({ onChange, calorieGoal = 2000 }: { onChange?: () => void; calorieGoal?: number }) {
+function RemindersCard({ onChange, calorieGoal = 2000 }: { onChange?: () => void; calorieGoal?: number }) {
   const [settings, setSettings] = useState<ReminderSettings>(() => getReminderSettings());
   // Ramazan kartı ana ekranda değilse (Ramazan uzak ve mod kapalı) buradan açılabilir
   const [showRamadan, setShowRamadan] = useState(false);
@@ -80,3 +80,6 @@ export default function RemindersCard({ onChange, calorieGoal = 2000 }: { onChan
     </div>
   );
 }
+
+// Ana ekranda su/adım eklenince yeniden çizilmesin: prop'ları değişmedikçe atlanır
+export default memo(RemindersCard);

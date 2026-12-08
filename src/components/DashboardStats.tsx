@@ -1,9 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, memo } from 'react';
 import { BarChartLite } from './MiniCharts';
 import { Target } from 'lucide-react';
 import { StreaksCard } from './HabitCards';
 
-export default function DashboardStats({ stepsCount, calorieGoal }: { stepsCount: number, calorieGoal: number }) {
+function DashboardStats({ stepsCount, calorieGoal }: { stepsCount: number, calorieGoal: number }) {
   const [weeklyData, setWeeklyData] = useState<any[]>([]);
 
   useEffect(() => {
@@ -67,3 +67,6 @@ export default function DashboardStats({ stepsCount, calorieGoal }: { stepsCount
     </div>
   )
 }
+
+// Ana ekranda su/adım eklenince yeniden çizilmesin: prop'ları değişmedikçe atlanır
+export default memo(DashboardStats);
