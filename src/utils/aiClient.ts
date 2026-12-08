@@ -149,6 +149,14 @@ export async function callAI<T = any>(action: AIAction, body: Record<string, unk
     const cached = readParseCache(body.text as string);
     if (cached) return freshFoods(cached) as T;
   }
+  // Aynı alışveriş listesi (sırası farklı olsa da) yeniden analiz edilmez: kota ve bekleme korunur
+  const listKey = action === 'analyze-shopping-list' && Array.isArray(body.items)
+    ? 'liste:' + (body.items as unknown[]).map(normText).sort().join('|')
+    : null;
+  if (listKey) {
+    const cached = readParseCache(listKey);
+    if (cached) return { ...cached, cached: true } as T;
+  }
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   try {
     const token = await auth.currentUser?.getIdToken();
@@ -205,5 +213,6 @@ export async function callAI<T = any>(action: AIAction, body: Record<string, unk
   if (action === 'parse-food-text' && (data as any)?.isAI && !(data as any)?.partial && (data as any)?.foods?.length) {
     writeParseCache(body.text as string, data);
   }
+  if (listKey && (data as any)?.isAI && (data as any)?.foods?.length) writeParseCache(listKey, data);
   return data as T;
 }

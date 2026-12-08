@@ -232,31 +232,67 @@ async function viaGroq(req: JsonRequest): Promise<any | null> {
 }
 
 /**
- * Şemaya uyan JSON üretir. Sağlayıcıları sırayla dener.
+ * Şemaya uyan JSON üretir. Önce Gemini denenir; HEDGE_MS içinde yanıt gelmezse (ya da Gemini hata verirse)
+ * Groq da başlatılır ve ilk geçerli yanıt kullanılır. Böylece yavaş/zaman aşımına giden bir modelde
+ * kullanıcı 40 sn beklemez; hızlı yanıtlarda ikinci sağlayıcı hiç çağrılmaz.
  * Hiç anahtar yoksa NoProviderError, hepsi hata verirse son hatayı fırlatır.
  */
 export async function generateJSON<T = any>(req: JsonRequest): Promise<JsonResult<T>> {
-  const providers = [
-    ["gemini", viaGemini],
-    ["groq", viaGroq],
-  ] as const;
+  return raceProviders<T>(req, [["gemini", viaGemini], ["groq", viaGroq]], Number(process.env.AI_HEDGE_MS) || HEDGE_MS);
+}
 
-  let lastError: unknown = null;
-  let anyConfigured = false;
-  for (const [name, fn] of providers) {
-    try {
-      const data = await fn(req);
-      if (data === null) continue; // anahtar yok
-      anyConfigured = true;
-      return { data: conform(req.schema, data) as T, provider: name };
-    } catch (err: any) {
-      anyConfigured = true;
-      lastError = err;
-      console.error(`[ai] ${name} başarısız:`, err?.message ?? err);
-    }
-  }
-  if (!anyConfigured) throw new NoProviderError();
-  throw lastError instanceof Error ? lastError : new Error(String(lastError));
+const HEDGE_MS = 7_000;
+type ProviderFn = (req: JsonRequest) => Promise<any | null>;
+
+/** Sağlayıcıları sırayla, gecikmeli yedekle çalıştırır (test edilebilsin diye ayrı). */
+export function raceProviders<T>(req: JsonRequest, providers: readonly (readonly [string, ProviderFn])[], hedgeMs: number): Promise<JsonResult<T>> {
+  return new Promise((resolve, reject) => {
+    let next = 0, running = 0, settled = false, anyConfigured = false;
+    let lastError: unknown = null;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+
+    const finishIfIdle = () => {
+      if (settled || running > 0 || next < providers.length) return;
+      settled = true;
+      if (!anyConfigured) reject(new NoProviderError());
+      else reject(lastError instanceof Error ? lastError : new Error(String(lastError)));
+    };
+    const startNext = () => {
+      if (timer) { clearTimeout(timer); timer = null; }
+      if (settled || next >= providers.length) return finishIfIdle();
+      const [name, fn] = providers[next++];
+      running++;
+      // Bu sağlayıcı geç kalırsa sıradakini de başlat
+      if (next < providers.length) timer = setTimeout(startNext, hedgeMs);
+      fn(req).then(
+        (data) => {
+          running--;
+          if (settled) return;
+          if (data === null) return startNext(); // anahtar yok / bu istek desteklenmiyor
+          anyConfigured = true;
+          try {
+            settled = true;
+            if (timer) clearTimeout(timer);
+            resolve({ data: conform(req.schema, data) as T, provider: name as JsonResult<T>["provider"] });
+          } catch (err) {
+            settled = false;
+            lastError = err;
+            startNext();
+          }
+        },
+        (err: any) => {
+          running--;
+          anyConfigured = true;
+          lastError = err;
+          console.error(`[ai] ${name} başarısız:`, err?.message ?? err);
+          if (settled) return;
+          startNext();
+          finishIfIdle();
+        }
+      );
+    };
+    startNext();
+  });
 }
 
 /** Görsel üretimi (Imagen) ücretlidir; yalnızca AI_ENABLE_IMAGEN=true ise denenir. */

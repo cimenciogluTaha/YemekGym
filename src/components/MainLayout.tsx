@@ -285,27 +285,6 @@ export default function MainLayout() {
   }), []);
 
 
-  // --- SUBMISSION FORMS STATE ---
-  // Food intake manual logging
-  const [showAddFoodModal, setShowAddFoodModal] = useState(false);
-  const [foodForm, setFoodForm] = useState({
-    name: '',
-    calories: '',
-    protein: '',
-    carbs: '',
-    fat: '',
-    time: '12:00'
-  });
-
-  // Exercise manual logging
-  const [showAddExerciseModal, setShowAddExerciseModal] = useState(false);
-  const [exerciseForm, setExerciseForm] = useState({
-    name: '',
-    duration: '',
-    caloriesBurned: '',
-    time: '18:30'
-  });
-
   // Custom Goal Adjustment Panel
   const [showSettings, setShowSettings] = useState(false);
 
@@ -451,62 +430,6 @@ export default function MainLayout() {
       ...prev,
       stepsCount: Math.max(0, prev.stepsCount + amount)
     }));
-  };
-
-  // Manual Food Submission
-  const handleFoodSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!foodForm.name || !foodForm.calories) {
-      alert("Lütfen besin adı ve kalori miktarını giriniz.");
-      return;
-    }
-
-    const newItem: FoodLogItem = {
-      id: Date.now().toString(),
-      name: foodForm.name,
-      calories: parseInt(foodForm.calories) || 0,
-      protein: parseInt(foodForm.protein) || 0,
-      carbs: parseInt(foodForm.carbs) || 0,
-      fat: parseInt(foodForm.fat) || 0,
-      time: foodForm.time || '12:00'
-    };
-
-    setDailyLog(prev => ({
-      ...prev,
-      foodLogs: [newItem, ...prev.foodLogs]
-    }));
-
-    // Reset Form & close
-    setFoodForm({ name: '', calories: '', protein: '', carbs: '', fat: '', time: '12:00' });
-    setShowAddFoodModal(false);
-    triggerNotification(`🍳 "${newItem.name}" günlüğe başarıyla kaydedildi!`);
-  };
-
-  // Manual Exercise Submission
-  const handleExerciseSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!exerciseForm.name || !exerciseForm.duration || !exerciseForm.caloriesBurned) {
-      alert("Lütfen tüm alanları doldurunuz.");
-      return;
-    }
-
-    const newItem: ExerciseLogItem = {
-      id: Date.now().toString(),
-      name: exerciseForm.name,
-      duration: parseInt(exerciseForm.duration) || 0,
-      caloriesBurned: parseInt(exerciseForm.caloriesBurned) || 0,
-      time: exerciseForm.time || '18:30'
-    };
-
-    setDailyLog(prev => ({
-      ...prev,
-      exerciseLogs: [newItem, ...prev.exerciseLogs]
-    }));
-
-    // Reset & Close
-    setExerciseForm({ name: '', duration: '', caloriesBurned: '', time: '18:30' });
-    setShowAddExerciseModal(false);
-    triggerNotification(`💪 Antrenman "${newItem.name}" günlüğe eklendi ve kaloriler yakıldı!`);
   };
 
   // Delete log items
