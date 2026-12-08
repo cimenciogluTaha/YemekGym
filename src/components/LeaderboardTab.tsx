@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Trophy, Star, Crown, Activity, Flame, UserPlus, Users, Globe, UserCheck, X, Check, Swords } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { collection, query, orderBy, getDocs, addDoc, updateDoc, deleteDoc, doc, onSnapshot, where, serverTimestamp } from 'firebase/firestore';
+import { collection, query, orderBy, getDocs, getDoc, addDoc, updateDoc, deleteDoc, doc, onSnapshot, where, serverTimestamp, limit, documentId, getCountFromServer } from 'firebase/firestore';
 import { db } from '../firebase';
 import { notifyEvent, requestPushPermission } from '../utils/push';
 
@@ -32,62 +32,58 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
   
   const [loading, setLoading] = useState(true);
 
-  // Fetch Global Users
+  // Profil sözlüğü: ilk 50 + kendi profilin + arkadaş/istek sahipleri (adlarını göstermek için)
+  const [profiles, setProfiles] = useState<Record<string, LeaderboardUser>>({});
+
+  const toUser = (id: string, data: any): LeaderboardUser => {
+    const stepsCount = Number(data?.stepsCount) || 0;
+    const streak = Number(data?.streak) || 0;
+    const score = Number(data?.score) || Math.round(stepsCount * 0.15 + streak * 50);
+    return { uid: id, displayName: data?.displayName || 'Kullanıcı', stepsCount, streak, score };
+  };
+
+  // Genel sıralama: tüm koleksiyonu okumak yerine yalnızca ilk TOP_N (kullanıcı sayısı arttıkça
+  // Firestore okuma kotası sabit kalır). Kendi sıran sayım sorgusuyla bulunur (1000 belgede 1 okuma).
+  const [topN, setTopN] = useState(50);
+  const [hasMore, setHasMore] = useState(false);
   useEffect(() => {
+    const TOP_N = topN;
     const fetchUsers = async () => {
       try {
         setLoading(true);
-        // Sağlık verisi içeren 'users' yerine yalnızca isim/puan tutan herkese açık profiller
-        const usersRef = collection(db, 'publicProfiles');
-        const snapshot = await getDocs(usersRef);
-        
-        let usersData: LeaderboardUser[] = [];
-        snapshot.forEach(docSnap => {
-          const data = docSnap.data();
-          usersData.push({
-            uid: docSnap.id,
-            displayName: data.displayName || 'Kullanıcı',
-            stepsCount: data.stepsCount || 0, // Fallback to 0 if not set in profile
-            streak: data.streak || 0,
-            score: data.score || 0
-          });
-        });
+        const ref = collection(db, 'publicProfiles');
+        const snap = await getDocs(query(ref, orderBy('score', 'desc'), limit(TOP_N)));
+        const top = snap.docs.map((d) => toUser(d.id, d.data()));
+        setHasMore(snap.size >= TOP_N && TOP_N < 500);
+        const ranked: LeaderboardUser[] = top.map((u, i) => ({ ...u, rank: i + 1 }));
 
-        // Give current user some default score if they have none and are in the DB
-        // Also if currentUserId is not in DB (mock scenarios), we add them
-        if (currentUserId && !usersData.find(u => u.uid === currentUserId)) {
-          const currentName = localStorage.getItem('vitacore_username') || 'Siz';
-          usersData.push({
-             uid: currentUserId,
-             displayName: currentName,
-             stepsCount: 0,
-             streak: 0,
-             score: 0
-          });
+        if (currentUserId && !ranked.some((u) => u.uid === currentUserId)) {
+          const mine = await getDoc(doc(ref, currentUserId)).catch(() => null);
+          const me = mine?.exists()
+            ? toUser(currentUserId, mine.data())
+            : { uid: currentUserId, displayName: localStorage.getItem('vitacore_username') || 'Siz', stepsCount: 0, streak: 0, score: 0 };
+          let rank: number | undefined;
+          try {
+            const above = await getCountFromServer(query(ref, where('score', '>', me.score)));
+            rank = above.data().count + 1;
+          } catch { /* sayım yapılamazsa sıra gösterilmez */ }
+          ranked.push({ ...me, rank });
         }
-
-        // Ensure score is computed if missing, based on actual values rather than random
-        usersData = usersData.map((u, i) => {
-          if (u.score === 0 && (u.stepsCount > 0 || u.streak > 0)) {
-            return {
-              ...u,
-              score: Math.round(u.stepsCount * 0.15 + (u.streak * 50))
-            };
-          }
-          return u;
+        setGlobalUsers(ranked);
+        setProfiles((prev) => {
+          const next = { ...prev };
+          ranked.forEach((u) => { next[u.uid] = u; });
+          return next;
         });
-
-        const sortedGlobal = [...usersData].sort((a, b) => b.score - a.score);
-        setGlobalUsers(sortedGlobal.map((u, i) => ({ ...u, rank: i + 1 })));
       } catch (err) {
         console.error("Error fetching users:", err);
       } finally {
         setLoading(false);
       }
     };
-    
+
     fetchUsers();
-  }, [currentUserId]);
+  }, [currentUserId, topN]);
 
   // Realtime Listen to Friend Requests
   useEffect(() => {
@@ -147,6 +143,30 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
     };
   }, [currentUserId]);
 
+  // İstek/arkadaş listesindeki ama ilk 50'de olmayan kişilerin profillerini kimlikle getir (30'arlı)
+  useEffect(() => {
+    if (!currentUserId) return;
+    const ids = new Set<string>();
+    friendRequests.forEach((r) => { ids.add(r.senderId); ids.add(r.receiverId); });
+    const missing = [...ids].filter((id) => id && !profiles[id]);
+    if (!missing.length) return;
+    let cancelled = false;
+    (async () => {
+      const found: Record<string, LeaderboardUser> = {};
+      for (let i = 0; i < missing.length; i += 30) {
+        const chunk = missing.slice(i, i + 30);
+        try {
+          const snap = await getDocs(query(collection(db, 'publicProfiles'), where(documentId(), 'in', chunk)));
+          snap.docs.forEach((d) => { found[d.id] = toUser(d.id, d.data()); });
+        } catch { /* izin/ağ hatası: o kişiler adsız görünür */ }
+        // Profili olmayanlar tekrar tekrar sorulmasın
+        chunk.forEach((id) => { if (!found[id]) found[id] = { uid: id, displayName: 'Kullanıcı', stepsCount: 0, streak: 0, score: 0 }; });
+      }
+      if (!cancelled) setProfiles((prev) => ({ ...prev, ...found }));
+    })();
+    return () => { cancelled = true; };
+  }, [friendRequests, currentUserId]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Calculate Friend Tab Data
   useEffect(() => {
     if (!currentUserId) return;
@@ -162,11 +182,11 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
     // We always include current user in friends tab
     friendIds.add(currentUserId);
 
-    const friendsList = globalUsers.filter(u => friendIds.has(u.uid));
+    const friendsList = [...friendIds].map((id) => profiles[id]).filter((u): u is LeaderboardUser => !!u);
     const sortedFriends = [...friendsList].sort((a, b) => b.score - a.score);
     
     setFriendsUsers(sortedFriends.map((u, i) => ({ ...u, rank: i + 1 })));
-  }, [friendRequests, globalUsers, currentUserId]);
+  }, [friendRequests, profiles, currentUserId]);
 
 
   // Action Handlers
@@ -283,7 +303,7 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
               {user.rank === 1 ? <Crown className="w-6 h-6 text-yellow-500" /> : 
                user.rank === 2 ? <Crown className="w-6 h-6 text-gray-400" /> : 
                user.rank === 3 ? <Crown className="w-6 h-6 text-amber-700" /> : 
-               <span className={theme === 'light' ? 'text-zinc-400' : 'text-gray-500'}>#{user.rank}</span>}
+               <span className={theme === 'light' ? 'text-zinc-400' : 'text-gray-500'}>#{user.rank ?? "—"}</span>}
             </div>
             
             <div className="flex-1 flex items-center gap-3">
@@ -453,7 +473,7 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
           </h3>
           <div className="space-y-3">
             {pendingReceived.map(req => {
-              const sender = globalUsers.find(u => u.uid === req.senderId);
+              const sender = profiles[req.senderId];
               if (!sender) return null;
               
               return (
@@ -496,7 +516,7 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
           </h3>
           <div className="space-y-3">
             {pendingSent.map(req => {
-              const receiver = globalUsers.find(u => u.uid === req.receiverId);
+              const receiver = profiles[req.receiverId];
               if (!receiver) return null;
               
               return (
@@ -539,6 +559,16 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
           ? renderUsersList(globalUsers, false) 
           : renderUsersList(friendsUsers, true)
         }
+        {activeTab === 'global' && hasMore && (
+          <button
+            type="button"
+            onClick={() => setTopN((n) => n + 50)}
+            disabled={loading}
+            className={`w-full py-3 text-xs font-bold ${theme === 'light' ? 'text-zinc-600 hover:bg-zinc-100' : 'text-gray-300 hover:bg-white/5'} disabled:opacity-50`}
+          >
+            {loading ? 'Yükleniyor…' : 'Daha fazla göster'}
+          </button>
+        )}
       </div>
     </div>
   );

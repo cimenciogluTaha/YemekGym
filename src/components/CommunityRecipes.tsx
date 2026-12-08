@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useBackClose } from '../utils/backButton';
 import { Users, Heart, Share2, Search, Star, X, Send, MessageCircle, Trash2, Edit2 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { collection, query, orderBy, getDocs, addDoc, updateDoc, deleteDoc, doc, onSnapshot, serverTimestamp, arrayUnion, arrayRemove, writeBatch, increment } from 'firebase/firestore';
+import { collection, query, orderBy, getDocs, addDoc, updateDoc, deleteDoc, doc, onSnapshot, serverTimestamp, limit, arrayUnion, arrayRemove, writeBatch, increment } from 'firebase/firestore';
 import { db } from '../firebase';
 
 interface RecipeComment {
@@ -55,9 +55,14 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
     }, (e) => console.error('Yorumlar çekilemedi:', e));
   }, [activeCommentPost]);
 
+  // Akış sayfalı dinlenir: tüm koleksiyon yerine en yeni feedLimit tarif (Firestore okuma kotası sabit kalır)
+  const PAGE = 20;
+  const [feedLimit, setFeedLimit] = useState(PAGE);
+  const [feedHasMore, setFeedHasMore] = useState(false);
+
   useEffect(() => {
     const recipesRef = collection(db, 'recipes');
-    const q = query(recipesRef, orderBy('createdAt', 'desc'));
+    const q = query(recipesRef, orderBy('createdAt', 'desc'), limit(feedLimit));
     
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const recipesData: RecipePost[] = [];
@@ -65,6 +70,7 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
         recipesData.push({ id: docSnap.id, ...docSnap.data() } as RecipePost);
       });
       setFeed(recipesData);
+      setFeedHasMore(snapshot.size >= feedLimit);
       setLoading(false);
     }, (error) => {
       console.error("Tarifler çekilirken hata:", error);
@@ -72,7 +78,7 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
     });
 
     return () => unsubscribe();
-  }, []);
+  }, [feedLimit]);
 
   const handleShareRecipe = async () => {
     if (!newRecipeTitle || !currentUserId) {
@@ -256,7 +262,7 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
             const isLiked = currentUserId ? post.likedBy?.includes(currentUserId) : false;
 
             return (
-              <div key={post.id} className={`border p-5 rounded-3xl transition-all group ${
+              <div key={post.id} className={`border p-5 rounded-3xl transition-all group [content-visibility:auto] [contain-intrinsic-size:auto_360px] ${
                 theme === 'light' 
                   ? 'bg-white border-zinc-200 hover:border-emerald-500/30 shadow-sm' 
                   : 'bg-[#15181F] border-white/5 hover:border-emerald-500/20'
@@ -345,6 +351,15 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
               </div>
             );
           })}
+          {feedHasMore && (
+            <button
+              type="button"
+              onClick={() => setFeedLimit((n) => n + PAGE)}
+              className="w-full py-3 rounded-2xl text-xs font-bold text-gray-300 bg-white/5 hover:bg-white/10"
+            >
+              Daha eski tarifleri göster
+            </button>
+          )}
         </div>
       )}
 
