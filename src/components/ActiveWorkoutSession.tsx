@@ -2,12 +2,14 @@
 // set tamamlanınca dinlenme sayacı. Sayaç bitiş zamanına bağlıdır: ekran kapanıp açılınca kaymaz; telefonda
 // süre bitince bildirim + titreşim gelir. Seans sonunda setler güç kaydına ve kas haritasına işlenir.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pause, Play, Check, ArrowRight, ArrowLeft, Coffee, Award, Plus, Minus, X, Lightbulb } from 'lucide-react';
+import { Pause, Play, Check, ArrowRight, ArrowLeft, Coffee, Award, Plus, Minus, X, Lightbulb, Volume2, VolumeX } from 'lucide-react';
 import type { Workout } from '../types';
 import { parseSetsReps, prefillSet, readLifts, type SetEntry } from '../utils/training';
 import { EXERCISES } from '../data/exercises';
 import { scheduleRestEnd, cancelRestEnd } from '../utils/reminders';
 import { tap } from '../utils/native';
+import { speak, stopSpeaking, ttsSupported } from '../utils/tts';
+import { VOICE_COACH_KEY, exerciseIntro, setDone, restOver, restWarning, REST_WARN_SEC } from '../utils/voiceCoach';
 
 interface Props {
   workout: Workout;
@@ -42,6 +44,18 @@ export default function ActiveWorkoutSession({ workout, onComplete, onCancel, tr
   const [restEnd, setRestEnd] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now());
   const [confirmCancel, setConfirmCancel] = useState(false);
+  // Sesli koç: setleri ve dinlenme bitişini Türkçe seslendirir (tercih saklanır, varsayılan kapalı)
+  const [voice, setVoice] = useState(() => localStorage.getItem(VOICE_COACH_KEY) === '1');
+  const voiceRef = useRef(voice);
+  voiceRef.current = voice;
+  const say = (text: string) => { if (voiceRef.current) speak(text).catch(() => {}); };
+  const toggleVoice = () => {
+    const v = !voice;
+    setVoice(v);
+    localStorage.setItem(VOICE_COACH_KEY, v ? '1' : '0');
+    if (!v) stopSpeaking().catch(() => {});
+  };
+  useEffect(() => () => { stopSpeaking().catch(() => {}); }, []);
 
   // Saat: bitiş zamanından hesaplanır (arka planda kalınca da doğru)
   useEffect(() => {
@@ -52,13 +66,27 @@ export default function ActiveWorkoutSession({ workout, onComplete, onCancel, tr
   }, []);
   const restLeft = restEnd ? Math.max(0, Math.ceil((restEnd - now) / 1000)) : 0;
   const ended = useRef(false);
+  const warned = useRef(false);
   useEffect(() => {
     if (restEnd && restLeft === 0 && !ended.current) {
       ended.current = true;
       setRestEnd(null);
       if (document.visibilityState === 'visible') { tap('success'); navigator.vibrate?.([200, 100, 200]); }
+      const s = rows[idx]?.findIndex((r) => !r.done) ?? -1;
+      if (s >= 0 && Date.now() - restEnd < 5000) say(restOver(workout.exercises[idx].name, s + 1, num(rows[idx][s].reps) || plan[idx].reps, num(rows[idx][s].kg) || null));
+    }
+    if (restEnd && restLeft === REST_WARN_SEC && !warned.current && (restEnd - Date.now()) / 1000 <= REST_WARN_SEC + 1) {
+      warned.current = true;
+      say(restWarning());
     }
   }, [restEnd, restLeft]);
+  // Hareket değişince (ve seans başında) sıradakini duyur
+  useEffect(() => {
+    if (!voice) return;
+    const s = rows[idx]?.findIndex((r) => !r.done) ?? -1;
+    if (s < 0) return;
+    say(exerciseIntro(workout.exercises[idx].name, plan[idx].sets, plan[idx].reps, num(rows[idx][s].kg) || plan[idx].kg, plan[idx].timed, idx === 0 && s === 0));
+  }, [idx, voice]);
   useEffect(() => () => { cancelRestEnd(); }, []);
 
   const elapsed = Math.max(0, Math.floor((now - startedAt - pausedMs - (pauseStart ? now - pauseStart : 0)) / 1000));
@@ -70,6 +98,7 @@ export default function ActiveWorkoutSession({ workout, onComplete, onCancel, tr
   const startRest = (sec = restDur) => {
     const at = Date.now() + sec * 1000;
     ended.current = false;
+    warned.current = sec <= REST_WARN_SEC + 5; // kısa dinlenmede uyarı gereksiz
     setRestEnd(at);
     scheduleRestEnd(at, workout.exercises[idx]?.name);
   };
@@ -94,8 +123,11 @@ export default function ActiveWorkoutSession({ workout, onComplete, onCancel, tr
     const nxt = rows[e][s + 1];
     if (nxt && !nxt.done && !nxt.kg && row.kg) setRow(e, s + 1, { kg: row.kg });
     const lastOfExercise = rows[e].every((r, j) => j === s || r.done);
+    const allDone = rows.every((sr, i) => sr.every((r, j) => r.done || (i === e && j === s)));
     if (lastOfExercise && e < rows.length - 1) setTimeout(() => setIdx(e + 1), 400);
     if (!(lastOfExercise && e === rows.length - 1)) startRest();
+    // Hareket bitince sıradakini idx değişimi duyurur; burada yalnızca set içi bilgi
+    if (allDone || !lastOfExercise || e === rows.length - 1) say(setDone(lastOfExercise && e === rows.length - 1 ? null : restDur, lastOfExercise, allDone));
   };
   const addSet = (e: number) => setRows((r) => r.map((sets, i) => (i !== e || sets.length >= 10 ? sets : [...sets, { ...sets[sets.length - 1], done: false, t: 0 }])));
   const removeSet = (e: number) => setRows((r) => r.map((sets, i) => (i !== e || sets.length <= 1 ? sets : sets.slice(0, -1))));
@@ -131,6 +163,13 @@ export default function ActiveWorkoutSession({ workout, onComplete, onCancel, tr
           <h3 className="text-lg font-black text-white truncate">{workout.workoutName}</h3>
         </div>
         <div className="flex items-center gap-2 shrink-0">
+          {ttsSupported() && (
+            <button type="button" onClick={toggleVoice} aria-pressed={voice} aria-label={voice ? 'Sesli koçu kapat' : 'Sesli koçu aç'}
+              title="Sesli koç"
+              className={`w-11 h-11 rounded-xl flex items-center justify-center ${voice ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white/5 text-gray-400'}`}>
+              {voice ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+            </button>
+          )}
           <span className="text-xl font-black font-mono text-emerald-400 tabular-nums" role="timer" aria-label={`Geçen süre ${fmt(elapsed)}`}>{fmt(elapsed)}</span>
           <button type="button" onClick={togglePause} aria-label={pauseStart ? 'Devam et' : 'Duraklat'}
             className={`w-11 h-11 rounded-xl flex items-center justify-center ${pauseStart ? 'bg-emerald-500 text-black' : 'bg-amber-500/15 text-amber-400'}`}>
