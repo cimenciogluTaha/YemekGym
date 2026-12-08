@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Bell, Droplets, Beef, Footprints, CalendarCheck2, UtensilsCrossed, Flame } from 'lucide-react';
+import { Bell, Droplets, Beef, Footprints, CalendarCheck2, UtensilsCrossed, Flame, Moon } from 'lucide-react';
+import RamadanCard, { shouldShowRamadanCard } from './RamadanCard';
 import toast from 'react-hot-toast';
 import {
   getReminderSettings, saveReminderSettings, requestReminderPermission, remindersSupportBackground, type ReminderSettings,
@@ -14,8 +15,10 @@ const ITEMS: { key: keyof ReminderSettings; icon: any; title: string; desc: stri
   { key: 'weekly', icon: CalendarCheck2, title: 'Haftalık rapor', desc: 'Her pazartesi 09:00 özet', color: 'text-violet-400' },
 ];
 
-export default function RemindersCard({ onChange }: { onChange?: () => void }) {
+export default function RemindersCard({ onChange, calorieGoal = 2000 }: { onChange?: () => void; calorieGoal?: number }) {
   const [settings, setSettings] = useState<ReminderSettings>(() => getReminderSettings());
+  // Ramazan kartı ana ekranda değilse (Ramazan uzak ve mod kapalı) buradan açılabilir
+  const [showRamadan, setShowRamadan] = useState(false);
 
   const toggle = async (key: keyof ReminderSettings) => {
     const next = { ...settings, [key]: !settings[key] };
@@ -54,6 +57,23 @@ export default function RemindersCard({ onChange }: { onChange?: () => void }) {
           </span>
         </button>
       ))}
+      {!shouldShowRamadanCard() && (
+        showRamadan ? (
+          <RamadanCard calorieGoal={calorieGoal} />
+        ) : (
+          <button
+            type="button"
+            onClick={() => setShowRamadan(true)}
+            className="w-full flex items-center gap-3 bg-black/20 border border-white/5 rounded-2xl p-3 text-left cursor-pointer hover:border-white/10"
+          >
+            <Moon className="w-5 h-5 text-amber-300" aria-hidden />
+            <div>
+              <p className="text-sm text-white font-bold">Ramazan modu</p>
+              <p className="text-[10px] text-gray-500">İl seç: sahur/iftar vakti ve oruçta hatırlatmaları sustur</p>
+            </div>
+          </button>
+        )
+      )}
       {!remindersSupportBackground() && (
         <p className="text-[10px] text-gray-500">Web sürümünde bildirimler yalnızca sayfa açıkken gelir; mobil uygulamada uygulama kapalıyken de gelir.</p>
       )}

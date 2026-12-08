@@ -42,8 +42,10 @@ import DeviceSync from './DeviceSync';
 import WeeklyPlanTab, { TodayPlanCard } from './WeeklyPlanTab';
 import { QuickAddCard, WeeklyReportCard } from './HabitCards';
 import RemindersCard from './RemindersCard';
+import RamadanCard, { shouldShowRamadanCard } from './RamadanCard';
+import { RAMADAN_EVENT } from '../utils/ramadan';
 import { todayActiveCalories } from '../utils/health';
-import { updateSmartReminders, scheduleCookReminder } from '../utils/reminders';
+import { updateSmartReminders, scheduleCookReminder, scheduleRamadan } from '../utils/reminders';
 import { openPath } from '../utils/deepLink';
 import { NotificationBanner } from './NotificationBanner';
 import { cleanMicros, type Micros } from '../utils/micros';
@@ -795,6 +797,14 @@ export default function MainLayout() {
   const [wearableActive, setWearableActive] = useState(() => todayActiveCalories());
   const activityBonus = Math.min(1200, Math.max(wearableActive, totalCaloriesBurned));
   const effectiveCalorieGoal = dailyLog.calorieGoal + activityBonus;
+
+  // Ramazan kartı: mod açıkken ya da Ramazan'a 45 günden az kalmışken ana ekranda
+  const [showRamadan, setShowRamadan] = useState(() => shouldShowRamadanCard());
+  useEffect(() => {
+    const on = () => setShowRamadan(shouldShowRamadanCard());
+    window.addEventListener(RAMADAN_EVENT, on);
+    return () => window.removeEventListener(RAMADAN_EVENT, on);
+  }, []);
   const caloriesRemaining = Math.max(0, effectiveCalorieGoal - totalCaloriesEarned);
   const calorieProgressPercentage = Math.min(100, Math.round((totalCaloriesEarned / effectiveCalorieGoal) * 100));
 
@@ -812,6 +822,13 @@ export default function MainLayout() {
     const iv = setInterval(run, 10 * 60 * 1000);
     return () => { clearTimeout(t); clearInterval(iv); };
   }, [totalProtein, dailyLog.stepsCount, dailyLog.foodLogs.length, remindersVersion]);
+
+  // Ramazan planı (sahur/iftar/su) açılışta bir kez önümüzdeki 7 güne göre yenilenir;
+  // mod kapalı ya da Ramazan uzaksa her günkü su hatırlatmaları olduğu gibi kalır
+  useEffect(() => {
+    const t = setTimeout(() => { scheduleRamadan().catch(() => {}); }, 3500);
+    return () => clearTimeout(t);
+  }, []);
 
   // Android ana ekran widget'ını güncel tut
   useEffect(() => {
@@ -1391,6 +1408,7 @@ export default function MainLayout() {
             </div>
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+              {showRamadan && <RamadanCard calorieGoal={dailyLog.calorieGoal} />}
               <FastingTracker />
               <DailySupplements />
             </div>
@@ -1404,7 +1422,7 @@ export default function MainLayout() {
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="lg:col-span-2"><Suspense fallback={<CardFallback tall />}><TrendsPanel /></Suspense></div>
-              <RemindersCard onChange={() => setRemindersVersion(v => v + 1)} />
+              <RemindersCard onChange={() => setRemindersVersion(v => v + 1)} calorieGoal={dailyLog.calorieGoal} />
             </div>
 
             <WeeklyReportCard />

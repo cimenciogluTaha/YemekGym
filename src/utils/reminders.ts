@@ -2,6 +2,7 @@
 // Mobil uygulamada telefonun yerel bildirimleri (uygulama kapalıyken de gelir),
 // web'de tarayıcı bildirimleri (yalnızca sayfa açıkken) kullanılır.
 import { Capacitor } from '@capacitor/core';
+import { getRamadanSettings, isFastingAt, ramadanPlan, ramadanWindowActive, ID_RAMADAN_BASE } from './ramadan';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { cookReminderPlan } from './pantry';
 
@@ -77,7 +78,38 @@ export async function saveReminderSettings(s: ReminderSettings) {
     await registerReminderActions();
     await scheduleWater(s.water);
     await scheduleWeekly(s.weekly);
+    await scheduleRamadan();
   }
+}
+
+/**
+ * Ramazan modu: önümüzdeki 7 gün içinde Ramazan varsa su hatırlatmalarını ve sahur/iftar
+ * bildirimlerini tek seferlik olarak planlar (oruç saatine su hatırlatması düşmez). Mod kapalıysa
+ * ya da Ramazan uzaktaysa planı temizleyip her günkü su hatırlatmalarını geri yükler.
+ * Uygulama her açıldığında ve ayar değiştiğinde çağrılır.
+ */
+export async function scheduleRamadan(now = new Date()) {
+  if (!isNative()) return;
+  const LN = plugin();
+  const settings = getReminderSettings();
+  const rs = getRamadanSettings();
+  await LN.cancel({ notifications: Array.from({ length: 100 }, (_, i) => ({ id: ID_RAMADAN_BASE + i })) }).catch(() => {});
+  if (!ramadanWindowActive(now, rs)) {
+    await scheduleWater(settings.water);
+    return;
+  }
+  // Her günkü (tekrarlı) su bildirimleri oruç saatine düşeceği için kaldırılır; plan devralır
+  await LN.cancel({ notifications: WATER_HOURS.map((_, i) => ({ id: ID_WATER + i })) }).catch(() => {});
+  const plan = ramadanPlan(now, rs, settings.water, WATER_HOURS);
+  if (!plan.length) return;
+  await LN.schedule({
+    notifications: plan.map((p) => ({
+      id: p.id, title: p.title, body: p.body,
+      ...(p.kind === 'water' ? { actionTypeId: WATER_ACTION_TYPE } : {}),
+      extra: { action: 'dashboard' },
+      schedule: { at: p.at, allowWhileIdle: true }, isExactNotification: false,
+    })),
+  }).catch((e) => console.warn('[ramazan bildirimi]', e));
 }
 
 /** Her pazartesi 09:00: haftalık rapor hazır bildirimi. */
@@ -100,6 +132,7 @@ async function scheduleWater(enabled: boolean) {
   const LN = plugin();
   await LN.cancel({ notifications: WATER_HOURS.map((_, i) => ({ id: ID_WATER + i })) }).catch(() => {});
   if (!enabled) return;
+  if (ramadanWindowActive(new Date(), getRamadanSettings())) return; // Ramazan planı su hatırlatmalarını yönetir
   await LN.schedule({
     notifications: WATER_HOURS.map((hour, i) => ({
       id: ID_WATER + i,
@@ -165,7 +198,10 @@ export async function updateSmartReminders(state: DayState) {
     if (moveMsg && mAt) list.push({ id: ID_MOVE, title: 'Biraz hareket 🚶', body: moveMsg, extra: { action: 'dashboard' }, schedule: { at: mAt, allowWhileIdle: true }, isExactNotification: false });
     const sAt = todayAt(STREAK_AT[0], STREAK_AT[1]);
     if (streakMsg && sAt) list.push({ id: ID_STREAK, title: 'Serin tehlikede 🔥', body: streakMsg, extra: { action: 'log' }, schedule: { at: sAt, allowWhileIdle: true }, isExactNotification: false });
-    if (list.length) await LN.schedule({ notifications: list }).catch((e) => console.warn('[bildirim]', e));
+    // Ramazan modunda oruç saatine denk gelen hatırlatmalar gönderilmez
+    const rs = getRamadanSettings();
+    const allowed = list.filter((n) => !isFastingAt(n.schedule.at, rs));
+    if (allowed.length) await LN.schedule({ notifications: allowed }).catch((e) => console.warn('[bildirim]', e));
     return;
   }
 
@@ -175,8 +211,9 @@ export async function updateSmartReminders(state: DayState) {
   let fired: Record<string, string> = {};
   try { fired = JSON.parse(localStorage.getItem(FIRED_KEY) || '{}'); } catch { /* yok say */ }
   const hour = new Date().getHours();
+  const fasting = isFastingAt(new Date());
   const show = (key: string, title: string, body: string) => {
-    if (fired[key] === today) return;
+    if (fasting || fired[key] === today) return;
     fired[key] = today;
     localStorage.setItem(FIRED_KEY, JSON.stringify(fired));
     new Notification(title, { body, icon: '/logo-192.png' });
