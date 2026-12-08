@@ -1,10 +1,10 @@
 import { initializeApp } from 'firebase/app';
 import {
-  getAuth, initializeAuth, GoogleAuthProvider,
+  getAuth, initializeAuth, GoogleAuthProvider, connectAuthEmulator,
   indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence, type Auth,
 } from 'firebase/auth';
 import { Capacitor } from '@capacitor/core';
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, getFirestore, type Firestore } from 'firebase/firestore';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, getFirestore, connectFirestoreEmulator, memoryLocalCache, type Firestore } from 'firebase/firestore';
 
 const firebaseConfig = {
   apiKey: "AIzaSyAEKcmkaxsxXn7TjY4vzGmRo3da7UORj7o",
@@ -16,15 +16,21 @@ const firebaseConfig = {
   measurementId: "G-7Q58CC5RM3"
 };
 
+// Yerel test: yalnızca geliştirme sunucusunda (npm run dev) VITE_USE_EMULATORS=1 ise Firebase'in
+// bilgisayarda çalışan kopyasına bağlanır (giriş 9099, veritabanı 8085). Yayın derlemesinde
+// import.meta.env.DEV false olduğundan bu kod hiç çalışmaz; canlı veriye dokunulmaz.
+const USE_EMULATORS = import.meta.env.DEV && import.meta.env.VITE_USE_EMULATORS === '1';
+
 // Initialize firebase services
 const app = initializeApp(firebaseConfig);
 // Çevrimdışı önbellek: internet yokken okunan veriler cihazdan gelir, yazmalar sıraya alınır.
 let firestore: Firestore;
 try {
-  firestore = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+  firestore = initializeFirestore(app, { localCache: USE_EMULATORS ? memoryLocalCache() : persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
 } catch {
   firestore = getFirestore(app);
 }
+if (USE_EMULATORS) connectFirestoreEmulator(firestore, 'localhost', 8085);
 export const db = firestore;
 // Telefonda Google girişi yerel yöntemle yapılır (nativeGoogleSignIn); açılır pencere çözümleyicisi gereksiz.
 // getAuth() onu yükler ve açılışta internetten Google iframe'i (api.js) çeker; initializeAuth bunu atlar.
@@ -37,6 +43,7 @@ try {
 } catch {
   authInstance = getAuth(app);
 }
+if (USE_EMULATORS) connectAuthEmulator(authInstance, 'http://localhost:9099', { disableWarnings: true });
 export const auth = authInstance;
 export const googleProvider = new GoogleAuthProvider();
 
