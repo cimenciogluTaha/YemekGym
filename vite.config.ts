@@ -17,7 +17,7 @@ export default defineConfig(() => {
         registerType: 'autoUpdate',
         // Kayıt src/main.tsx'te elle yapılır: telefon uygulamasında service worker kullanılmaz
         injectRegister: null,
-        includeAssets: ['favicon.png', 'logo-apple.png', 'logo-192.png', 'logo-512.png'],
+        includeAssets: ['favicon.png', 'logo-apple.png', 'logo-192.png', 'logo-128.webp'],
         // 3D kas modeli: ön yüklemeye girmez (açmayan indirmesin), ilk açılışta önbelleğe alınır
         workbox: {
           runtimeCaching: [{ urlPattern: /\/assets\/[^/]+\.bin$/, handler: 'CacheFirst', options: { cacheName: 'yg-models', expiration: { maxEntries: 4 } } }],
@@ -73,10 +73,14 @@ export default defineConfig(() => {
     build: {
       rollupOptions: {
         output: {
-          manualChunks: {
-            vendor: ['react', 'react-dom', 'lucide-react', 'react-hot-toast'],
-            firebase: ['firebase/app', 'firebase/auth', 'firebase/firestore'],
-            charts: ['recharts']
+          // Yalnızca bu paketler sabit parçalara gider. Nesne biçimi grafik kütüphanesinin ortak bağımlılıklarını
+          // da "charts"a çekip açılışta yükletiyordu; grafikler artık yalnızca grafikli ekran açılınca iner.
+          manualChunks(id: string) {
+            if (!id.includes('node_modules')) return undefined;
+            if (/[\\/]node_modules[\\/](react|react-dom|scheduler|lucide-react|react-hot-toast)[\\/]/.test(id)) return 'vendor';
+            if (/[\\/]node_modules[\\/](@firebase|firebase)[\\/]/.test(id)) return 'firebase';
+            if (/[\\/]node_modules[\\/](recharts|d3-[^\\/]+|victory-vendor|recharts-scale)[\\/]/.test(id)) return 'charts';
+            return undefined;
           }
         }
       }

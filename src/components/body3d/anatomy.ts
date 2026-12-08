@@ -60,7 +60,8 @@ function fiberNoise(): THREE.DataTexture {
 export async function loadAnatomy(theme: Theme): Promise<Anatomy> {
   const buf = await fetchBody();
   const h = new Float32Array(buf, 0, 8);
-  const vc = h[0], ic = h[1];
+  const vc = h[0], ic = Math.abs(h[1]);
+  const deltaIndex = h[1] < 0; // yeni biçim: indeksler fark olarak saklanır
   const min = [h[2], h[3], h[4]], size = [h[5], h[6], h[7]];
   const HEADER = 32;
   const qp = new Uint16Array(buf, HEADER, vc * 3);
@@ -68,7 +69,14 @@ export async function loadAnatomy(theme: Theme): Promise<Anatomy> {
   const ao = new Uint8Array(buf, HEADER + vc * 7, vc);
   const offIdx = HEADER + vc * 8;
   const idxStart = offIdx + ((4 - (offIdx % 4)) % 4);
-  const index = new Uint16Array(buf, idxStart, ic);
+  const stored = new Uint16Array(buf, idxStart, ic);
+  // Önbellekteki arabellek birden çok kez okunabilir: yerinde değil, ayrı diziye açılır
+  let index = stored;
+  if (deltaIndex) {
+    index = new Uint16Array(ic);
+    let prev = 0;
+    for (let i = 0; i < ic; i++) { prev = (prev + stored[i]) & 0xffff; index[i] = prev; }
+  }
 
   const pos = new Float32Array(vc * 3), col = new Float32Array(vc * 3);
   for (let i = 0; i < vc; i++) {

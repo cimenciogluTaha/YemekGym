@@ -305,7 +305,8 @@ const offIdx = headerBytes + posBytes + nrmBytes + tagBytes + aoBytes;
 if (vc > 65535) throw new Error('Köşe sayısı Uint16 sınırını aşıyor; N değerini düşür');
 const buf = new ArrayBuffer(offIdx + pad(offIdx) + ic * 2);
 const head = new Float32Array(buf, 0, 8);
-head.set([vc, ic, bb.min.x, bb.min.y, bb.min.z, size.x, size.y, size.z]);
+// ic negatif yazılır: indeksler bir öncekinden fark olarak saklanır (Brotli ~%25 daha iyi sıkıştırır)
+head.set([vc, -ic, bb.min.x, bb.min.y, bb.min.z, size.x, size.y, size.z]);
 const qp = new Uint16Array(buf, headerBytes, vc * 3);
 for (let i = 0; i < vc; i++) {
   qp[i * 3] = Math.round(((pos.getX(i) - bb.min.x) / size.x) * 65535);
@@ -314,7 +315,12 @@ for (let i = 0; i < vc; i++) {
 }
 new Uint8Array(buf, headerBytes + posBytes + nrmBytes, vc).set(tags);
 new Uint8Array(buf, headerBytes + posBytes + nrmBytes + tagBytes, vc).set(ao);
-new Uint16Array(buf, offIdx + pad(offIdx), ic).set(index.array as ArrayLike<number>);
+{
+  const src = index.array as ArrayLike<number>;
+  const dst = new Uint16Array(buf, offIdx + pad(offIdx), ic);
+  let prev = 0;
+  for (let i = 0; i < ic; i++) { dst[i] = (src[i] - prev) & 0xffff; prev = src[i]; }
+}
 
 const out = new URL('../../src/components/body3d/body.bin', import.meta.url);
 writeFileSync(out, new Uint8Array(buf));

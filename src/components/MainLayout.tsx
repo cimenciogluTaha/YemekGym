@@ -66,7 +66,7 @@ const WorkoutTracker = lazy(() => import('./WorkoutTracker'));
 const TrendsPanel = lazy(() => import('./TrendsPanel'));
 const AdminPanel = lazy(() => import('./AdminPanel'));
 
-const VITACORE_LOGO = "/logo-192.png";
+const VITACORE_LOGO = "/logo-128.webp";
 
 const NAV_ITEMS: { id: ActiveTab; label: string; icon: any }[] = [
   { id: 'dashboard', label: 'Özet', icon: LayoutGrid },

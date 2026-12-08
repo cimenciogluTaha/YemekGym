@@ -178,7 +178,7 @@ export default function Auth({ onAuthSuccess, triggerNotification }: AuthProps) 
 
         <div className="yg-auth-head text-center mb-8">
           <img
-            src="/logo-192.png"
+            src="/logo-128.webp"
             alt="YemekGym"
             width={64}
             height={64}

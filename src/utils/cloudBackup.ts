@@ -7,8 +7,10 @@
 //  - Yükleme, geri yükleme bitmeden başlamaz ve buluttaki veriyle birleştirilerek yapılır;
 //    böylece yeni/boş bir telefon buluttaki yedeği silemez.
 //  - Yalnızca veri değiştiğinde ve en sık 20 sn'de bir yazılır (ücretsiz kota içinde kalır).
-import { doc, getDoc, setDoc, deleteDoc } from 'firebase/firestore';
+//  - Yalnızca değişen anahtarlar gönderilir (tüm belge yeniden yüklenmez; mobil veri ve pil korunur).
+import { doc, getDoc, setDoc, deleteDoc, updateDoc, FieldPath } from 'firebase/firestore';
 import { db } from '../firebase';
+import { changedKeys, approxSize } from './backupDiff';
 
 const BACKUP_KEYS = [
   'vitacore_user_profile', 'vitacore_profile_macros', 'vitacore_current_weight', 'vitacore_weight_history',
@@ -37,7 +39,7 @@ function readLocal(uid: string): Record<string, string> {
 }
 
 /** Bulut yedeğindeki, telefonda olmayan anahtarları yazar. Kaç anahtar yazıldığını döndürür. */
-async function restore(uid: string): Promise<{ written: number; cloud: Record<string, string> }> {
+async function restore(uid: string): Promise<{ written: number; cloud: Record<string, string>; exists: boolean }> {
   const snap = await getDoc(backupRef(uid));
   const cloud = (snap.exists() ? (snap.data().data as Record<string, string>) : null) ?? {};
   let written = 0;
@@ -48,7 +50,7 @@ async function restore(uid: string): Promise<{ written: number; cloud: Record<st
       written++;
     }
   }
-  return { written, cloud };
+  return { written, cloud, exists: snap.exists() };
 }
 
 /**
@@ -58,27 +60,39 @@ async function restore(uid: string): Promise<{ written: number; cloud: Record<st
 export function startCloudBackup(uid: string): () => void {
   let stopped = false;
   let cloud: Record<string, string> = {};
-  let lastSent = '';
+  let cloudExists = false;
   let lastAt = 0;
   let ready = false;
   let pending: ReturnType<typeof setTimeout> | null = null;
 
   const upload = async () => {
     if (!ready || stopped) return;
-    const merged = { ...cloud, ...readLocal(uid) };
-    const json = JSON.stringify(merged);
-    if (json === lastSent) return;
-    if (json.length > MAX_BYTES) {
-      console.warn('[yedek] Veri çok büyük, yedeklenmedi:', json.length);
+    const local = readLocal(uid);
+    const changed = changedKeys(cloud, local);
+    if (!changed.length) return;
+    const merged = { ...cloud, ...local };
+    const size = approxSize(merged);
+    if (size > MAX_BYTES) {
+      console.warn('[yedek] Veri çok büyük, yedeklenmedi:', size);
       return;
     }
     try {
-      await setDoc(backupRef(uid), { data: merged, updatedAt: Date.now(), version: 1 });
-      lastSent = json;
+      if (!cloudExists) {
+        await setDoc(backupRef(uid), { data: merged, updatedAt: Date.now(), version: 1 });
+        cloudExists = true;
+      } else {
+        // Yalnızca değişen alanlar: data.<anahtar>
+        const args: unknown[] = [];
+        for (const k of changed) args.push(new FieldPath('data', k), local[k]);
+        args.push('updatedAt', Date.now());
+        await (updateDoc as any)(backupRef(uid), ...args);
+      }
       lastAt = Date.now();
       cloud = merged;
     } catch (e: any) {
       console.warn('[yedek] Buluta yazılamadı:', e?.code || e?.message);
+      // Belge silinmiş olabilir: bir sonraki denemede tamamını yaz
+      if (e?.code === 'not-found') cloudExists = false;
     }
   };
 
@@ -89,10 +103,10 @@ export function startCloudBackup(uid: string): () => void {
   };
 
   restore(uid)
-    .then(({ written, cloud: c }) => {
+    .then(({ written, cloud: c, exists }) => {
       if (stopped) return;
       cloud = c;
-      lastSent = JSON.stringify(c);
+      cloudExists = exists;
       ready = true;
       if (written > 0 && !sessionStorage.getItem(RESTORED_FLAG)) {
         sessionStorage.setItem(RESTORED_FLAG, '1');
