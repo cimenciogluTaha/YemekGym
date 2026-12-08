@@ -129,3 +129,16 @@ export function suggestNextSet(exercise: string, sets: { kg: number; reps: numbe
   if (last.reps < 6) return { kg: last.kg, reps: last.reps + 1, kind: 'add-rep', note: 'Aynı ağırlıkla bir tekrar daha dene.' };
   return { kg: last.kg, reps: last.reps + 1, kind: 'add-rep', note: '10 tekrara kadar aynı ağırlıkta tekrar artır.' };
 }
+
+/**
+ * Yumuşatılmış kilo eğilimi (üstel hareketli ortalama). Su ve tuz kaynaklı günlük oynamaları
+ * bastırır; çizgi gerçek yağ/kas değişimini daha iyi gösterir. alpha küçüldükçe çizgi düzleşir.
+ */
+export function smoothWeights(weights: number[], alpha = 0.3): number[] {
+  const out: number[] = [];
+  for (const w of weights) {
+    if (!(w > 0)) { out.push(out.length ? out[out.length - 1] : 0); continue; }
+    out.push(out.length && out[out.length - 1] > 0 ? round1(out[out.length - 1] + alpha * (w - out[out.length - 1])) : w);
+  }
+  return out;
+}

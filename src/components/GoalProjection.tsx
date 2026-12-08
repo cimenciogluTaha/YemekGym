@@ -16,7 +16,7 @@ function recentIntakes(n = 28): number[] {
   return out;
 }
 
-export default function GoalProjection({ currentWeight, calorieGoal }: { currentWeight: number; calorieGoal?: number }) {
+export default function GoalProjection({ currentWeight, calorieGoal, onApplyGoal }: { currentWeight: number; calorieGoal?: number; onApplyGoal?: (kcal: number) => void }) {
   const { target, history } = useMemo(() => ({
     target: Number(readJson<any>(PROFILE_STORAGE_KEY, {})?.targetWeight) || 0,
     history: readJson<WeightPoint[]>('vitacore_weight_history', []),
@@ -97,8 +97,17 @@ export default function GoalProjection({ currentWeight, calorieGoal }: { current
             {calorieGoal ? <span className="text-gray-400"> (şu an {calorieGoal.toLocaleString('tr-TR')})</span> : null}
           </p>
           <p className="text-[11px] text-gray-400">
-            Son {adapt.days} günlük kaydın (ort. {adapt.avgIntake.toLocaleString('tr-TR')} kcal) ve tartı eğilimine göre. Hedefi ayarlardan değiştirebilirsin.
+            Son {adapt.days} günlük kaydın (ort. {adapt.avgIntake.toLocaleString('tr-TR')} kcal) ve tartı eğilimine göre.
           </p>
+          {onApplyGoal && calorieGoal !== adapt.target && Math.abs((calorieGoal || 0) - adapt.target) >= 50 && (
+            <button
+              type="button"
+              onClick={() => onApplyGoal(adapt.target)}
+              className="mt-1 w-full rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-sm font-bold py-2.5"
+            >
+              Hedefi {adapt.target.toLocaleString('tr-TR')} kcal yap
+            </button>
+          )}
         </div>
       )}
 

@@ -75,3 +75,15 @@ test('kademeli yüklenme önerisi', () => {
   assert.equal(d.kind, 'deload'); assert.equal(d.kg, 45);
   assert.equal(suggestNextSet('X', []), null);
 });
+
+import { smoothWeights } from '../src/utils/progress.ts';
+
+test('smoothWeights: günlük oynamaları bastırır, eğilimi korur', () => {
+  const s = smoothWeights([80, 81.5, 79.8, 80.6, 79.4, 79.9]);
+  assert.equal(s[0], 80);
+  // ham veri 2,1 kg aralıkta oynuyor; yumuşatılmış çizgi çok daha dar kalır
+  assert.ok(Math.max(...s) - Math.min(...s) < 0.8);
+  assert.equal(s.length, 6);
+  // geçersiz kayıt öncekini taşır
+  assert.deepEqual(smoothWeights([0, 70, NaN]), [0, 70, 70]);
+});

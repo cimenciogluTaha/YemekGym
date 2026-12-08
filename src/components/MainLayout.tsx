@@ -2054,6 +2054,10 @@ export default function MainLayout() {
               waterConsumed={dailyLog.waterConsumed}
               waterLimit={dailyLog.waterLimit}
               calorieGoal={dailyLog.calorieGoal}
+              onApplyCalorieGoal={(kcal) => {
+                setDailyLog(prev => ({ ...prev, calorieGoal: kcal }));
+                triggerNotification(`Günlük kalori hedefin ${kcal.toLocaleString('tr-TR')} kcal olarak güncellendi.`);
+              }}
               onAddFoodFromBarcode={(food) => {
                 const newItem = {
                   id: Date.now().toString(),

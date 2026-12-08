@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Scale, TrendingDown, TrendingUp, Calendar, AlertTriangle, ChevronRight, Plus } from 'lucide-react';
+import { smoothWeights } from '../utils/progress';
 
 interface WeightEntry {
   date: string; // grafikte gösterilen etiket, örn. "5 Ara"
@@ -89,16 +90,15 @@ export default function ProgressCharts({ currentWeight, onWeightUpdated, dailyLo
 
     const pad = (n: number) => String(n).padStart(2, '0');
     const iso = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
-    const existsIndex = weightHistory.findIndex(h => h.date === dayStr);
+    const existsIndex = weightHistory.findIndex(h => (h.iso ? h.iso === iso : h.date === dayStr));
     let updated: WeightEntry[] = [];
     if (existsIndex > -1) {
       updated = [...weightHistory];
       updated[existsIndex] = { ...updated[existsIndex], weight: val, iso };
     } else {
       updated = [...weightHistory, { date: dayStr, weight: val, iso }];
-      if (updated.length > 10) {
-        updated.shift(); // Keep last 10
-      }
+      // Grafik son 10 kaydı gösterir; eğilim ve uyarlanan hedef için ~6 aylık geçmiş saklanır
+      if (updated.length > 180) updated.splice(0, updated.length - 180);
     }
 
     localStorage.setItem('vitacore_weight_history', JSON.stringify(updated));
@@ -109,20 +109,35 @@ export default function ProgressCharts({ currentWeight, onWeightUpdated, dailyLo
     }
   };
 
+  const shown = weightHistory.slice(-10);
+  // Yumuşatılmış eğilim tüm geçmişten hesaplanır, sonra görünen kısma kesilir
+  const smooth = smoothWeights(weightHistory.map(w => Number(w.weight))).slice(-10);
+  const getTrendPath = () => {
+    if (shown.length < 3) return '';
+    const ws = shown.map(w => w.weight);
+    const min = Math.min(...ws) - 1, max = Math.max(...ws) + 1;
+    return smooth.map((v, i) => {
+      const x = 30 + (i / (shown.length - 1)) * 440;
+      const y = 150 - ((Math.min(max, Math.max(min, v)) - min) / (max - min || 1)) * 120;
+      return `${i ? 'L' : 'M'} ${x.toFixed(1)} ${y.toFixed(1)}`;
+    }).join(' ');
+  };
+  const trendPath = getTrendPath();
+
   // Cubic Bezier curve calculation helper for smoothing out SVG lines
   const getCurvePath = () => {
-    if (weightHistory.length < 2) return '';
+    if (shown.length < 2) return '';
     const width = 500;
     const height = 180;
     const padding = 30;
 
-    const weights = weightHistory.map(w => w.weight);
+    const weights = shown.map(w => w.weight);
     const minWeight = Math.min(...weights) - 1;
     const maxWeight = Math.max(...weights) + 1;
     const range = maxWeight - minWeight || 1;
 
-    const points = weightHistory.map((item, idx) => {
-      const x = padding + (idx / (weightHistory.length - 1)) * (width - padding * 2);
+    const points = shown.map((item, idx) => {
+      const x = padding + (idx / (shown.length - 1)) * (width - padding * 2);
       const y = height - padding - ((item.weight - minWeight) / range) * (height - padding * 2);
       return { x, y };
     });
@@ -146,18 +161,18 @@ export default function ProgressCharts({ currentWeight, onWeightUpdated, dailyLo
   };
 
   const getPointsPositions = () => {
-    if (weightHistory.length === 0) return [];
+    if (shown.length === 0) return [];
     const width = 500;
     const height = 180;
     const padding = 30;
 
-    const weights = weightHistory.map(w => w.weight);
+    const weights = shown.map(w => w.weight);
     const minWeight = Math.min(...weights) - 1;
     const maxWeight = Math.max(...weights) + 1;
     const range = maxWeight - minWeight || 1;
 
-    return weightHistory.map((item, idx) => {
-      const x = weightHistory.length === 1 ? width / 2 : padding + (idx / (weightHistory.length - 1)) * (width - padding * 2);
+    return shown.map((item, idx) => {
+      const x = shown.length === 1 ? width / 2 : padding + (idx / (shown.length - 1)) * (width - padding * 2);
       const y = height - padding - ((item.weight - minWeight) / range) * (height - padding * 2);
       return { x, y, ...item };
     });
@@ -167,8 +182,8 @@ export default function ProgressCharts({ currentWeight, onWeightUpdated, dailyLo
   const pathData = getCurvePath();
 
   // Helper values
-  const startWeight = weightHistory[0]?.weight || currentWeight;
-  const lastWeight = weightHistory[weightHistory.length - 1]?.weight || currentWeight;
+  const startWeight = shown[0]?.weight || currentWeight;
+  const lastWeight = shown[shown.length - 1]?.weight || currentWeight;
   const overallDiff = Number((lastWeight - startWeight).toFixed(1));
 
   return (
@@ -183,7 +198,7 @@ export default function ProgressCharts({ currentWeight, onWeightUpdated, dailyLo
             <Scale className="w-5 h-5 text-emerald-400" />
             <div>
               <h3 className="font-extrabold text-white text-sm uppercase tracking-wider">Ağırlık Takibi</h3>
-              <p className="text-[10px] text-gray-400">Son 10 Kilo Kaydı ve Trend Analizleri</p>
+              <p className="text-[10px] text-gray-400">Son 10 kayıt · kesikli sarı çizgi: yumuşatılmış eğilim</p>
             </div>
           </div>
 
@@ -208,7 +223,7 @@ export default function ProgressCharts({ currentWeight, onWeightUpdated, dailyLo
 
         {/* SVG Bezier Line */}
         <div className="relative w-full h-[180px] bg-[#0A0C10]/40 rounded-2xl border border-white/5 p-1 flex items-center justify-center">
-          {weightHistory.length >= 2 ? (
+          {shown.length >= 2 ? (
             <svg viewBox="0 0 500 180" className="w-full h-full">
               <defs>
                 {/* Emerald Gradient */}
@@ -243,6 +258,10 @@ export default function ProgressCharts({ currentWeight, onWeightUpdated, dailyLo
                 strokeLinecap="round"
                 filter="url(#glow)"
               />
+
+              {trendPath && (
+                <path d={trendPath} fill="none" stroke="#FBBF24" strokeWidth="2" strokeDasharray="6 5" strokeLinecap="round" opacity="0.85" />
+              )}
 
               {/* Interpolated weight data values onto dots */}
               {coords.map((item, i) => (

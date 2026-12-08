@@ -22,6 +22,7 @@ interface PremiumHubProps {
   waterConsumed: number;
   waterLimit: number;
   calorieGoal: number;
+  onApplyCalorieGoal?: (kcal: number) => void;
   onAddFoodFromBarcode: (food: { name: string; calories: number; protein: number; carbs: number; fat: number; micros?: Micros }) => void;
 }
 
@@ -35,6 +36,7 @@ export default function PremiumHub({
   waterConsumed,
   waterLimit,
   calorieGoal,
+  onApplyCalorieGoal,
   onAddFoodFromBarcode
 }: PremiumHubProps) {
   const [activeSection, setActiveSection] = useState<PremiumSection>('charts');
@@ -122,7 +124,7 @@ export default function PremiumHub({
         )}
 
         {activeSection === 'projection' && (
-          <PremiumGate feature="projection"><GoalProjection currentWeight={currentWeight} calorieGoal={calorieGoal} /></PremiumGate>
+          <PremiumGate feature="projection"><GoalProjection currentWeight={currentWeight} calorieGoal={calorieGoal} onApplyGoal={onApplyCalorieGoal} /></PremiumGate>
         )}
 
         {activeSection === 'strength' && (
