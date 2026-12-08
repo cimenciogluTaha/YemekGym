@@ -109,7 +109,7 @@ export default function ProgressPhotos() {
       </div>
 
       {before && after && (
-        <div className="space-y-2">
+        <div className="space-y-2 max-w-md mx-auto w-full">
           <div className="relative w-full aspect-[3/4] rounded-2xl overflow-hidden bg-black select-none" data-no-swipe>
             <img src={after.dataUrl} alt={`Sonra: ${fmtDate(after.takenAt)}`} className="absolute inset-0 w-full h-full object-cover" draggable={false} />
             <img
@@ -140,7 +140,7 @@ export default function ProgressPhotos() {
       {photos.length > 0 && (
         <div>
           <p className="text-[11px] text-gray-500 mb-2">{photos.length >= 2 ? 'Karşılaştırmak için bir fotoğrafa dokun.' : 'Karşılaştırma için en az 2 fotoğraf gerekir.'}</p>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2">
             {[...photos].reverse().map((p) => {
               const sel = pair?.includes(p.id);
               return (
