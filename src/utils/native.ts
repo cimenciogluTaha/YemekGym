@@ -28,12 +28,12 @@ export function tap(kind: TapKind = 'light') {
  * Kısayol/derin bağlantı eylemleri: yemekgym://action/water, /log, /coach, /photo
  * Uygulama ikonuna basılı tutunca çıkan kısayollar ve ana ekran widget'ı bunları açar.
  */
-export type ShortcutAction = 'water' | 'log' | 'coach' | 'photo' | 'dashboard';
+export type ShortcutAction = 'water' | 'log' | 'coach' | 'photo' | 'dashboard' | 'cook';
 
 function parseAction(url: string): ShortcutAction | null {
   const m = url.match(/^yemekgym:\/\/action\/([a-z]+)/i);
   const a = m?.[1]?.toLowerCase();
-  return a === 'water' || a === 'log' || a === 'coach' || a === 'photo' || a === 'dashboard' ? a : null;
+  return a === 'water' || a === 'log' || a === 'coach' || a === 'photo' || a === 'dashboard' || a === 'cook' ? a : null;
 }
 
 /** source: 'link' = bağlantı/kısayol/?action= (dışarıdan tetiklenebilir), 'notification' = bizim bildirimimizin düğmesi */

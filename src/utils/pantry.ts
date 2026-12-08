@@ -208,6 +208,25 @@ export function setExpiry(items: PantryItem[], id: string, expiresAt: number): P
   return items.map((i) => (i.id === id ? { ...i, expiresAt } : i));
 }
 
+/**
+ * Akşam pişirme hatırlatması: bugün 17:30 (geçtiyse yarın 17:30), o andan itibaren 2 gün içinde
+ * bozulacak ve henüz bozulmamış ürünler varsa. Yoksa null.
+ */
+export function cookReminderPlan(
+  items: { name: string; expiresAt: number; closedAt?: number }[],
+  now = Date.now(),
+): { at: number; names: string[] } | null {
+  const at = new Date(now);
+  at.setHours(17, 30, 0, 0);
+  if (at.getTime() <= now + 5 * 60_000) at.setDate(at.getDate() + 1);
+  const t = at.getTime();
+  const names = items
+    .filter((i) => i.closedAt == null && i.expiresAt > t && i.expiresAt - t <= 2 * DAY)
+    .sort((a, b) => a.expiresAt - b.expiresAt)
+    .map((i) => i.name);
+  return names.length ? { at: t, names } : null;
+}
+
 export const openPantry = (items: PantryItem[]) => items.filter((i) => i.closedAt == null);
 
 /** Kilerde süresi `withinDays` gün içinde dolan (ya da dolmuş) ürünler, en yakın önce */

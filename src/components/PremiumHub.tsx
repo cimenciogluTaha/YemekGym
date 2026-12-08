@@ -1,6 +1,7 @@
 import { useState, lazy, Suspense } from 'react';
 import { Scale, Moon, Scan, ShoppingBag, FileText, Heart, Crown, Target, Dumbbell, Leaf, LayoutGrid } from 'lucide-react';
 import PremiumGate from './PremiumGate';
+import { useDeepLink } from '../utils/deepLink';
 import { PREMIUM_FEATURES, usePremium } from '../utils/premium';
 const ProgressCharts = lazy(() => import('./ProgressCharts'));
 const SleepCircadianTracker = lazy(() => import('./SleepCircadianTracker'));
@@ -40,6 +41,8 @@ export default function PremiumHub({
   onAddFoodFromBarcode
 }: PremiumHubProps) {
   const [activeSection, setActiveSection] = useState<PremiumSection>('charts');
+  // Bildirimden gelen "shopping/menu" gibi yollar
+  useDeepLink(0, false, (seg) => { if (seg === 'shopping') setActiveSection('shopping'); });
   const premium = usePremium();
   const locked = (id: string) => !premium.isPremium && id in PREMIUM_FEATURES;
 

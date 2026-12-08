@@ -147,3 +147,24 @@ test('expiryFromISO: geçersiz ve uçuk tarihleri reddeder', () => {
   const items = [{ id: 'a', expiresAt: 1 }, { id: 'b', expiresAt: 2 }] as any;
   assert.deepEqual(setExpiry(items, 'b', t).map((i: any) => i.expiresAt), [1, t]);
 });
+
+import { cookReminderPlan } from '../src/utils/pantry.ts';
+
+test('cookReminderPlan: 17:30, yalnızca 2 gün içinde bozulacaklar', () => {
+  const morning = new Date(2026, 11, 9, 9, 0).getTime();
+  const evening = new Date(2026, 11, 9, 17, 30).getTime();
+  const items = [
+    { name: 'Ispanak', expiresAt: evening + 86_400_000 },
+    { name: 'Pirinç', expiresAt: evening + 200 * 86_400_000 },
+    { name: 'Yoğurt', expiresAt: evening + 3_600_000 },
+    { name: 'Süt', expiresAt: evening - 3_600_000 },
+    { name: 'Peynir', expiresAt: evening + 3_600_000, closedAt: 1 },
+  ];
+  assert.deepEqual(cookReminderPlan(items, morning), { at: evening, names: ['Yoğurt', 'Ispanak'] });
+  // 17:30 geçtiyse ertesi gün
+  const late = new Date(2026, 11, 9, 20, 0).getTime();
+  assert.equal(cookReminderPlan(items, late), null); // ıspanak yarın 17:30'da bitiyor: hatırlatma yok
+  const later = [...items, { name: 'Tavuk', expiresAt: evening + 36 * 3_600_000 }];
+  assert.deepEqual(cookReminderPlan(later, late), { at: new Date(2026, 11, 10, 17, 30).getTime(), names: ['Tavuk'] });
+  assert.equal(cookReminderPlan([{ name: 'Pirinç', expiresAt: evening + 200 * 86_400_000 }], morning), null);
+});

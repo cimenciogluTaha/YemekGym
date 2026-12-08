@@ -43,7 +43,8 @@ import WeeklyPlanTab, { TodayPlanCard } from './WeeklyPlanTab';
 import { QuickAddCard, WeeklyReportCard } from './HabitCards';
 import RemindersCard from './RemindersCard';
 import { todayActiveCalories } from '../utils/health';
-import { updateSmartReminders } from '../utils/reminders';
+import { updateSmartReminders, scheduleCookReminder } from '../utils/reminders';
+import { openPath } from '../utils/deepLink';
 import { NotificationBanner } from './NotificationBanner';
 import { cleanMicros, type Micros } from '../utils/micros';
 import { callAI } from '../utils/aiClient';
@@ -281,6 +282,7 @@ export default function MainLayout() {
       ), { duration: 6000, id: 'water-undo' });
     } else if (a === 'photo') { setActiveTab('recipes'); setRecipesSubTab('photo'); }
     else if (a === 'log' || a === 'coach') setActiveTab('voice');
+    else if (a === 'cook') { openPath('shopping/menu'); setActiveTab('premium'); }
     else setActiveTab('dashboard');
   }), []);
 
@@ -794,6 +796,8 @@ export default function MainLayout() {
       updateSmartReminders({ protein: totalProtein, proteinGoal, steps: dailyLog.stepsCount || 0, mealTimes: dailyLog.foodLogs.map(f => f.time), ...(() => { const st = logStreak('logged'); return { streakDays: st.count, loggedToday: st.today || dailyLog.foodLogs.length > 0 }; })() }).catch(() => {});
     };
     const t = setTimeout(run, 1500);
+    // Akşam pişirme hatırlatması: kiler ekranı hiç açılmasa da güncel kalsın
+    setTimeout(() => { try { scheduleCookReminder(JSON.parse(localStorage.getItem('yemekgym_pantry') || '[]')).catch(() => {}); } catch { /* yok say */ } }, 3000);
     const iv = setInterval(run, 10 * 60 * 1000);
     return () => { clearTimeout(t); clearInterval(iv); };
   }, [totalProtein, dailyLog.stepsCount, dailyLog.foodLogs.length, remindersVersion]);

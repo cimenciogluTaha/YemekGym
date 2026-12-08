@@ -2,7 +2,8 @@ import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Plus, Trash2, ShoppingBag, ListChecks, CheckSquare, Square, Tag, Flame, Beef, PackageCheck, RefreshCw, Utensils, Archive, Crown, AlertTriangle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { callAI } from '../utils/aiClient';
-import { scheduleExpiryReminder } from '../utils/reminders';
+import { scheduleExpiryReminder, scheduleCookReminder } from '../utils/reminders';
+import { useDeepLink } from '../utils/deepLink';
 import {
   SHOPPING_KEY, PANTRY_KEY, LIST_ANALYSIS_KEY, readJSON, writeJSON, addToList, toPantry, capPantry, coverage,
   defaultProteinGoal, expiringSoon, type ShoppingItem, type PantryItem, type ListFood,
@@ -32,6 +33,7 @@ function proteinGoalFor(calorieGoal: number): number {
 
 export default function ShoppingListTab({ calorieGoal = 2000 }: { calorieGoal?: number }) {
   const [section, setSection] = useState<Section>('list');
+  useDeepLink(1, true, (seg) => { if (seg === 'menu' || seg === 'pantry') setSection(seg); });
   const [items, setItems] = useState<ShoppingItem[]>(() => readJSON<ShoppingItem[]>(SHOPPING_KEY, []));
   const [pantry, setPantryState] = useState<PantryItem[]>(() => readJSON<PantryItem[]>(PANTRY_KEY, []));
   const [analysis, setAnalysis] = useState<ListAnalysis | null>(() => readJSON<ListAnalysis | null>(LIST_ANALYSIS_KEY, null));
@@ -48,6 +50,7 @@ export default function ShoppingListTab({ calorieGoal = 2000 }: { calorieGoal?: 
     setPantryState(capped);
     writeJSON(PANTRY_KEY, capped);
     scheduleExpiryReminder(capped).catch(() => {});
+    scheduleCookReminder(capped).catch(() => {});
   };
   const addNames = (names: string[], group: string) => {
     const next = addToList(items, names, group);

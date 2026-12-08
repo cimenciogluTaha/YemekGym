@@ -3,6 +3,7 @@
 // web'de tarayıcı bildirimleri (yalnızca sayfa açıkken) kullanılır.
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
+import { cookReminderPlan } from './pantry';
 
 export interface ReminderSettings {
   water: boolean;
@@ -236,6 +237,31 @@ export async function scheduleExpiryReminder(items: { name: string; expiresAt: n
       title: 'Kilerde bozulmak üzere olanlar 🥬',
       body: `${sameDay.slice(0, 3).join(', ')}${sameDay.length > 3 ? ' ve diğerleri' : ''} yarın bozulabilir. Bugün değerlendir.`,
       schedule: { at, allowWhileIdle: true }, isExactNotification: false,
+      extra: { action: 'cook' },
+    }],
+  }).catch(() => {});
+}
+
+// ─── Akşam: "Bugün ne pişirsem?" ──────────────────────────────────
+const ID_COOK = 2402;
+/**
+ * Bozulmak üzere olan ürün varsa akşam 17:30'da kilerden menü önerisine davet eder (yalnız telefonda).
+ * Kiler değiştiğinde ve uygulama açıldığında yeniden kurulur; dokununca Menü ekranı açılır.
+ */
+export async function scheduleCookReminder(items: { name: string; expiresAt: number; closedAt?: number }[], now = Date.now()) {
+  if (!isNative()) return;
+  const LN = plugin();
+  await LN.cancel({ notifications: [{ id: ID_COOK }] }).catch(() => {});
+  const plan = cookReminderPlan(items, now);
+  if (!plan) return;
+  const names = plan.names;
+  await LN.schedule({
+    notifications: [{
+      id: ID_COOK,
+      title: 'Bugün ne pişirsem? 🍳',
+      body: `${names.slice(0, 3).join(', ')}${names.length > 3 ? ' ve diğerleri' : ''} bozulmadan değerlendir: kilerindekilerle menü önerisine bak.`,
+      schedule: { at: new Date(plan.at), allowWhileIdle: true }, isExactNotification: false,
+      extra: { action: 'cook' },
     }],
   }).catch(() => {});
 }
