@@ -229,7 +229,7 @@ export default function PhotoAnalysisTab({ fitnessGoal, onLogAnalyzedMeal, trigg
                   <UploadCloud className="w-6 h-6" />
                 </div>
                 <p className="text-sm text-gray-300 font-semibold">Fotoğraf Sürükleyin veya Tıklayın</p>
-                <p className="text-xs text-gray-500 mt-1.5 max-w-[200px] mx-auto leading-relaxed">Öğün tabağınızın veya kasesinin net bir fotoğrafı</p>
+                <p className="text-xs text-gray-500 mt-1.5 max-w-[200px] mx-auto leading-relaxed">{mode === 'menu' ? 'Menü sayfasının düz ve okunur bir fotoğrafı' : 'Öğün tabağınızın veya kasesinin net bir fotoğrafı'}</p>
               </div>
             )}
             <input
