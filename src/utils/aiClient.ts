@@ -155,7 +155,8 @@ export async function callAI<T = any>(action: AIAction, body: Record<string, unk
   const listKey = action === 'analyze-shopping-list' && Array.isArray(body.items)
     ? 'liste:' + (body.items as unknown[]).map(normText).sort().join('|')
     : null;
-  if (listKey) {
+  // fresh: kullanıcı aynı liste için açıkça "Yenile" dedi; önbellek atlanır (yeni sonuç yine yazılır)
+  if (listKey && !body.fresh) {
     const cached = readParseCache(listKey);
     if (cached) return { ...cached, cached: true } as T;
   }

@@ -103,7 +103,8 @@ export default function ShoppingListTab({ calorieGoal = 2000 }: { calorieGoal?: 
     if (!items.length) return;
     setAnalyzing(true);
     try {
-      const data = await callAI<any>('analyze-shopping-list', { items: items.map((i) => i.name) });
+      // Analiz zaten varken basılırsa bu açık bir "Yenile"dir: önbellek atlanır
+      const data = await callAI<any>('analyze-shopping-list', { items: items.map((i) => i.name), ...(analysis ? { fresh: true } : {}) });
       if (!data.foods?.length) {
         toast.error(data.error || 'Listedeki gıdalar tanınamadı.');
         return;

@@ -453,15 +453,26 @@ export default function MainLayout() {
     if (deleted) triggerNotification(`🗑️ "${deleted.name}" egzersiz kaydı silindi.`);
   };
 
+  // Kalori hedefi değişince buluttaki profile de yaz: profili onaylı hesaplarda açılışta
+  // buluttaki calGoal yerel hedefin üzerine yazılır; yazılmazsa değişiklik bir sonraki açılışta geri döner.
+  const saveCalorieGoalToCloud = (kcal: number) => {
+    const uid = currentUser?.uid;
+    if (!uid || goalUnset || !(kcal >= 1000 && kcal <= 6000)) return;
+    fsSetDoc(fsDoc(db, 'users', uid), { calGoal: kcal, calorieGoal: kcal, updatedAt: new Date().toISOString() }, { merge: true })
+      .catch(() => { /* çevrimdışı: yerel hedef yine geçerli */ });
+  };
+
   // Save Settings panel
   const handleSaveSettings = (e: FormEvent) => {
     e.preventDefault();
+    const kcal = Number(settingsForm.calorieGoal) || 2500;
     setDailyLog(prev => ({
       ...prev,
-      calorieGoal: Number(settingsForm.calorieGoal) || 2500,
+      calorieGoal: kcal,
       waterLimit: Number(settingsForm.waterLimit) || 3000,
       stepsGoal: Number(settingsForm.stepsGoal) || 10000
     }));
+    if (kcal !== dailyLog.calorieGoal) saveCalorieGoalToCloud(kcal);
     setUserName(settingsForm.userName || 'Kullanıcı');
     setShowSettings(false);
     triggerNotification("⚙️ Günlük hedefleriniz ve profil ayarlarınız başarıyla güncellendi!");
@@ -2060,6 +2071,7 @@ export default function MainLayout() {
               calorieGoal={dailyLog.calorieGoal}
               onApplyCalorieGoal={(kcal) => {
                 setDailyLog(prev => ({ ...prev, calorieGoal: kcal }));
+                saveCalorieGoalToCloud(kcal);
                 triggerNotification(`Günlük kalori hedefin ${kcal.toLocaleString('tr-TR')} kcal olarak güncellendi.`);
               }}
               onAddFoodFromBarcode={(food) => {
