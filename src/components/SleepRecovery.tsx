@@ -1,18 +1,19 @@
-import { useEffect, useState } from 'react';
-import { Moon, BatteryCharging, Watch } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Moon, BatteryCharging, Watch, Dumbbell } from 'lucide-react';
 import { loadSnapshot, HEALTH_DATA_KEY } from '../utils/health';
+import { recoveryScore, rhrBaseline, addRhr, trainingAdvice, RHR_HISTORY_KEY, type RhrHistory } from '../utils/recovery';
+import { mergeLoad, readLoad, overallFatigue, fatigueOf, REGION_BY_ID, type RegionId } from '../utils/bodyRegions';
+import { readLifts } from '../utils/training';
 
-/**
- * Toparlanma skoru (0-100), yalnızca saatten gelen gerçek veriyle hesaplanır:
- * uyku süresi (7,5 saat = tam puan) %75, dinlenik nabız (≤55 bpm tam, ≥80 sıfır) %25.
- * Bu tıbbi bir ölçüm değil, kaba bir göstergedir.
- */
-function recoveryScore(sleepMinutes: number | null, rhr: number | null): number | null {
-  if (!sleepMinutes) return null;
-  const sleepPart = Math.min(1, sleepMinutes / 450);
-  const rhrPart = rhr ? Math.max(0, Math.min(1, (80 - rhr) / 25)) : sleepPart;
-  return Math.round((sleepPart * 0.75 + rhrPart * 0.25) * 100);
+const MAJOR: RegionId[] = ['gogus', 'sirt_ust', 'on_bacak', 'arka_bacak', 'omuz', 'kalca'];
+const todayKey = () => {
+  const d = new Date(), p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+};
+function readRhr(): RhrHistory {
+  try { const v = JSON.parse(localStorage.getItem(RHR_HISTORY_KEY) || '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; }
 }
+const TONE = { push: 'text-emerald-400', normal: 'text-sky-400', light: 'text-amber-400', rest: 'text-rose-400' } as const;
 
 const fmt = (m: number) => `${Math.floor(m / 60)}s ${m % 60}dk`;
 
@@ -31,7 +32,22 @@ export default function SleepRecovery() {
   const real = snap.data && snap.meta && !snap.meta.simulated ? snap.data : null;
   const sleep = real?.sleepMinutes ?? null;
   const rhr = real?.restingHeartRate ?? null;
-  const score = recoveryScore(sleep, rhr);
+  // Dinlenik nabız kişinin kendi 14 günlük ortalamasıyla karşılaştırılır
+  const today = todayKey();
+  const baseline = useMemo(() => {
+    let hist = readRhr();
+    if (rhr) {
+      const next = addRhr(hist, today, rhr);
+      if (next !== hist) { try { localStorage.setItem(RHR_HISTORY_KEY, JSON.stringify(next)); } catch { /* yer yoksa geç */ } hist = next; }
+    }
+    return rhrBaseline(hist, today);
+  }, [rhr, today]);
+  const score = recoveryScore(sleep, rhr, baseline);
+  const advice = useMemo(() => {
+    const load = mergeLoad(readLoad(), readLifts());
+    const ready = MAJOR.filter((id) => fatigueOf(load[id]) === 'ready').map((id) => REGION_BY_ID[id].label);
+    return trainingAdvice(score, overallFatigue(load).value, ready);
+  }, [score, snap]);
   const label = score === null ? 'Veri yok' : score >= 80 ? 'İyi' : score >= 60 ? 'Orta' : 'Düşük';
   const C = 2 * Math.PI * 36;
 
@@ -89,23 +105,30 @@ export default function SleepRecovery() {
             <div className="bg-[#0E1116] p-3 rounded-2xl border border-white/5 flex flex-col">
               <span className="text-[10px] text-gray-500 uppercase tracking-wider font-bold mb-1">Dinlenik nabız</span>
               <span className="text-sm text-emerald-400 font-semibold">{rhr ? `${rhr} bpm` : '—'}</span>
+              {rhr && baseline ? (
+                <span className="text-[10px] text-gray-500 mt-0.5">
+                  ortalaman {Math.round(baseline)}{rhr - baseline >= 5 ? ' · yüksek' : ''}
+                </span>
+              ) : null}
             </div>
           </div>
 
           {showDetail && (
             <div className="mt-4 pt-4 border-t border-white/5 animate-fade-in relative z-10">
               <p className="text-xs text-gray-400 leading-relaxed">
-                {score >= 80
-                  ? 'İyi toparlanmışsın; bugün yoğun antrenman için uygun bir gün.'
-                  : score >= 60
-                    ? 'Orta düzeyde toparlanma; antrenmanı planladığın gibi yap ama yoğunluğu zorlamamaya çalış.'
-                    : 'Toparlanman düşük görünüyor; bugün hafif antrenman ya da yürüyüş daha iyi olabilir, akşam erken uyu.'}
-                <span className="block mt-1 text-[10px] text-gray-500">Uyku süresi ve dinlenik nabızdan hesaplanan kaba bir göstergedir.</span>
+                Uyku süresi, dinlenik nabzın {baseline ? 'kendi ortalamana göre sapması' : 'değeri'} ve kaslarındaki yorgunluktan hesaplanan kaba bir göstergedir; tıbbi ölçüm değildir.
               </p>
             </div>
           )}
         </>
       )}
+      <div className="mt-4 pt-4 border-t border-white/5 relative z-10 flex gap-3 items-start">
+        <Dumbbell className={`w-4 h-4 mt-0.5 shrink-0 ${TONE[advice.intensity]}`} aria-hidden />
+        <div>
+          <p className={`text-xs font-bold ${TONE[advice.intensity]}`}>Bugün: {advice.title}</p>
+          <p className="text-[11px] text-gray-400 leading-relaxed mt-0.5">{advice.text}</p>
+        </div>
+      </div>
     </div>
   );
 }
