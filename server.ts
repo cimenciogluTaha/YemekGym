@@ -4,6 +4,7 @@ import { createServer as createViteServer } from "vite";
 import { handleAIRequest } from "./lib/ai/gateway.js";
 import { handleNotify } from "./lib/push/notify.js";
 import { handleBillingWebhook } from "./lib/billing/revenuecat.js";
+import { handleCommunityPrices } from "./lib/prices/community.js";
 import dotenv from "dotenv";
 
 dotenv.config();
@@ -20,7 +21,9 @@ app.post("/api/gemini/:action", async (req, res) => {
     ? await handleNotify(req.body, req.headers.authorization)
     : req.params.action === "billing-webhook"
       ? await handleBillingWebhook(req.body, req.headers.authorization)
-      : await handleAIRequest(req.params.action, req.body, req.headers.authorization);
+      : req.params.action === "community-prices"
+        ? await handleCommunityPrices(req.body, req.headers.authorization)
+        : await handleAIRequest(req.params.action, req.body, req.headers.authorization);
   if (result.headers) res.set(result.headers);
   res.status(result.status).json(result.body);
 });

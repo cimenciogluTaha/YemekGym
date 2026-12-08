@@ -8,6 +8,8 @@ import {
   type ListFood, type PantryItem, type PriceEntry, type ShoppingItem,
 } from '../../utils/pantry';
 import { card, btn, field, tl } from './ui';
+import CommunityPricesCard from './CommunityPricesCard';
+import { shareEntries } from '../../utils/communityPrices';
 
 const DAY = 86_400_000;
 
@@ -89,6 +91,8 @@ export default function PricesPanel({ items, analysis, pantry, setPantry, onAddT
     }
     toast.success(`${entries.length} fiyat kaydedildi${toKeep.length ? `, ${toKeep.length} ürün kilere eklendi` : ''}`);
     setReceipt(null);
+    // Paylaşım açıksa: yalnızca ürün, zincir adı, fiyat ve gram (fiş görseli ve tarih gitmez)
+    shareEntries(entries).catch(() => { /* paylaşım başarısızsa kendi kaydı yine durur */ });
   };
 
   const runBudget = async () => {
@@ -200,6 +204,8 @@ export default function PricesPanel({ items, analysis, pantry, setPantry, onAddT
           </>
         )}
       </div>
+
+      <CommunityPricesCard list={listForCompare.map((i) => ({ name: i.name, match: matchKey(i.name, i.key) }))} />
 
       {/* TL başına protein */}
       <div className={`${card} space-y-3`}>

@@ -7,6 +7,7 @@ type VercelResponse = ServerResponse & { status(code: number): VercelResponse; j
 import { handleAIRequest } from '../../lib/ai/gateway.js';
 import { handleNotify } from '../../lib/push/notify.js';
 import { handleBillingWebhook } from '../../lib/billing/revenuecat.js';
+import { handleCommunityPrices } from '../../lib/prices/community.js';
 
 // Android (Capacitor) uygulaması API'yi farklı bir origin'den çağırır; yalnızca onlara izin ver.
 const ALLOWED_ORIGINS = new Set(['capacitor://localhost', 'https://localhost', 'http://localhost']);
@@ -31,7 +32,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     ? await handleNotify(req.body, req.headers.authorization)
     : action === 'billing-webhook'
       ? await handleBillingWebhook(req.body, req.headers.authorization)
-      : await handleAIRequest(action ?? '', req.body, req.headers.authorization);
+      : action === 'community-prices'
+        ? await handleCommunityPrices(req.body, req.headers.authorization)
+        : await handleAIRequest(action ?? '', req.body, req.headers.authorization);
   for (const [k, v] of Object.entries(result.headers ?? {})) res.setHeader(k, v);
   return res.status(result.status).json(result.body);
 }

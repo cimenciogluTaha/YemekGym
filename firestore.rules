@@ -207,6 +207,13 @@ service cloud.firestore {
       allow list, delete: if isAdmin();
     }
 
+    // ─── Topluluk fiyatları ─────────────────────────────────────────
+    // İstemciye tamamen kapalı: paylaşma/okuma/silme yalnızca sunucu ucundan (lib/prices/community.ts),
+    // servis hesabıyla yapılır; okuyan kullanıcı tek tek kayıtları değil ortanca fiyatı görür.
+    match /communityPrices/{id} {
+      allow read, write: if false;
+    }
+
     // ─── Premium hakları ────────────────────────────────────────────
     // Kullanıcı kendine "premium" VEREMEZ. İstemci yalnızca şunları yazabilir:
     //  • 14 günlük deneme: hesap başına bir kez (belge yoksa), başlangıç sunucu saatidir

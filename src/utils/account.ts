@@ -5,7 +5,7 @@ import { deleteCloudBackup } from './cloudBackup';
 import { auth, db } from '../firebase';
 
 /** Metinler değişirse sürümü artır: kullanıcılardan yeniden onay istenir. */
-export const CONSENT_VERSION = '2026-12-08';
+export const CONSENT_VERSION = '2026-12-09';
 export const KVKK_URL = 'https://yemek-gym.vercel.app/kvkk.html';
 export const EXPLICIT_CONSENT_URL = 'https://yemek-gym.vercel.app/kvkk.html#acik-riza';
 
@@ -64,6 +64,8 @@ export async function deleteAccountAndData(): Promise<void> {
   const uid = u.uid;
 
   await deleteCloudBackup(uid).catch(() => {});
+  // Topluluk fiyat katkıları (paylaşım hiç açılmadıysa sunucuda kayıt yoktur)
+  await import('./communityPrices').then((m) => m.deleteContributions()).catch(() => {});
   const logs = await getDocs(collection(db, 'users', uid, 'logs'));
   await Promise.all(logs.docs.map((d) => deleteDoc(d.ref)));
   await deleteRecipeComments(uid);
