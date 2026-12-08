@@ -156,44 +156,69 @@ export function splitCalories(goal: number): { sahur: number; iftar: number } {
 }
 
 // ─── Bildirim planı ─────────────────────────────────────────────────
-export const ID_RAMADAN_BASE = 2500; // 2500–2599
+// Su hatırlatmaları: 2500–2599 (7 günlük pencere). Sahur/iftar: 2600–2699 (Ramazan'ın kalan tüm günleri).
+// Diğer bildirimlerle çakışmaz (2401 son kullanma, 2402 pişirme, 3001 haftalık).
+export const ID_RAMADAN_BASE = 2500;
+export const ID_RAMADAN_FAST_BASE = 2600;
+export const ID_RAMADAN_END = 2700;
 export const PLAN_DAYS = 7;
+/** Sahur/iftar bildirimleri Ramazan'a bu kadar gün kala bütün ay için önceden kurulur. */
+export const FAST_PLAN_LEAD_DAYS = 40;
 
 export interface PlannedNote { id: number; at: Date; kind: 'sahur' | 'iftar' | 'water'; title: string; body: string }
 
-/** Ramazan modu, önümüzdeki PLAN_DAYS gün içinde bir Ramazan günü varken bildirimleri devralır. */
+/** Su hatırlatmalarını devralma penceresi: önümüzdeki PLAN_DAYS gün içinde Ramazan günü var. */
 export function ramadanWindowActive(now: Date, s: RamadanSettings): boolean {
   if (!s.enabled) return false;
   const until = daysUntilRamadan(now, s.dayShift);
   return until !== null && until < PLAN_DAYS;
 }
 
+/** Sahur/iftar planı aktif mi: mod açık ve Ramazan'a FAST_PLAN_LEAD_DAYS günden az var (ya da içindeyiz). */
+export function ramadanFastPlanActive(now: Date, s: RamadanSettings): boolean {
+  if (!s.enabled) return false;
+  const until = daysUntilRamadan(now, s.dayShift);
+  return until !== null && until <= FAST_PLAN_LEAD_DAYS;
+}
+
 /**
- * Önümüzdeki günler için tek seferlik bildirim planı. Ramazan günlerinde: sahur hatırlatması, iftara
- * 15 dk kala bildirim, su hatırlatmaları gece. Ramazan olmayan günlerde (pencere içinde) su normal saatlerde.
+ * Tek seferlik bildirim planı.
+ * - Sahur ve iftar: Ramazan'ın kalan BÜTÜN günleri için (uygulama hiç açılmasa da ilk sahur kaçmasın)
+ * - Su: yalnızca önümüzdeki 7 gün; Ramazan günlerinde gece, diğer günlerde normal saatlerde
  * Telefon pil tasarrufu bildirimi birkaç dakika geciktirebileceği için metinler vakti açıkça yazar.
  */
 export function ramadanPlan(now: Date, s: RamadanSettings, waterOn: boolean, waterHours: number[]): PlannedNote[] {
-  if (!ramadanWindowActive(now, s)) return [];
+  const fastOn = ramadanFastPlanActive(now, s);
+  const waterWindow = ramadanWindowActive(now, s);
+  if (!fastOn && !waterWindow) return [];
   const city = cityByPlate(s.plate);
   const out: PlannedNote[] = [];
-  let id = ID_RAMADAN_BASE;
-  const push = (day: Date, min: number, kind: PlannedNote['kind'], title: string, body: string) => {
-    const at = new Date(day.getFullYear(), day.getMonth(), day.getDate(), Math.floor(min / 60), min % 60, 0, 0);
-    if (at.getTime() > now.getTime() + 60_000 && id < ID_RAMADAN_BASE + 100) out.push({ id: id++, at, kind, title, body });
+  let waterId = ID_RAMADAN_BASE;
+  let fastId = ID_RAMADAN_FAST_BASE;
+  const at = (day: Date, min: number) => new Date(day.getFullYear(), day.getMonth(), day.getDate(), Math.floor(min / 60), min % 60, 0, 0);
+  const future = (d: Date) => d.getTime() > now.getTime() + 60_000;
+  const pushFast = (d: Date, kind: 'sahur' | 'iftar', title: string, body: string) => {
+    if (future(d) && fastId < ID_RAMADAN_END) out.push({ id: fastId++, at: d, kind, title, body });
   };
-  for (let i = 0; i < PLAN_DAYS; i++) {
+  const pushWater = (d: Date, body: string) => {
+    if (future(d) && waterId < ID_RAMADAN_FAST_BASE) out.push({ id: waterId++, at: d, kind: 'water', title: 'Su zamanı 💧', body });
+  };
+  const horizon = FAST_PLAN_LEAD_DAYS + 31;
+  for (let i = 0; i < horizon; i++) {
     const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, 12);
     const rd = ramadanDay(day, s.dayShift);
+    const inWaterWindow = waterWindow && i < PLAN_DAYS;
     if (rd !== null) {
       const t = dayTimes(ymd(day), city);
-      if (s.sahurLeadMin > 0) {
-        push(day, t.imsakMin - s.sahurLeadMin, 'sahur', 'Sahur vakti 🌙', `${city.name} için imsak ${t.imsak}. Sahurda protein ve lifli besin, bol su.`);
+      if (fastOn) {
+        if (s.sahurLeadMin > 0) pushFast(at(day, t.imsakMin - s.sahurLeadMin), 'sahur', 'Sahur vakti 🌙', `${city.name} için imsak ${t.imsak}. Sahurda protein ve lifli besin, bol su.`);
+        pushFast(at(day, t.iftarMin - 15), 'iftar', 'İftara az kaldı 🌇', `${city.name} için iftar ${t.iftar}. Su ve hafif bir başlangıçla aç; yavaş ye.`);
       }
-      push(day, t.iftarMin - 15, 'iftar', 'İftara az kaldı 🌇', `${city.name} için iftar ${t.iftar}. Su ve hafif bir başlangıçla aç; yavaş ye.`);
-      if (waterOn) for (const m of nightWaterMinutes(t)) push(day, m, 'water', 'Su zamanı 💧', 'İftarla sahur arasında suyu parça parça iç; bir bardak şimdi iyi gelir.');
-    } else if (waterOn) {
-      for (const h of waterHours) push(day, h * 60, 'water', 'Su zamanı 💧', 'Bir bardak su iç ve uygulamadan kaydet.');
+      if (inWaterWindow && waterOn) for (const m of nightWaterMinutes(t)) pushWater(at(day, m), 'İftarla sahur arasında suyu parça parça iç; bir bardak şimdi iyi gelir.');
+    } else {
+      if (inWaterWindow && waterOn) for (const h of waterHours) pushWater(at(day, h * 60), 'Bir bardak su iç ve uygulamadan kaydet.');
+      // Ramazan bittiyse (ve içindeydik) ilerisi gereksiz
+      if (i > 0 && ramadanDay(new Date(day.getFullYear(), day.getMonth(), day.getDate() - 1, 12), s.dayShift) !== null) break;
     }
   }
   return out;

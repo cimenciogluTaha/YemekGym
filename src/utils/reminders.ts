@@ -2,7 +2,7 @@
 // Mobil uygulamada telefonun yerel bildirimleri (uygulama kapalıyken de gelir),
 // web'de tarayıcı bildirimleri (yalnızca sayfa açıkken) kullanılır.
 import { Capacitor } from '@capacitor/core';
-import { getRamadanSettings, isFastingAt, ramadanPlan, ramadanWindowActive, ID_RAMADAN_BASE } from './ramadan';
+import { getRamadanSettings, isFastingAt, ramadanPlan, ramadanWindowActive, ramadanFastPlanActive, ID_RAMADAN_BASE, ID_RAMADAN_END } from './ramadan';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { cookReminderPlan } from './pantry';
 
@@ -83,8 +83,8 @@ export async function saveReminderSettings(s: ReminderSettings) {
 }
 
 /**
- * Ramazan modu: önümüzdeki 7 gün içinde Ramazan varsa su hatırlatmalarını ve sahur/iftar
- * bildirimlerini tek seferlik olarak planlar (oruç saatine su hatırlatması düşmez). Mod kapalıysa
+ * Ramazan modu: Ramazan'a 40 gün kala kalan bütün günlerin sahur/iftar bildirimlerini, 7 gün kala
+ * su hatırlatmalarını tek seferlik olarak planlar (oruç saatine su hatırlatması düşmez). Mod kapalıysa
  * ya da Ramazan uzaktaysa planı temizleyip her günkü su hatırlatmalarını geri yükler.
  * Uygulama her açıldığında ve ayar değiştiğinde çağrılır.
  */
@@ -93,13 +93,14 @@ export async function scheduleRamadan(now = new Date()) {
   const LN = plugin();
   const settings = getReminderSettings();
   const rs = getRamadanSettings();
-  await LN.cancel({ notifications: Array.from({ length: 100 }, (_, i) => ({ id: ID_RAMADAN_BASE + i })) }).catch(() => {});
+  await LN.cancel({ notifications: Array.from({ length: ID_RAMADAN_END - ID_RAMADAN_BASE }, (_, i) => ({ id: ID_RAMADAN_BASE + i })) }).catch(() => {});
   if (!ramadanWindowActive(now, rs)) {
     await scheduleWater(settings.water);
-    return;
+    if (!ramadanFastPlanActive(now, rs)) return;
+  } else {
+    // Her günkü (tekrarlı) su bildirimleri oruç saatine düşeceği için kaldırılır; plan devralır
+    await LN.cancel({ notifications: WATER_HOURS.map((_, i) => ({ id: ID_WATER + i })) }).catch(() => {});
   }
-  // Her günkü (tekrarlı) su bildirimleri oruç saatine düşeceği için kaldırılır; plan devralır
-  await LN.cancel({ notifications: WATER_HOURS.map((_, i) => ({ id: ID_WATER + i })) }).catch(() => {});
   const plan = ramadanPlan(now, rs, settings.water, WATER_HOURS);
   if (!plan.length) return;
   await LN.schedule({

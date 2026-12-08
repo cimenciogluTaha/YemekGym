@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CITIES, cityByPlate, dayTimes, ramadanDay, daysUntilRamadan, isFastingAt, ramadanPlan, ramadanWindowActive, splitCalories, DEFAULT_RAMADAN, ID_RAMADAN_BASE } from '../src/utils/ramadan.ts';
+import { CITIES, cityByPlate, dayTimes, ramadanDay, daysUntilRamadan, isFastingAt, ramadanPlan, ramadanWindowActive, splitCalories, DEFAULT_RAMADAN, ID_RAMADAN_BASE, ID_RAMADAN_END, ID_RAMADAN_FAST_BASE } from '../src/utils/ramadan.ts';
 
 const m = (s: string) => { const [a, b] = s.split(':').map(Number); return a * 60 + b; };
 
@@ -66,7 +66,8 @@ test('bildirim planı: oruç saatine su yok, sahur imsaktan önce, kimlikler ara
   const plan = ramadanPlan(now, on, true, [10, 12, 14]);
   assert.ok(plan.length > 0);
   for (const p of plan) {
-    assert.ok(p.id >= ID_RAMADAN_BASE && p.id < ID_RAMADAN_BASE + 100);
+    assert.ok(p.id >= ID_RAMADAN_BASE && p.id < ID_RAMADAN_END);
+    assert.equal(p.kind === 'water', p.id < ID_RAMADAN_FAST_BASE);
     assert.ok(p.at.getTime() > now.getTime());
     if (p.kind === 'water') assert.equal(isFastingAt(p.at, on), false, `oruçta su: ${p.at}`);
   }
@@ -83,4 +84,26 @@ test('kalori bölme', () => {
   assert.deepEqual(splitCalories(2000), { sahur: 800, iftar: 1200 });
   const s = splitCalories(2345);
   assert.equal(s.sahur + s.iftar, 2350);
+});
+
+test('sahur/iftar Ramazan\'ın tamamı için önceden kurulur (uygulama açılmasa da)', () => {
+  const on = { ...DEFAULT_RAMADAN, enabled: true, plate: 34, sahurLeadMin: 45 };
+  // 38 gün önce açıldı: su penceresi yok, ama 29 günün sahur+iftarı hazır
+  const plan = ramadanPlan(new Date(2027, 0, 1, 9), on, true, [10, 12]);
+  const sahur = plan.filter((p) => p.kind === 'sahur');
+  const iftar = plan.filter((p) => p.kind === 'iftar');
+  assert.equal(sahur.length, 29);
+  assert.equal(iftar.length, 29);
+  assert.equal(plan.filter((p) => p.kind === 'water').length, 0);
+  assert.equal(sahur[0].at.getMonth(), 1);
+  assert.equal(sahur[0].at.getDate(), 8);
+  assert.equal(sahur[28].at.getMonth(), 2);
+  assert.equal(sahur[28].at.getDate(), 8);
+  assert.ok(plan.every((p) => p.id >= ID_RAMADAN_FAST_BASE && p.id < ID_RAMADAN_END));
+  // 61 gün önce: henüz hiçbir şey kurulmaz
+  assert.deepEqual(ramadanPlan(new Date(2026, 11, 9, 9), on, true, [10]), []);
+  // Ramazan'ın ortası: kalan günler + 7 günlük su
+  const mid = ramadanPlan(new Date(2027, 1, 20, 9), on, true, [10, 12]);
+  assert.equal(mid.filter((p) => p.kind === 'sahur').length, 16); // 21 Şubat–8 Mart
+  assert.ok(mid.some((p) => p.kind === 'water'));
 });
