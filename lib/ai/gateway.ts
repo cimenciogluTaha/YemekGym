@@ -40,17 +40,21 @@ export async function verifyFirebaseUser(authorization?: string | string[]): Pro
 // ─── İstek sınırı ─────────────────────────────────────────────────
 // Bellek içi: tek sunucuda (npm run dev / npm start) tam çalışır. Vercel'de her sunucusuz
 // örnek kendi sayacını tutar; yine de tek bir kullanıcının kotayı hızla tüketmesini büyük ölçüde engeller.
-const WINDOWS = [
+export interface RateWindow { ms: number; max: number; label: string }
+const WINDOWS: RateWindow[] = [
   { ms: 60_000, max: Number(process.env.AI_LIMIT_PER_MINUTE) || 12, label: "dakika" },
   { ms: 86_400_000, max: Number(process.env.AI_LIMIT_PER_DAY) || 300, label: "gün" },
 ];
 const hits = new Map<string, number[]>();
 
-/** İzin verilirse null, aşıldıysa kaç saniye sonra tekrar denenebileceğini döndürür. */
-export function checkRateLimit(key: string, now = Date.now()): { retryAfter: number; label: string } | null {
-  const longest = Math.max(...WINDOWS.map((w) => w.ms));
+/**
+ * İzin verilirse null, aşıldıysa kaç saniye sonra tekrar denenebileceğini döndürür.
+ * windows: yapay zekâ dışındaki uçlar kendi (daha sıkı) sınırlarını verebilir; anahtar önekleri ayrı tutulmalı.
+ */
+export function checkRateLimit(key: string, now = Date.now(), windows: RateWindow[] = WINDOWS): { retryAfter: number; label: string } | null {
+  const longest = Math.max(...windows.map((w) => w.ms));
   const list = (hits.get(key) ?? []).filter((t) => now - t < longest);
-  for (const w of WINDOWS) {
+  for (const w of windows) {
     const inWindow = list.filter((t) => now - t < w.ms);
     if (inWindow.length >= w.max) {
       hits.set(key, list);
@@ -60,8 +64,8 @@ export function checkRateLimit(key: string, now = Date.now()): { retryAfter: num
   list.push(now);
   hits.set(key, list);
   if (hits.size > 5000) {
-    // Eski kullanıcıları temizle (bellek sızıntısını önle)
-    for (const [k, v] of hits) if (!v.some((t) => now - t < longest)) hits.delete(k);
+    // Eski kullanıcıları temizle (bellek sızıntısını önle); en uzun pencere 1 gün
+    for (const [k, v] of hits) if (!v.some((t) => now - t < 86_400_000)) hits.delete(k);
   }
   return null;
 }

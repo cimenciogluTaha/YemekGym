@@ -14,7 +14,7 @@ export default function CommunityPricesCard({ list }: { list: { name: string; ma
     if (!sharing) {
       localStorage.setItem(SHARE_PRICES_KEY, '1');
       setSharing(true);
-      toast.success('Bundan sonra kaydettiğin fiş fiyatları anonim olarak paylaşılacak.');
+      toast.success('Bundan sonra kaydettiğin fiş fiyatları kimliğin gösterilmeden paylaşılacak.');
       return;
     }
     setBusy(true);
@@ -83,12 +83,12 @@ export default function CommunityPricesCard({ list }: { list: { name: string; ma
 
       <div className="pt-2 border-t border-white/5 flex items-start justify-between gap-3">
         <div className="text-[11px] text-gray-400">
-          <p className="text-gray-200 font-bold flex items-center gap-1.5"><ShieldCheck className="w-3.5 h-3.5 text-emerald-400" /> Fiyatlarımı anonim paylaş</p>
-          <p className="mt-0.5">Yalnızca ürün, market zinciri, fiyat ve gram gider; adın, e-postan, fiş görseli, tarih ve konum gitmez. Kapatınca paylaştıkların silinir.</p>
+          <p className="text-gray-200 font-bold flex items-center gap-1.5"><ShieldCheck className="w-3.5 h-3.5 text-emerald-400" /> Fiyatlarımı toplulukla paylaş</p>
+          <p className="mt-0.5">Yalnızca ürün, market zinciri, fiyat ve gram gider; adın, e-postan, fiş görseli, tarih ve konum gitmez; kimin paylaştığı görünmez. Kapatınca paylaştıkların silinir.</p>
         </div>
         <button
           type="button" role="switch" aria-checked={sharing} onClick={toggle} disabled={busy}
-          aria-label="Fiyatlarımı anonim paylaş"
+          aria-label="Fiyatlarımı toplulukla paylaş"
           className={`shrink-0 w-12 h-7 rounded-full p-0.5 transition-colors ${sharing ? 'bg-emerald-500' : 'bg-white/10'}`}
         >
           <span className={`block w-6 h-6 rounded-full bg-white transition-transform ${sharing ? 'translate-x-5' : ''}`} />

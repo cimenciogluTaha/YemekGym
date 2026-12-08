@@ -2,7 +2,8 @@
 //
 // Gizlilik:
 //  - İstemciler communityPrices koleksiyonuna doğrudan erişemez (Firestore kuralı: kapalı); her şey bu uçtan geçer.
-//  - Kullanıcı kimliği saklanmaz: yalnızca uid'den türetilen tek yönlü özet (cid) tutulur; ad/e-posta/konum yok.
+//  - Kullanıcı kimliği yerine uid'den türetilen takma kimlik (cid) tutulur; ad/e-posta/konum yok. Bu anonimleştirme
+//    DEĞİLDİR (uid'yi bilen yeniden hesaplayabilir); yalnızca diğer kullanıcılara kimin paylaştığını göstermemeye yarar.
 //  - Okuyan kullanıcıya tek tek kayıt değil, market başına medyan döner; en az 3 farklı kişinin verisi yoksa gösterilmez.
 // Kötüye kullanım:
 //  - Yalnızca doğrulanmış e-postalı Premium kullanıcılar paylaşır/okur; istek sınırı var.
@@ -10,7 +11,7 @@
 //  - Bilinen zincirler dışındaki market adları ve gerçek dışı fiyatlar reddedilir; medyanın 1/3'ü ile 3 katı dışı atılır.
 import { createHash } from "node:crypto";
 import { accessToken, DB, serviceAccountConfigured, projectId } from "../google/serviceAccount.js";
-import { verifyFirebaseUser, checkRateLimit } from "../ai/gateway.js";
+import { verifyFirebaseUser, checkRateLimit, type RateWindow } from "../ai/gateway.js";
 import { hasPremium } from "../ai/entitlement.js";
 
 type Result = { status: number; body: unknown; headers?: Record<string, string> };
@@ -18,8 +19,20 @@ type Result = { status: number; body: unknown; headers?: Record<string, string> 
 const DAY = 86_400_000;
 export const MAX_AGE_DAYS = 30;
 export const MIN_CONTRIBUTORS = 3;
-const MAX_SHARE = 60;
+const MAX_SHARE = 40;
 const MAX_QUERY = 30; // Firestore "in" sınırı
+const READ_LIMIT = 300; // bir sorguda okunacak en fazla belge
+
+// Firestore ücretsiz kotası (günde 20 bin yazma / 50 bin okuma) tek kullanıcıyla tükenmesin diye
+// yapay zekâdan ayrı, çok daha sıkı sınırlar. Kullanıcı başına günde en fazla ~400 yazma, ~6 bin okuma.
+export const LIMITS: Record<"share" | "get" | "delete", RateWindow[]> = {
+  share: [{ ms: 60_000, max: 3, label: "dakika" }, { ms: 86_400_000, max: 10, label: "gün" }],
+  get: [{ ms: 60_000, max: 5, label: "dakika" }, { ms: 86_400_000, max: 20, label: "gün" }],
+  delete: [{ ms: 86_400_000, max: 5, label: "gün" }],
+};
+
+/** Varsayılan KAPALI: Vercel'de COMMUNITY_PRICES_ENABLED=1 tanımlanınca açılır. */
+export const communityEnabled = () => process.env.COMMUNITY_PRICES_ENABLED === "1" && serviceAccountConfigured();
 
 export const STORES = new Set(["Migros", "A101", "ŞOK", "BİM", "CarrefourSA", "File", "Hakmar", "Metro", "Tarım Kredi", "Onur Market", "Happy Center"]);
 const MATCH_RE = /^[\p{L}\p{N} _-]{2,60}$/u;
@@ -29,7 +42,7 @@ export interface ShareItem { match: string; store: string; unit: Unit; unitPrice
 export interface Entry extends ShareItem { cid: string; at: number }
 export interface StoreStat { store: string; median: number; contributors: number; latest: number }
 
-/** Kullanıcıya bağlanamayan, ama aynı kişi için hep aynı olan katkıcı kimliği. */
+/** Takma katkıcı kimliği: aynı kişi için hep aynı, kayıtlarda uid'nin kendisi görünmez. */
 export function contributorId(uid: string): string {
   return createHash("sha256").update(`yemekgym-community-v1:${projectId()}:${uid}`).digest("hex").slice(0, 32);
 }
@@ -107,7 +120,7 @@ async function upsert(cid: string, it: ShareItem, token: string) {
   if (!r.ok) throw new Error(`firestore_write_${r.status}`);
 }
 
-async function runQuery(where: unknown, token: string, limit = 3000): Promise<any[]> {
+async function runQuery(where: unknown, token: string, limit = READ_LIMIT): Promise<any[]> {
   const r = await fetch(`${DB()}:runQuery`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
@@ -132,17 +145,20 @@ const toEntry = (d: any): Entry | null => {
 export async function handleCommunityPrices(body: any, authorization?: string | string[]): Promise<Result> {
   const user = await verifyFirebaseUser(authorization);
   if (!user) return { status: 401, body: { error: "Giriş gerekli." } };
-  const op = String(body?.op ?? "");
-  if (!["share", "get", "delete"].includes(op)) return { status: 400, body: { error: "Geçersiz istek." } };
-  const limited = checkRateLimit(`cp:${user.uid}`);
-  if (limited) return { status: 429, headers: { "Retry-After": String(limited.retryAfter) }, body: { error: "Çok fazla istek." } };
+  const op = String(body?.op ?? "") as keyof typeof LIMITS;
+  if (!(op in LIMITS)) return { status: 400, body: { error: "Geçersiz istek." } };
+  // Silme, özellik kapalıyken de çalışır (daha önce paylaşılmış veri kalmasın)
+  if (op !== "delete" && !communityEnabled()) return { status: 200, body: { disabled: true } };
   if (!serviceAccountConfigured()) return { status: 200, body: { disabled: true } };
+  const limited = checkRateLimit(`cp-${op}:${user.uid}`, Date.now(), LIMITS[op]);
+  if (limited) return { status: 429, headers: { "Retry-After": String(limited.retryAfter) }, body: { error: `Bu ${limited.label} için topluluk fiyatı sınırına ulaştın. Sonra tekrar dene.` } };
   const cid = contributorId(user.uid);
   try {
     const token = await accessToken();
     if (op === "delete") {
       // Hesap silinirken ya da paylaşım kapatılınca: kişinin tüm katkıları
-      const docs = await runQuery({ fieldFilter: { field: { fieldPath: "cid" }, op: "EQUAL", value: { stringValue: cid } } }, token, 1000);
+      // Kişi başına ürün+market+birim için tek kayıt olduğundan 500 fazlasıyla yeter
+      const docs = await runQuery({ fieldFilter: { field: { fieldPath: "cid" }, op: "EQUAL", value: { stringValue: cid } } }, token, 500);
       await Promise.all(docs.map((d) => fetch(`https://firestore.googleapis.com/v1/${d.name}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } }).catch(() => {})));
       return { status: 200, body: { deleted: docs.length } };
     }

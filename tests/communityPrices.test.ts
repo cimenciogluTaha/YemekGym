@@ -50,3 +50,25 @@ test('aggregate: aynı kişinin çok kaydı tek kişi sayılır; eski ve uç de�
   assert.equal(r[0].median, 240);
   assert.deepEqual(aggregate([], NOW), {});
 });
+
+import { LIMITS, communityEnabled } from '../lib/prices/community.ts';
+import { checkRateLimit } from '../lib/ai/gateway.ts';
+
+test('sınırlar: paylaşım günde 10, okuma günde 20; anahtarlar yapay zekâ sayacından ayrı', () => {
+  const t0 = Date.UTC(2026, 11, 9, 8);
+  let blocked = 0;
+  for (let i = 0; i < 12; i++) if (checkRateLimit('cp-share:test-u1', t0 + i * 61_000, LIMITS.share)) blocked++;
+  assert.equal(blocked, 2);
+  // dakikalık: 5'ten sonrası engellenir
+  for (let i = 0; i < 3; i++) assert.equal(checkRateLimit('cp-get:test-u2', t0 + i, LIMITS.get) , null);
+  assert.ok(checkRateLimit('cp-get:test-u2', t0 + 10, LIMITS.get) === null); // 4.
+  assert.ok(checkRateLimit('cp-get:test-u2', t0 + 11, LIMITS.get) === null); // 5.
+  assert.ok(checkRateLimit('cp-get:test-u2', t0 + 12, LIMITS.get)); // 6. dakikada engellenir
+});
+
+test('varsayılan kapalı: COMMUNITY_PRICES_ENABLED olmadan', () => {
+  const old = process.env.COMMUNITY_PRICES_ENABLED;
+  delete process.env.COMMUNITY_PRICES_ENABLED;
+  assert.equal(communityEnabled(), false);
+  if (old !== undefined) process.env.COMMUNITY_PRICES_ENABLED = old;
+});
