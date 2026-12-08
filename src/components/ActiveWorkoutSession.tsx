@@ -71,7 +71,11 @@ export default function ActiveWorkoutSession({ workout, onComplete, onCancel, tr
     if (restEnd && restLeft === 0 && !ended.current) {
       ended.current = true;
       setRestEnd(null);
-      if (document.visibilityState === 'visible') { tap('success'); navigator.vibrate?.([200, 100, 200]); }
+      if (document.visibilityState === 'visible') {
+        tap('success'); navigator.vibrate?.([200, 100, 200]);
+        // Ekrandayken bitti: kesin alarm izni yoksa bildirim gecikip sonradan düşebilir, iptal et
+        cancelRestEnd();
+      }
       const s = rows[idx]?.findIndex((r) => !r.done) ?? -1;
       if (s >= 0 && Date.now() - restEnd < 5000) say(restOver(workout.exercises[idx].name, s + 1, num(rows[idx][s].reps) || plan[idx].reps, num(rows[idx][s].kg) || null));
     }
