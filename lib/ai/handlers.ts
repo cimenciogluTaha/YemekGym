@@ -754,7 +754,61 @@ const RECEIPT_SCHEMA = S.obj({
   total: S.num("Fiş toplamı (TL); okunamıyorsa 0"),
 });
 
-/** Market fişi: ürünler, fiyatlar, market, tarih (Premium). Kişisel bilgiler okunmaz, görsel saklanmaz. */
+const MENU_SCHEMA = S.obj({
+  readable: S.str("Fotoğraf okunabilir bir yemek menüsüyse 'evet', değilse 'hayır'"),
+  picks: S.arr(
+    S.obj({
+      name: S.str("Menüde yazdığı haliyle yemeğin adı"),
+      why: S.str("Neden uygun: kalan kalori/protein hedefine göre tek cümle"),
+      tip: S.str("Sipariş ederken küçük bir değişiklik önerisi (örn. sosu ayrı, pilav yerine salata); yoksa boş string"),
+      calories: S.num("Standart restoran porsiyonu tahmini kalori"),
+      protein: S.num("Protein (g)"),
+      carbs: S.num("Karbonhidrat (g)"),
+      fat: S.num("Yağ (g)"),
+    }),
+    "Menüden en uygun en fazla 3 seçim, en iyisi önce"
+  ),
+  avoid: S.arr(
+    S.obj({ name: S.str("Yemeğin adı"), why: S.str("Neden kaçınılmalı, tek cümle") }),
+    "Hedefe en az uyan en fazla 3 yemek"
+  ),
+});
+
+/** Restoran menüsü fotoğrafı: günün kalan hedefine göre en iyi seçimler. Görsel saklanmaz. */
+const analyzeMenu: Handler = async (body, ctx) => {
+  const image = parseImage(body.image);
+  if (!image) return bad("Fotoğraf okunamadı. 6 MB'den küçük bir JPEG, PNG veya WEBP görsel yükleyin.");
+  const t = ctx.today ?? {};
+  const left = t.calorieGoal ? Math.max(0, t.calorieGoal - (t.caloriesEaten ?? 0)) : null;
+  const prompt =
+    `Bu bir restoran/kafe menüsünün fotoğrafı. Yalnızca menüde gerçekten yazan yemeklerden seç; menüde olmayan yemek uydurma.\n` +
+    (left != null ? `Kullanıcının bugün kalan kalorisi yaklaşık ${left} kcal. ` : "") +
+    `Kullanıcının amacı: ${text(body.fitnessGoal, "Dengeli yaşam", 60)}.\n` +
+    `Proteini yüksek, kalan kaloriye sığan, kızartma ve ağır soslardan uzak seçimleri öne al. Değerler standart Türkiye restoran porsiyonu için tahmindir.\n` +
+    `Menü değilse readable 'hayır' olsun ve listeler boş kalsın.` +
+    contextBlock(ctx);
+  const r = await withFallback(
+    "menü analizi",
+    () => generateJSON<any>({ system: system("Görevin: restoran menüsünden kullanıcının hedefine en uygun yemekleri seçmek."), prompt, schema: MENU_SCHEMA, image, temperature: 0.2 }),
+    () => null
+  );
+  if (!r.isAI || !r.data) return ok({ isAI: false, error: "Menü şu an okunamadı. Biraz sonra tekrar dene." });
+  if (!/^e/i.test(String(r.data.readable || ""))) return ok({ isAI: true, picks: [], avoid: [], error: "Fotoğrafta okunabilir bir menü bulunamadı. Menüyü düz ve yakından çek." });
+  const picks = (Array.isArray(r.data.picks) ? r.data.picks : []).slice(0, 3).map((p: any) => ({
+    name: text(p.name, "Yemek", 80),
+    why: text(p.why, "", 200),
+    tip: text(p.tip, "", 160),
+    ...reconcileEstimate({
+      calories: Math.min(3000, Math.max(0, Math.round(Number(p.calories) || 0))),
+      protein: Math.min(300, Math.max(0, Math.round(Number(p.protein) || 0))),
+      carbs: Math.min(400, Math.max(0, Math.round(Number(p.carbs) || 0))),
+      fat: Math.min(250, Math.max(0, Math.round(Number(p.fat) || 0))),
+    }),
+  })).filter((p: any) => p.calories > 0);
+  const avoid = (Array.isArray(r.data.avoid) ? r.data.avoid : []).slice(0, 3).map((a: any) => ({ name: text(a.name, "Yemek", 80), why: text(a.why, "", 200) }));
+  return ok({ isAI: true, provider: r.provider, remaining: left, picks, avoid });
+};
+
 const EXPIRY_SCHEMA = S.obj({
   date: S.str("Son kullanma / tavsiye edilen tüketim tarihi YYYY-AA-GG; yoksa ya da okunamıyorsa boş string"),
 });
@@ -776,6 +830,7 @@ const readExpiry: Handler = async (body) => {
   return ok({ isAI: r.isAI, date });
 };
 
+/** Market fişi: ürünler, fiyatlar, market, tarih (Premium). Kişisel bilgiler okunmaz, görsel saklanmaz. */
 const scanReceipt: Handler = async (body) => {
   const image = parseImage(body.image);
   if (!image) return bad("Fiş fotoğrafı okunamadı. 6 MB'den küçük bir JPEG, PNG veya WEBP görsel yükleyin.");
@@ -873,6 +928,7 @@ const ACTIONS: Record<string, Handler> = {
   "pantry-menu": pantryMenu,
   "scan-receipt": scanReceipt,
   "read-expiry": readExpiry,
+  "analyze-menu": analyzeMenu,
   "budget-list": budgetList,
   "generate-recipe": generateRecipe,
   "generate-workout": generateWorkout,

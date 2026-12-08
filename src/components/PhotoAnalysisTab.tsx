@@ -4,6 +4,7 @@ import { callAI } from '../utils/aiClient';
 import { cleanMicros, scaleMicros, sumMicrosStrict, type Micros } from '../utils/micros';
 import { tap } from '../utils/native';
 import { downscale } from '../utils/image';
+import MenuPicks, { type MenuResult } from './MenuPicks';
 
 const PORTIONS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
@@ -45,7 +46,39 @@ export default function PhotoAnalysisTab({ fitnessGoal, onLogAnalyzedMeal, trigg
   const [isDragActive, setIsDragActive] = useState(false);
   const [logged, setLogged] = useState(false);
   const [portion, setPortion] = useState(1);
+  // Dışarıda yemek: restoran menüsü fotoğrafından seçim
+  const [mode, setMode] = useState<'meal' | 'menu'>('meal');
+  const [menu, setMenu] = useState<MenuResult | null>(null);
   const m = (v: number) => Math.round(v * portion);
+
+  const switchMode = (next: 'meal' | 'menu') => {
+    if (next === mode) return;
+    setMode(next);
+    setAnalysis(null);
+    setMenu(null);
+    setError('');
+  };
+
+  const analyzeMenu = async () => {
+    if (!selectedFile) return;
+    setAnalyzing(true);
+    setError('');
+    setMenu(null);
+    try {
+      const image = await downscale(selectedFile, 1600);
+      const data = await callAI<any>('analyze-menu', { image, fitnessGoal });
+      if (data?.picks?.length) {
+        setMenu({ picks: data.picks, avoid: data.avoid || [], remaining: data.remaining ?? null });
+        triggerNotification('✅ Menü okundu — değerler tahmini');
+      } else {
+        setError(data?.error || 'Menü okunamadı. Daha net bir fotoğrafla tekrar dene.');
+      }
+    } catch (err: any) {
+      setError(err?.message || 'Sunucu bağlantısı koptu. Lütfen tekrar deneyin.');
+    } finally {
+      setAnalyzing(false);
+    }
+  };
 
   // File validator
   const processImageFile = (file: File) => {
@@ -141,7 +174,19 @@ export default function PhotoAnalysisTab({ fitnessGoal, onLogAnalyzedMeal, trigg
         <h2 className="text-2xl font-extrabold text-white flex items-center gap-2">
           <Camera className="w-6 h-6 text-emerald-400" /> Görsel Öğün & Fotoğraf Analizi
         </h2>
-        <p className="text-xs text-gray-500 mt-1">Yemek tabağınızın fotoğrafını yükleyin, malzemeler tespit edilsin ve porsiyona göre kalori çıkarsın</p>
+        <p className="text-xs text-gray-500 mt-1">
+          {mode === 'meal'
+            ? 'Yemek tabağınızın fotoğrafını yükleyin, malzemeler tespit edilsin ve porsiyona göre kalori çıkarsın'
+            : 'Dışarıdasın: restoranın menüsünü çek, bugün kalan hedefine en uygun yemekleri seçelim'}
+        </p>
+        <div className="mt-3 inline-flex p-1 rounded-xl bg-black/30 border border-white/5" role="tablist" aria-label="Fotoğraf türü">
+          {([['meal', 'Tabağım'], ['menu', 'Restoran menüsü']] as const).map(([id, label]) => (
+            <button key={id} type="button" role="tab" aria-selected={mode === id} onClick={() => switchMode(id)}
+              className={`px-3.5 min-h-[36px] rounded-lg text-xs font-bold ${mode === id ? 'bg-emerald-500 text-black' : 'text-gray-300'}`}>
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {error && (
@@ -216,19 +261,19 @@ export default function PhotoAnalysisTab({ fitnessGoal, onLogAnalyzedMeal, trigg
           </div>
 
           <button
-            onClick={analyzeMealPhoto}
+            onClick={mode === 'menu' ? analyzeMenu : analyzeMealPhoto}
             disabled={!imagePreview || analyzing}
             className="w-full py-3.5 bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40"
           >
             {analyzing ? (
               <>
                 <div className="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin"></div>
-                Görsel Yapay Zeka Süzüyor...
+                {mode === 'menu' ? 'Menü okunuyor...' : 'Görsel Yapay Zeka Süzüyor...'}
               </>
             ) : (
               <>
                 <Wand2 className="w-4 h-4 text-black fill-black" />
-                Öğünü Fotoğraftan Analiz Et
+                {mode === 'menu' ? 'Menüden bana uygun olanı seç' : 'Öğünü Fotoğraftan Analiz Et'}
               </>
             )}
           </button>
@@ -236,7 +281,16 @@ export default function PhotoAnalysisTab({ fitnessGoal, onLogAnalyzedMeal, trigg
 
         {/* ANALYSIS RESULT DETAILS */}
         <div className="xl:col-span-7 flex flex-col justify-center">
-          {analysis ? (
+          {mode === 'menu' && menu ? (
+            <MenuPicks
+              result={menu}
+              onLog={(p) => {
+                onLogAnalyzedMeal(p.name, p.calories, p.protein, p.carbs, p.fat);
+                tap('success');
+                triggerNotification(`🍽️ "${p.name}" öğünlerine eklendi (tahmini değerler).`);
+              }}
+            />
+          ) : analysis ? (
             <div className="bg-[#0E1116] p-6 rounded-2xl border border-white/5 space-y-6 relative animate-fade-in shadow-inner">
               <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/5 blur-3xl rounded-full"></div>
               
@@ -371,7 +425,11 @@ export default function PhotoAnalysisTab({ fitnessGoal, onLogAnalyzedMeal, trigg
             <div className="text-center py-12 border border-dashed border-white/5 bg-[#0F1117] rounded-2xl p-6">
               <Camera className="w-10 h-10 text-gray-600 mx-auto mb-3 animate-pulse" />
               <p className="text-sm font-semibold text-gray-400">Sonuç Rapor Ekranı</p>
-              <p className="text-xs text-gray-500 mt-1 max-w-[280px] mx-auto leading-relaxed">Öğünün fotoğrafını yükleyip analiz ettikten sonra toplam besin makroları ve malzeme dökümleri burada listelenecektir.</p>
+              <p className="text-xs text-gray-500 mt-1 max-w-[280px] mx-auto leading-relaxed">
+                {mode === 'menu'
+                  ? 'Menünün fotoğrafını yükleyince sana en uygun 3 yemek ve uzak durman gerekenler burada listelenecek.'
+                  : 'Öğünün fotoğrafını yükleyip analiz ettikten sonra toplam besin makroları ve malzeme dökümleri burada listelenecektir.'}
+              </p>
             </div>
           )}
         </div>
