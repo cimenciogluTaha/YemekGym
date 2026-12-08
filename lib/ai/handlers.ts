@@ -755,6 +755,27 @@ const RECEIPT_SCHEMA = S.obj({
 });
 
 /** Market fişi: ürünler, fiyatlar, market, tarih (Premium). Kişisel bilgiler okunmaz, görsel saklanmaz. */
+const EXPIRY_SCHEMA = S.obj({
+  date: S.str("Son kullanma / tavsiye edilen tüketim tarihi YYYY-AA-GG; yoksa ya da okunamıyorsa boş string"),
+});
+
+/** Ambalaj fotoğrafından son kullanma tarihi (SKT / TETT). Yalnızca tarih döner. */
+const readExpiry: Handler = async (body) => {
+  const image = parseImage(body.image);
+  if (!image) return bad("Fotoğraf okunamadı. 6 MB'den küçük bir JPEG, PNG veya WEBP görsel yükleyin.");
+  const prompt =
+    `Bu bir gıda ambalajının fotoğrafı. Üzerindeki son kullanma (SKT, S.K.T.) ya da tavsiye edilen tüketim (TETT) tarihini bul.\n` +
+    `Üretim tarihini (ÜT, Ü.T.) ASLA yazma. Yalnızca ay ve yıl varsa ayın son gününü yaz. Gün/ay sırası Türkiye'deki gibidir (GG.AA.YYYY).\n` +
+    `Tarih yoksa ya da emin değilsen boş string döndür; tahmin etme.`;
+  const r = await withFallback(
+    "SKT okuma",
+    () => generateJSON<any>({ system: system("Görevin: ambalajdan son kullanma tarihini okumak."), prompt, schema: EXPIRY_SCHEMA, image, temperature: 0 }),
+    () => null
+  );
+  const date = r.isAI && /^\d{4}-\d{2}-\d{2}$/.test(String(r.data?.date)) ? String(r.data.date) : "";
+  return ok({ isAI: r.isAI, date });
+};
+
 const scanReceipt: Handler = async (body) => {
   const image = parseImage(body.image);
   if (!image) return bad("Fiş fotoğrafı okunamadı. 6 MB'den küçük bir JPEG, PNG veya WEBP görsel yükleyin.");
@@ -851,6 +872,7 @@ const ACTIONS: Record<string, Handler> = {
   "analyze-shopping-list": analyzeShoppingList,
   "pantry-menu": pantryMenu,
   "scan-receipt": scanReceipt,
+  "read-expiry": readExpiry,
   "budget-list": budgetList,
   "generate-recipe": generateRecipe,
   "generate-workout": generateWorkout,

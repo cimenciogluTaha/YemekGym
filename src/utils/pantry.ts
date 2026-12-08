@@ -169,6 +169,45 @@ export function toPantry(names: string[], analysis: ListFood[], now = Date.now()
   });
 }
 
+/** Ambalaj miktarı: "500 g", "1 kg", "1,5 L", "4 x 125 g" → gram/ml; bilinmiyorsa 0 */
+export function parseQuantity(q: unknown): number {
+  const s = String(q ?? '').toLocaleLowerCase('tr-TR').replace(',', '.');
+  const m = /(?:(\d+)\s*[x×*]\s*)?(\d+(?:\.\d+)?)\s*(kg|gr|g|lt|l|ml|cl)(?![a-zçğıöşü])/.exec(s);
+  if (!m) return 0;
+  const n = (m[1] ? Number(m[1]) : 1) * Number(m[2]);
+  const mult = { kg: 1000, g: 1, gr: 1, l: 1000, lt: 1000, ml: 1, cl: 10 }[m[3] as 'kg'];
+  const v = Math.round(n * mult);
+  return v > 0 && v < 50_000 ? v : 0;
+}
+
+/** Barkodla bulunan paketli ürünü kilere çevirir (100 g değerleri × paket miktarı). */
+export function barcodeToPantry(
+  p: { name: string; brand?: string; kcal: number; p: number; c: number; f: number; packageGrams?: number },
+  now = Date.now(),
+): PantryItem {
+  const g = p.packageGrams || 0;
+  const k = g / 100;
+  const name = p.brand && !p.name.toLocaleLowerCase('tr-TR').includes(p.brand.toLocaleLowerCase('tr-TR')) ? `${p.brand} ${p.name}` : p.name;
+  return {
+    id: newId(now), name: name.slice(0, 80), grams: g, addedAt: now,
+    expiresAt: now + shelfLifeDays(p.name) * DAY,
+    calories: Math.round(p.kcal * k), protein: Math.round(p.p * k), carbs: Math.round(p.c * k), fat: Math.round(p.f * k),
+  };
+}
+
+/** Okunan/girilen SKT geçerli mi: geçmişte en fazla 30 gün, ileride en fazla 5 yıl. Geçerliyse gün sonu zamanı. */
+export function expiryFromISO(iso: string, now = Date.now()): number | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+  const [y, m, d] = iso.split('-').map(Number);
+  const t = new Date(y, m - 1, d, 23, 59).getTime();
+  if (new Date(t).getDate() !== d) return null; // 31 Şubat gibi
+  return t >= now - 30 * DAY && t <= now + 5 * 365 * DAY ? t : null;
+}
+
+export function setExpiry(items: PantryItem[], id: string, expiresAt: number): PantryItem[] {
+  return items.map((i) => (i.id === id ? { ...i, expiresAt } : i));
+}
+
 export const openPantry = (items: PantryItem[]) => items.filter((i) => i.closedAt == null);
 
 /** Kilerde süresi `withinDays` gün içinde dolan (ya da dolmuş) ürünler, en yakın önce */

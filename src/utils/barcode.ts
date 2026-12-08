@@ -2,6 +2,7 @@
 // (açık veritabanı, ODbL lisansı; değerler ürün ambalajındaki besin tablosundan girilir).
 import { Capacitor } from '@capacitor/core';
 import { microsFromOFF, type Micros } from './micros';
+import { parseQuantity } from './pantry';
 import { BarcodeScanner, BarcodeFormat } from '@capacitor-mlkit/barcode-scanning';
 
 export interface LabelProduct {
@@ -13,6 +14,8 @@ export interface LabelProduct {
   /** Mikro besinler, 100 g başına (ambalajda yazanlar) */
   m?: Micros;
   servingGrams?: number;
+  /** Paketin tamamı (g/ml), ambalajdaki miktardan; bilinmiyorsa yok */
+  packageGrams?: number;
   perMl: boolean;
 }
 
@@ -64,6 +67,7 @@ export async function lookupBarcode(code: string): Promise<LabelProduct> {
     m: microsFromOFF(n),
     kcal: Math.round(kcal), p: Math.round(prot * 10) / 10, c: Math.round(carb * 10) / 10, f: Math.round(fat * 10) / 10,
     servingGrams: Number.isFinite(serving) && serving > 0 && serving < 2000 ? serving : undefined,
+    packageGrams: parseQuantity(p.quantity) || undefined,
     perMl: /ml|l\b/i.test(String(p.quantity || '')) && !/g\b/i.test(String(p.quantity || '')),
   };
 }

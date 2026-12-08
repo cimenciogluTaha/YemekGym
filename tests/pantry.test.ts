@@ -113,3 +113,37 @@ test('listeye ekleme tekrarları atlar', () => {
   const l = addToList([{ id: '1', recipeName: 'x', name: '2 kg Pirinç', completed: false }], ['• Pirinç 1 kg', '- Yulaf 500 g', 'Yulaf'], 'Haftalık Program', NOW);
   assert.deepEqual(l.map((i) => i.name), ['2 kg Pirinç', 'Yulaf 500 g']);
 });
+
+import { parseQuantity, barcodeToPantry, expiryFromISO, setExpiry } from '../src/utils/pantry.ts';
+
+test('parseQuantity: ambalaj miktarları', () => {
+  assert.equal(parseQuantity('500 g'), 500);
+  assert.equal(parseQuantity('1 kg'), 1000);
+  assert.equal(parseQuantity('1,5 L'), 1500);
+  assert.equal(parseQuantity('4 x 125 g'), 500);
+  assert.equal(parseQuantity('33 cl'), 330);
+  assert.equal(parseQuantity(''), 0);
+  assert.equal(parseQuantity('bilinmiyor'), 0);
+});
+
+test('barcodeToPantry: 100 g değerleri paket miktarıyla çarpılır, marka eklenir', () => {
+  const now = Date.UTC(2026, 11, 9);
+  const it = barcodeToPantry({ name: 'Süzme Yoğurt', brand: 'Sütaş', kcal: 100, p: 8, c: 5, f: 5, packageGrams: 500 }, now);
+  assert.equal(it.name, 'Sütaş Süzme Yoğurt');
+  assert.equal(it.calories, 500);
+  assert.equal(it.protein, 40);
+  assert.ok(it.expiresAt > now);
+  assert.equal(barcodeToPantry({ name: 'X', kcal: 100, p: 1, c: 1, f: 1 }, now).calories, 0);
+});
+
+test('expiryFromISO: geçersiz ve uçuk tarihleri reddeder', () => {
+  const now = new Date(2026, 11, 9).getTime();
+  assert.ok(expiryFromISO('2026-12-20', now));
+  assert.equal(expiryFromISO('2026-02-31', now), null);
+  assert.equal(expiryFromISO('2020-01-01', now), null);
+  assert.equal(expiryFromISO('2040-01-01', now), null);
+  assert.equal(expiryFromISO('20-12-2026', now), null);
+  const t = expiryFromISO('2026-12-20', now)!;
+  const items = [{ id: 'a', expiresAt: 1 }, { id: 'b', expiresAt: 2 }] as any;
+  assert.deepEqual(setExpiry(items, 'b', t).map((i: any) => i.expiresAt), [1, t]);
+});

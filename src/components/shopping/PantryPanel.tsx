@@ -1,12 +1,73 @@
-import { useState, type FormEvent } from 'react';
-import { Archive, Check, Trash2, Plus, AlertTriangle, Recycle } from 'lucide-react';
+import { useRef, useState, type FormEvent } from 'react';
+import { Archive, Check, Trash2, Plus, AlertTriangle, Recycle, ScanBarcode, Camera, Loader2, CalendarDays } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { closeItem, daysLeft, expiringSoon, openPantry, toPantry, wasteSummary, type PantryItem } from '../../utils/pantry';
+import { barcodeToPantry, closeItem, daysLeft, expiryFromISO, expiringSoon, openPantry, setExpiry, toPantry, wasteSummary, type PantryItem } from '../../utils/pantry';
+import { canScanBarcode, lookupBarcode, scanBarcode } from '../../utils/barcode';
+import { callAI } from '../../utils/aiClient';
+import { downscale } from '../../utils/image';
 import { card, btn, field, tl } from './ui';
 
 /** Kiler: alınan ürünler, son kullanma, kullanıldı / çöpe gitti ve aylık israf özeti */
 export default function PantryPanel({ pantry, setPantry }: { pantry: PantryItem[]; setPantry: (p: PantryItem[]) => void }) {
   const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [reading, setReading] = useState(false);
+  const photoRef = useRef<HTMLInputElement>(null);
+  const isoOf = (t: number) => {
+    const d = new Date(t), p = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  };
+
+  // Barkod: Open Food Facts'te bulunursa paket miktarı ve besin değerleriyle eklenir
+  const addByBarcode = async () => {
+    let code: string | null = null;
+    try { code = await scanBarcode(); } catch (e: any) {
+      if (!/cancel/i.test(e?.message || '')) toast.error(e?.message || 'Tarama başarısız.');
+      return;
+    }
+    if (!code) return;
+    setBusy(true);
+    try {
+      const p = await lookupBarcode(code);
+      const item = barcodeToPantry(p);
+      setPantry([...pantry, item]);
+      setEditing(item.id);
+      toast.success(`${item.name} kilere eklendi. Son kullanma tarihini aşağıdan girebilirsin.`);
+    } catch (e: any) {
+      if (e?.productName) {
+        const [item] = toPantry([e.productName], []);
+        setPantry([...pantry, item]);
+        setEditing(item.id);
+        toast(`${item.name} eklendi (besin değeri yok).`);
+      } else toast.error(e?.message || 'Ürün bulunamadı.');
+    } finally { setBusy(false); }
+  };
+
+  const applyExpiry = (id: string, iso: string) => {
+    const t = expiryFromISO(iso);
+    if (!t) { toast.error('Geçerli bir tarih gir (en fazla 5 yıl sonrası).'); return; }
+    setPantry(setExpiry(pantry, id, t));
+    setEditing(null);
+    toast.success('Son kullanma tarihi kaydedildi.');
+  };
+
+  // Ambalaj fotoğrafından SKT: yalnızca tarih okunur, fotoğraf saklanmaz
+  const readPhoto = async (file?: File) => {
+    if (!file || !editing) return;
+    setReading(true);
+    try {
+      const image = await downscale(file, 1280);
+      const data = await callAI<any>('read-expiry', { image });
+      if (data?.date && expiryFromISO(data.date)) applyExpiry(editing, data.date);
+      else toast.error('Tarih okunamadı. Tarihi yakından, net çek ya da elle gir.');
+    } catch (e: any) {
+      toast.error(e?.message || 'Tarih okunamadı.');
+    } finally {
+      setReading(false);
+      if (photoRef.current) photoRef.current.value = '';
+    }
+  };
   const open = openPantry(pantry).sort((a, b) => a.expiresAt - b.expiresAt);
   const expiring = expiringSoon(pantry);
   const waste = wasteSummary(pantry);
@@ -44,21 +105,30 @@ export default function PantryPanel({ pantry, setPantry }: { pantry: PantryItem[
           <h3 className="font-extrabold text-white text-sm uppercase tracking-wider flex items-center gap-2">
             <Archive className="w-5 h-5 text-emerald-400" /> Kilerim ({open.length})
           </h3>
-          <p className="text-[11px] text-gray-400 mt-1">Son kullanma tarihleri ürün türüne göre tahminidir; bir gün önce telefonuna bildirim gelir.</p>
+          <p className="text-[11px] text-gray-400 mt-1">Son kullanma tarihleri ürün türüne göre tahmin edilir; tarihe dokunup elle girebilir ya da ambalajdan okutabilirsin. Bir gün önce telefonuna bildirim gelir.</p>
         </div>
         <form onSubmit={add} className="flex gap-2">
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Elindeki ürünü ekle, örn. 1 kg yoğurt" className={field} aria-label="Kilere ürün ekle" />
           <button type="submit" className={`${btn} bg-emerald-500 hover:bg-emerald-400 text-black`} aria-label="Ekle"><Plus className="w-4 h-4" /></button>
+          {canScanBarcode() && (
+            <button type="button" onClick={addByBarcode} disabled={busy} className={`${btn} bg-white/5 text-gray-200`} aria-label="Barkodla ekle" title="Barkodla ekle">
+              {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <ScanBarcode className="w-4 h-4" />}
+            </button>
+          )}
         </form>
+        <input ref={photoRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => readPhoto(e.target.files?.[0])} />
 
         {open.length ? (
           <div className="space-y-1.5 max-h-[420px] overflow-y-auto pr-1">
             {open.map((i) => (
-              <div key={i.id} className="flex items-center justify-between gap-2 p-3 rounded-xl bg-[#0A0C10]/40 border border-white/5">
+              <div key={i.id} className="p-3 rounded-xl bg-[#0A0C10]/40 border border-white/5">
+              <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <div className="text-[12px] text-white font-medium truncate">{i.name}</div>
                   <div className="flex items-center gap-1.5 mt-1">
-                    {badge(i)}
+                    <button type="button" onClick={() => setEditing(editing === i.id ? null : i.id)} aria-label={`${i.name} son kullanma tarihini değiştir`} className="flex items-center gap-1">
+                      {badge(i)}<CalendarDays className="w-3 h-3 text-gray-500" aria-hidden />
+                    </button>
                     {i.calories > 0 && <span className="text-[10px] text-gray-500">{i.calories} kcal · {i.protein} g P</span>}
                     {i.price ? <span className="text-[10px] text-gray-500">· {tl(i.price)}</span> : null}
                   </div>
@@ -67,6 +137,17 @@ export default function PantryPanel({ pantry, setPantry }: { pantry: PantryItem[
                   <button onClick={() => close(i, false)} aria-label={`${i.name} kullanıldı`} title="Kullandım" className={`${btn} py-1.5 bg-emerald-500/15 text-emerald-300`}><Check className="w-4 h-4" /></button>
                   <button onClick={() => close(i, true)} aria-label={`${i.name} çöpe gitti`} title="Çöpe gitti" className={`${btn} py-1.5 bg-red-500/10 text-red-300`}><Trash2 className="w-4 h-4" /></button>
                 </div>
+              </div>
+              {editing === i.id && (
+                <div className="mt-2 pt-2 border-t border-white/5 flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] text-gray-400">Son kullanma:</span>
+                  <input type="date" defaultValue={isoOf(i.expiresAt)} onChange={(e) => expiryFromISO(e.target.value) && applyExpiry(i.id, e.target.value)}
+                    className="bg-black/30 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-white" aria-label="Son kullanma tarihi" />
+                  <button type="button" onClick={() => photoRef.current?.click()} disabled={reading} className={`${btn} py-1.5 bg-white/5 text-gray-200 text-[11px] flex items-center gap-1`}>
+                    {reading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Camera className="w-3.5 h-3.5" />} Ambalajdan oku
+                  </button>
+                </div>
+              )}
               </div>
             ))}
           </div>

@@ -17,6 +17,7 @@ export type AIAction =
   | 'analyze-shopping-list'
   | 'pantry-menu'
   | 'scan-receipt'
+  | 'read-expiry'
   | 'budget-list';
 
 export const PROFILE_STORAGE_KEY = 'vitacore_user_profile';
