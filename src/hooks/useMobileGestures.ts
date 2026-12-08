@@ -6,7 +6,7 @@ function insideScrollable(el: EventTarget | null): boolean {
   while (n && n !== document.body) {
     const tag = n.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'CANVAS' || tag === 'svg') return true;
-    if (n.classList?.contains('recharts-wrapper') || n.dataset?.noSwipe !== undefined) return true;
+    if (n.dataset?.noSwipe !== undefined) return true;
     const ox = getComputedStyle(n).overflowX;
     if ((ox === 'auto' || ox === 'scroll') && n.scrollWidth > n.clientWidth + 4) return true;
     n = n.parentElement;

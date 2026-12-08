@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
+import { BarChartLite } from './MiniCharts';
 import { Target } from 'lucide-react';
 import { StreaksCard } from './HabitCards';
 
@@ -50,20 +50,17 @@ export default function DashboardStats({ stepsCount, calorieGoal }: { stepsCount
           <Target className="w-5 h-5 text-indigo-400" /> Haftalık Performans (Adım & Kalori)
         </h3>
         
-        <div className="flex-1 mt-4 w-full h-[250px] min-h-[250px]">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={weeklyData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-              <XAxis dataKey="name" tick={{fill: '#9CA3AF', fontSize: 12}} axisLine={false} tickLine={false} />
-              <YAxis yAxisId="left" tick={{fill: '#9CA3AF', fontSize: 12}} axisLine={false} tickLine={false} />
-              <YAxis yAxisId="right" orientation="right" tick={{fill: '#9CA3AF', fontSize: 12}} axisLine={false} tickLine={false} />
-              <Tooltip 
-                contentStyle={{ backgroundColor: '#1A1D25', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', color: '#fff' }}
-                itemStyle={{ color: '#E5E7EB' }}
-              />
-              <Bar yAxisId="left" dataKey="kalori" fill="#C9DCCD" radius={[8, 8, 0, 0]} name="Kalori Alımı" />
-              <Bar yAxisId="right" dataKey="adim" fill="#2E5B43" radius={[8, 8, 0, 0]} name="Atılan Adım" />
-            </BarChart>
-          </ResponsiveContainer>
+        <div className="flex-1 mt-2 w-full">
+          <BarChartLite
+            ariaLabel="Son 7 günün kalori alımı ve adım sayısı"
+            labels={weeklyData.map((d) => d.name)}
+            values={[weeklyData.map((d) => d.kalori || null), weeklyData.map((d) => d.adim || null)]}
+            series={[
+              { name: 'Kalori', color: '#C9DCCD', format: (v) => `${Math.round(v).toLocaleString('tr-TR')} kcal` },
+              { name: 'Adım', color: '#2E5B43', format: (v) => Math.round(v).toLocaleString('tr-TR') },
+            ]}
+            height={200}
+          />
         </div>
       </div>
       

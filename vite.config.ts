@@ -79,7 +79,6 @@ export default defineConfig(() => {
             if (!id.includes('node_modules')) return undefined;
             if (/[\\/]node_modules[\\/](react|react-dom|scheduler|lucide-react|react-hot-toast)[\\/]/.test(id)) return 'vendor';
             if (/[\\/]node_modules[\\/](@firebase|firebase)[\\/]/.test(id)) return 'firebase';
-            if (/[\\/]node_modules[\\/](recharts|d3-[^\\/]+|victory-vendor|recharts-scale)[\\/]/.test(id)) return 'charts';
             return undefined;
           }
         }

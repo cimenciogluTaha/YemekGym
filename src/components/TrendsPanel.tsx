@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ResponsiveContainer, BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
+import { BarChartLite, LineChartLite } from './MiniCharts';
 import { TrendingUp, RefreshCw, Info } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { callAI } from '../utils/aiClient';
@@ -118,31 +118,33 @@ export default function TrendsPanel() {
         ))}
       </div>
 
-      <div className="h-48">
+      <div className="min-h-48">
         {values.length === 0 ? (
-          <div className="h-full flex items-center justify-center text-xs text-gray-500 text-center px-6">
+          <div className="h-48 flex items-center justify-center text-xs text-gray-500 text-center px-6">
             Bu dönem için {meta.label.toLocaleLowerCase('tr-TR')} verisi yok.
           </div>
         ) : (
-          <ResponsiveContainer width="100%" height="100%">
-            {meta.kind === 'bar' ? (
-              <BarChart data={series} margin={{ top: 5, right: 5, left: -15, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
-                <XAxis dataKey="date" tick={{ fill: '#6B7280', fontSize: 10 }} tickLine={false} axisLine={false} interval={range === 30 ? 4 : 0} />
-                <YAxis tick={{ fill: '#6B7280', fontSize: 10 }} tickLine={false} axisLine={false} tickFormatter={(v) => (metric === 'sleepMinutes' ? `${Math.round(v / 60)}s` : v >= 1000 ? `${Math.round(v / 1000)}k` : v)} />
-                <Tooltip cursor={{ fill: 'rgba(255,255,255,0.04)' }} contentStyle={{ background: '#0F1117', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12, fontSize: 12 }} formatter={(v: any) => [fmt(Number(v)), meta.label]} />
-                <Bar dataKey="value" fill={meta.color} radius={[6, 6, 0, 0]} />
-              </BarChart>
-            ) : (
-              <LineChart data={series} margin={{ top: 5, right: 5, left: -15, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
-                <XAxis dataKey="date" tick={{ fill: '#6B7280', fontSize: 10 }} tickLine={false} axisLine={false} interval={range === 30 ? 4 : 0} />
-                <YAxis domain={['dataMin - 2', 'dataMax + 2']} tick={{ fill: '#6B7280', fontSize: 10 }} tickLine={false} axisLine={false} />
-                <Tooltip contentStyle={{ background: '#0F1117', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12, fontSize: 12 }} formatter={(v: any) => [fmt(Number(v)), meta.label]} />
-                <Line type="monotone" dataKey="value" stroke={meta.color} strokeWidth={2.5} dot={{ r: 3 }} connectNulls />
-              </LineChart>
-            )}
-          </ResponsiveContainer>
+          <div key={metric + range}>{meta.kind === 'bar' ? (
+            <BarChartLite
+              ariaLabel={`Son ${range} gün ${meta.label}`}
+              labels={series.map((s) => s.date)}
+              values={[series.map((s) => s.value)]}
+              series={[{ name: meta.label, color: meta.color, format: fmt }]}
+              labelEvery={range === 30 ? 5 : 1}
+              height={150}
+            />
+          ) : (
+            <LineChartLite
+              ariaLabel={`Son ${range} gün ${meta.label}`}
+              labels={series.map((s) => s.date)}
+              values={series.map((s) => s.value)}
+              color={meta.color}
+              name={meta.label}
+              format={fmt}
+              labelEvery={range === 30 ? 5 : 1}
+              height={150}
+            />
+          )}</div>
         )}
       </div>
       {avg !== null && <p className="text-[11px] text-gray-400">Ortalama: <span className="text-white font-bold">{fmt(avg)}</span> ({values.length} gün)</p>}
