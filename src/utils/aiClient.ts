@@ -49,7 +49,7 @@ export function buildUserContext() {
   const uid = auth.currentUser?.uid ?? null;
   const profile = storedProfile && (storedProfile.uid ?? null) === uid
     ? { age: storedProfile.age, gender: storedProfile.gender, height: storedProfile.height,
-        weight: storedProfile.weight, targetWeight: storedProfile.targetWeight, activityLevel: storedProfile.activityLevel }
+        weight: Number(localStorage.getItem('vitacore_current_weight')) || storedProfile.weight, targetWeight: storedProfile.targetWeight, activityLevel: storedProfile.activityLevel }
     : undefined;
 
   const date = todayKey();

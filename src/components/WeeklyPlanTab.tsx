@@ -7,11 +7,18 @@ import { callAI } from '../utils/aiClient';
 import { getPlanLocal, savePlan, syncPlan, type SavedPlan, type WeeklyPlan, type PlanMeal } from '../utils/userData';
 import { todayActiveCalories } from '../utils/health';
 import { addToList, readJSON, writeJSON, SHOPPING_KEY, type ShoppingItem } from '../utils/pantry';
-import { LOCALE } from '../i18n';
+import { LANG, LOCALE } from '../i18n';
+import { planInOtherLanguage } from '../utils/planLang';
+import PlanCheckIn, { planVerdict } from './PlanCheckIn';
+import { scalePlan } from '../utils/planAdjust';
+import { usePremium } from '../utils/premium';
 
 interface WeeklyPlanTabProps {
   onAddFoods: (foods: { name: string; calories: number; protein: number; carbs: number; fat: number }[]) => void;
   onLogWorkout: (name: string, durationMin: number, calories: number) => void;
+  calorieGoal: number;
+  onWeightUpdated: (kg: number) => void;
+  onApplyCalorieGoal: (kcal: number) => void;
 }
 
 const DAYS = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
@@ -32,7 +39,7 @@ export function wearableBonus(): number {
   return active > 300 ? Math.min(600, Math.round(((active - 300) * 0.5) / 10) * 10) : 0;
 }
 
-export default function WeeklyPlanTab({ onAddFoods, onLogWorkout }: WeeklyPlanTabProps) {
+export default function WeeklyPlanTab({ onAddFoods, onLogWorkout, calorieGoal, onWeightUpdated, onApplyCalorieGoal }: WeeklyPlanTabProps) {
   const [saved, setSaved] = useState<SavedPlan | null>(() => getPlanLocal());
   const [selectedDay, setSelectedDay] = useState(todayName());
   const [loading, setLoading] = useState(false);
@@ -52,7 +59,9 @@ export default function WeeklyPlanTab({ onAddFoods, onLogWorkout }: WeeklyPlanTa
     });
   }, []);
 
-  const plan: WeeklyPlan | null = saved?.plan ?? null;
+  const { plan, factor } = useMemo<{ plan: WeeklyPlan | null; factor: number }>(
+    () => (saved ? scalePlan(saved.plan, saved.calories) : { plan: null, factor: 1 }), [saved]);
+  const portion = Math.round((factor - 1) * 100);
   const day = useMemo(() => plan?.days.find((d) => d.day === selectedDay) ?? plan?.days[0], [plan, selectedDay]);
   const bonus = selectedDay === todayName() ? wearableBonus() : 0;
   const dayTotal = (meals: PlanMeal[]) => meals.reduce((a, m) => a + m.calories, 0);
@@ -62,9 +71,13 @@ export default function WeeklyPlanTab({ onAddFoods, onLogWorkout }: WeeklyPlanTa
     setError('');
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
     try {
-      const data = await callAI<{ plan: WeeklyPlan; isAI: boolean; error?: string }>('generate-weekly-plan', settings);
+      // Tartıya göre ayarlanmış hedef varsa yeni program da onu esas alır
+      const data = await callAI<{ plan: WeeklyPlan; isAI: boolean; error?: string }>('generate-weekly-plan', { ...settings, ...(saved?.calories ? { calorieTarget: saved.calories } : {}) });
       if (!data.plan?.days?.length) throw new Error('Program oluşturulamadı.');
-      const next: SavedPlan = { plan: data.plan, createdAt: new Date().toISOString(), isAI: data.isAI, settings, done: [] };
+      const next: SavedPlan = { plan: data.plan, createdAt: new Date().toISOString(), isAI: data.isAI, lang: LANG, settings, done: [] };
+      // Hedef pek değişmediyse tartı dönemi sürer; yoksa her yeni programda sayım baştan başlardı
+      if (saved?.calories) next.calories = saved.calories;
+      if (saved && Math.abs((next.calories ?? data.plan.dailyCalories) - (saved.calories ?? saved.plan.dailyCalories)) <= 100) next.since = saved.since ?? saved.createdAt;
       setSaved(next);
       setShowForm(false);
       setSelectedDay(todayName());
@@ -76,6 +89,15 @@ export default function WeeklyPlanTab({ onAddFoods, onLogWorkout }: WeeklyPlanTa
     } finally {
       setLoading(false);
     }
+  };
+
+  const applyCalories = async (kcal: number) => {
+    if (!saved) return;
+    const next: SavedPlan = { ...saved, calories: kcal, since: new Date().toISOString() };
+    setSaved(next);
+    onApplyCalorieGoal(kcal);
+    toast.success(`Program günde ${kcal.toLocaleString(LOCALE)} kcal olarak güncellendi`);
+    await savePlan(next);
   };
 
   const addMeal = (m: PlanMeal) => {
@@ -203,6 +225,16 @@ export default function WeeklyPlanTab({ onAddFoods, onLogWorkout }: WeeklyPlanTa
 
       {plan && day && (
         <>
+          {saved && planInOtherLanguage(saved, LANG) && (
+            <div className="bg-amber-500/10 border border-amber-500/20 rounded-3xl p-5 space-y-3">
+              <p className="text-sm text-gray-200">Bu program başka bir dilde hazırlanmış. Yenilersen öğünler ve antrenmanlar seçtiğin dilde yazılır.</p>
+              <button onClick={generate} disabled={loading} className="min-h-11 px-4 rounded-xl text-sm font-bold bg-emerald-500 text-black disabled:opacity-60 flex items-center gap-2 cursor-pointer">
+                <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /> <span>Programı bu dilde yenile</span>
+              </button>
+              {error && !showForm && <p className="text-xs text-rose-300">{error}</p>}
+            </div>
+          )}
+
           {/* Özet + hedefler */}
           <div className="bg-[#15181F] p-5 rounded-3xl border border-white/5 space-y-3">
             <p className="text-sm text-gray-300 leading-relaxed">{plan.summary}</p>
@@ -220,6 +252,8 @@ export default function WeeklyPlanTab({ onAddFoods, onLogWorkout }: WeeklyPlanTa
               ))}
             </div>
           </div>
+
+          {saved && <PlanCheckIn saved={saved} calorieGoal={calorieGoal} onWeightUpdated={onWeightUpdated} onApply={applyCalories} />}
 
           {/* Gün seçici */}
           <div className="flex gap-2 overflow-x-auto pb-1">
@@ -248,6 +282,12 @@ export default function WeeklyPlanTab({ onAddFoods, onLogWorkout }: WeeklyPlanTa
                 <span className="flex items-center gap-2"><Utensils className="w-4 h-4 text-emerald-400" /> {day.day} öğünleri</span>
                 <span className="text-gray-500 normal-case">{dayTotal(day.meals)} kcal</span>
               </h3>
+              {Math.abs(portion) >= 3 && (
+                <p className="text-xs text-gray-400">
+                  {portion < 0 ? `Porsiyonları yaklaşık %${-portion} küçült; kaloriler buna göre hesaplandı.` : `Porsiyonları yaklaşık %${portion} büyüt; kaloriler buna göre hesaplandı.`}
+                  {Math.abs(portion) >= 15 && <span> Fark büyüdü, yeni program oluşturman daha iyi olur.</span>}
+                </p>
+              )}
               {bonus > 0 && (
                 <div className="flex items-start gap-2 text-[11px] text-sky-300 bg-sky-500/10 border border-sky-500/20 rounded-xl p-2.5">
                   <Watch className="w-4 h-4 shrink-0" />
@@ -322,10 +362,12 @@ export default function WeeklyPlanTab({ onAddFoods, onLogWorkout }: WeeklyPlanTa
 }
 
 /** Özet ekranı için bugünün planı kartı. */
-export function TodayPlanCard({ onOpen }: { onOpen: () => void }) {
+export function TodayPlanCard({ onOpen, calorieGoal, currentWeight }: { onOpen: () => void; calorieGoal: number; currentWeight: number }) {
   const [saved, setSaved] = useState<SavedPlan | null>(() => getPlanLocal());
   useEffect(() => { syncPlan().then(setSaved); }, []);
-  const day = saved?.plan.days.find((d) => d.day === todayName());
+  const premium = usePremium();
+  const day = saved && scalePlan(saved.plan, saved.calories).plan.days.find((d) => d.day === todayName());
+  const ready = useMemo(() => !!saved && premium.isPremium && planVerdict(saved, calorieGoal).kind === 'change', [saved, premium.isPremium, calorieGoal, currentWeight]);
   const bonus = wearableBonus();
 
   return (
@@ -345,6 +387,7 @@ export function TodayPlanCard({ onOpen }: { onOpen: () => void }) {
             ) : (
               <p className="text-sm text-white font-bold">Haftalık diyet ve antrenman programını oluştur</p>
             )}
+            {ready && <p className="text-xs text-emerald-400 font-semibold">Tartına göre yeni kalori önerin hazır</p>}
             {day && bonus > 0 && <p className="text-[10px] text-sky-300">Saatine göre bugün +{bonus} kcal ekleyebilirsin</p>}
           </div>
         </div>

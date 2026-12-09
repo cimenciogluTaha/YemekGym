@@ -64,6 +64,7 @@ const seedDuel = () => env.withSecurityRulesDisabled((c) => setDoc(doc(c.firesto
 await t("Düello başlatılır", () => setDoc(doc(db("bob"), "duels/d2"), duel()), true);
 await t("Puanlı düello başlatılamaz", () => setDoc(doc(db("bob"), "duels/d2"), duel({ challengerScore: 999 })), false);
 await t("Başkası adına düello başlatılamaz", () => setDoc(doc(db("bob"), "duels/d2"), duel({ challengerId: "carol" })), false);
+await t("Düello tarihi uydurulamaz", () => setDoc(doc(db("bob"), "duels/d3"), duel({ createdAt: new Date(Date.now() + 9e9) })), false);
 await t("Düello puanı elle değiştirilemez", async () => { await seedDuel(); return updateDoc(doc(db("alice"), "duels/d1"), { challengedScore: 500 }); }, false);
 await t("Düello tarafları değiştirilemez", async () => { await seedDuel(); return updateDoc(doc(db("alice"), "duels/d1"), { challengerId: "carol" }); }, false);
 await t("Düello bitirilebilir", async () => { await seedDuel(); return updateDoc(doc(db("alice"), "duels/d1"), { status: "finished" }); }, true);
@@ -71,6 +72,7 @@ await t("Yabancı düelloyu göremez", async () => { await seedDuel(); return im
 await t("Arkadaşlık isteği gönderilir", () => setDoc(doc(db("bob"), "friendRequests/f1"), { senderId: "bob", receiverId: "alice", status: "pending", createdAt: serverTimestamp() }), true);
 await t("Kabul edilmiş istek uydurulamaz", () => setDoc(doc(db("bob"), "friendRequests/f1"), { senderId: "bob", receiverId: "alice", status: "accepted" }), false);
 await t("İsteğe fazla alan eklenemez", () => setDoc(doc(db("bob"), "friendRequests/f1"), { senderId: "bob", receiverId: "alice", status: "pending", note: "x".repeat(5000) }), false);
+await t("İstek tarihi uydurulamaz", () => setDoc(doc(db("bob"), "friendRequests/f9"), { senderId: "bob", receiverId: "alice", status: "pending", createdAt: new Date(Date.now() + 9e9) }), false);
 const bk = (extra = {}) => ({ data: { vitacore_period_logs: "[]" }, updatedAt: 1, version: 1, ...extra });
 await t("Kendi yedeğini yazar", () => setDoc(doc(db("bob"), "users/bob/backup/local"), bk()), true);
 await t("Kendi yedeğini okur", async () => { await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), "users/bob/backup/local"), bk())); return import("firebase/firestore").then(m => m.getDoc(doc(db("bob"), "users/bob/backup/local"))); }, true);

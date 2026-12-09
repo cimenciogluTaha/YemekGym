@@ -146,7 +146,7 @@ export async function handleCommunityPrices(body: any, authorization?: string | 
   const user = await verifyFirebaseUser(authorization);
   if (!user) return { status: 401, body: { error: "Giriş gerekli." } };
   const op = String(body?.op ?? "") as keyof typeof LIMITS;
-  if (!(op in LIMITS)) return { status: 400, body: { error: "Geçersiz istek." } };
+  if (!Object.hasOwn(LIMITS, op)) return { status: 400, body: { error: "Geçersiz istek." } };
   // Silme, özellik kapalıyken de çalışır (daha önce paylaşılmış veri kalmasın)
   if (op !== "delete" && !communityEnabled()) return { status: 200, body: { disabled: true } };
   if (!serviceAccountConfigured()) return { status: 200, body: { disabled: true } };

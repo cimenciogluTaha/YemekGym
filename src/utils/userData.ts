@@ -114,7 +114,13 @@ export interface SavedPlan {
   plan: WeeklyPlan;
   createdAt: string;
   isAI: boolean;
+  /** Metinlerin dili (eski kayıtlarda yok) */
+  lang?: 'tr' | 'en';
   settings: Record<string, unknown>;
+  /** Tartıya göre ayarlanan günlük kalori (yoksa programın kendi değeri geçerli) */
+  calories?: number;
+  /** Bugünkü kalori hedefinin başladığı an (ISO): tartılar buradan itibaren değerlendirilir */
+  since?: string;
   /** Tamamlanan antrenman günleri (gün adı) */
   done?: string[];
 }

@@ -599,7 +599,14 @@ const generateWeeklyPlan: Handler = async (body, ctx) => {
   const equipment = text(body.equipment, "Spor salonu", 60);
   const level = text(body.level, "Orta", 30);
   const preferences = text(body.preferences, "", 400);
-  const targets = computeTargets(ctx.profile ?? {});
+  const formula = computeTargets(ctx.profile ?? {});
+  const asked = Math.round(Number(body.calorieTarget));
+  // Tartıya göre ayarlanmış hedef; güvenli aralık dışındaki değerler yok sayılır
+  const adjusted = asked >= 1200 && asked <= 6000 ? asked : null;
+  const ratio = adjusted && formula ? adjusted / formula.calories : 1;
+  const targets = adjusted && formula
+    ? { ...formula, calories: adjusted, carbs: Math.round(formula.carbs * ratio), fat: Math.round(formula.fat * ratio), protein: Math.round(formula.protein * ratio) }
+    : formula;
   const prompt =
     `Bu kullanıcı için 7 günlük (Pazartesi-Pazar) diyet ve antrenman programı hazırla.\n` +
     `Haftada ${daysPerWeek} antrenman günü, kalan günler dinlenme/aktif dinlenme. Seviye: ${level}. Ekipman: ${equipment}.\n` +
@@ -610,7 +617,8 @@ const generateWeeklyPlan: Handler = async (body, ctx) => {
     `akıllı saat verisi (dinlenik nabız, uyku) toparlanmanın zayıf olduğunu gösteriyorsa yoğunluğu düşür. ` +
     `Koçun hatırladıklarındaki alerji, intolerans, sevmediği yiyecek ve sakatlıklara KESİNLİKLE uy (sevmediği yiyeceği hiçbir öğünde ve alışveriş listesinde kullanma; sakat bölgeye yük bindiren hareket yerine alternatif ver). ` +
     `Yanıtı kısa tut: öğün adları kısa, her antrenmanda en fazla 6 hareket.` +
-    contextBlock(ctx);
+    contextBlock(ctx) +
+    (adjusted ? `\n\nGÜNLÜK KALORİ HEDEFİ: ${adjusted} kcal. Bu değer kullanıcının tartı kayıtlarına göre ayarlandı; formülle hesaplanan kalori yerine BUNU esas al.` : "");
 
   const r = await withFallback(
     "haftalık program",

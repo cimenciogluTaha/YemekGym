@@ -13,6 +13,7 @@ export type PremiumPlan = 'trial' | 'invite' | 'premium';
 
 /** Hangi özellikler premium? Değiştirmek için yalnızca bu listeyi düzenle. */
 export const PREMIUM_FEATURES = {
+  autoplan: 'Haftalık programın tartıya göre ayarlanması',
   charts: 'Biyometrik grafikler',
   sleep: 'Sirkadyen ritim ve uyku analizi',
   prices: 'Fiş tarama, market fiyat karşılaştırma ve bütçe listesi',

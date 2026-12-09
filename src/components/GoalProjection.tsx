@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
 import { Target, TrendingDown, TrendingUp, Minus, CalendarCheck, Info, Gauge } from 'lucide-react';
-import { weightTrend, projectGoal, adaptiveTarget, type WeightPoint } from '../utils/progress';
+import { entryTime, weightTrend, projectGoal, adaptiveTarget, type WeightPoint } from '../utils/progress';
 import { readLog, daysAgo } from '../utils/logStore';
 import { PROFILE_STORAGE_KEY } from '../utils/aiClient';
 import { LOCALE } from '../i18n';
@@ -26,7 +26,11 @@ export default function GoalProjection({ currentWeight, calorieGoal, onApplyGoal
   const trend = useMemo(() => weightTrend(history), [history]);
   const p = target ? projectGoal(currentWeight, target, trend) : null;
   const direction: -1 | 0 | 1 = !target || Math.abs(target - currentWeight) < 0.5 ? 0 : target < currentWeight ? -1 : 1;
-  const adapt = useMemo(() => adaptiveTarget(recentIntakes(), trend, direction), [trend, direction]);
+  // Kalori kayıtları son 28 günden geldiği için tartı eğilimi de aynı dönemden alınır
+  const adapt = useMemo(() => {
+    const from = Date.now() - 29 * 86_400_000;
+    return adaptiveTarget(recentIntakes(), weightTrend(history.filter((e) => (entryTime(e) ?? 0) >= from)), direction);
+  }, [history, direction]);
   const fmtDate = (d: Date) => d.toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' });
   const TrendIcon = !trend ? Minus : trend.perDay < 0 ? TrendingDown : TrendingUp;
 

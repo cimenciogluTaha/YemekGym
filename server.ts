@@ -44,8 +44,10 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, "0.0.0.0", () => {
-    console.log(`Server running at http://0.0.0.0:${PORT}`);
+  // Geliştirme sunucusu aynı ağdaki başka cihazlara açılmaz (kaynak dosyaları sunar)
+  const host = process.env.NODE_ENV === "production" ? "0.0.0.0" : "127.0.0.1";
+  app.listen(PORT, host, () => {
+    console.log(`Server running at http://${host}:${PORT}`);
   });
 }
 

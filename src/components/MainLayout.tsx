@@ -40,6 +40,7 @@ import DailySupplements from './DailySupplements';
 import WaterTracker from './WaterTracker';
 import MacroVessels from './MacroVessels';
 import StepsTracker from './StepsTracker';
+import { macrosFor, type MacroGoals } from '../utils/planAdjust';
 import DeviceSync from './DeviceSync';
 import WeeklyPlanTab, { TodayPlanCard } from './WeeklyPlanTab';
 import { QuickAddCard, WeeklyReportCard } from './HabitCards';
@@ -464,6 +465,20 @@ export default function MainLayout() {
     if (!uid || goalUnset || !(kcal >= 1000 && kcal <= 6000)) return;
     fsSetDoc(fsDoc(db, 'users', uid), { calGoal: kcal, calorieGoal: kcal, updatedAt: new Date().toISOString() }, { merge: true })
       .catch(() => { /* çevrimdışı: yerel hedef yine geçerli */ });
+  };
+
+  // Haftalık program tartıya göre güncellendi: günlük kalori ve makro hedefleri de değişir
+  const applyPlanCalories = (kcal: number) => {
+    let prev: MacroGoals = macroGoal;
+    try { prev = { ...macroGoal, ...JSON.parse(localStorage.getItem('vitacore_profile_macros') || '{}') }; } catch { /* yok say */ }
+    const macros = macrosFor(kcal, prev);
+    localStorage.setItem('vitacore_profile_macros', JSON.stringify(macros));
+    setDailyLog(d => ({ ...d, calorieGoal: kcal }));
+    const uid = currentUser?.uid;
+    if (uid) {
+      fsSetDoc(fsDoc(db, 'users', uid), { calGoal: kcal, calorieGoal: kcal, macros, updatedAt: new Date().toISOString() }, { merge: true })
+        .catch(() => { /* çevrimdışı: yerel hedef geçerli */ });
+    }
   };
 
   // Save Settings panel
@@ -1156,7 +1171,7 @@ export default function MainLayout() {
               </button>
             )}
 
-            <TodayPlanCard onOpen={() => setActiveTab('plan')} />
+            <TodayPlanCard onOpen={() => setActiveTab('plan')} calorieGoal={dailyLog.calorieGoal} currentWeight={currentWeight} />
             <QuickAddCard />
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -1362,7 +1377,7 @@ export default function MainLayout() {
 
         {/* HAFTALIK PROGRAM */}
         <KeepAlive active={activeTab === 'plan'} className={`sage-tab ${slideDir > 0 ? 'sage-slide-r' : slideDir < 0 ? 'sage-slide-l' : ''}`}>
-          <div><WeeklyPlanTab onAddFoods={handleAddParsedFoods} onLogWorkout={handleLogWorkout} /></div>
+          <div><WeeklyPlanTab onAddFoods={handleAddParsedFoods} onLogWorkout={handleLogWorkout} calorieGoal={dailyLog.calorieGoal} onWeightUpdated={handleWeightUpdated} onApplyCalorieGoal={applyPlanCalories} /></div>
         </KeepAlive>
 
         <div key={activeTab} className={`sage-tab ${slideDir > 0 ? 'sage-slide-r' : slideDir < 0 ? 'sage-slide-l' : ''}`}>

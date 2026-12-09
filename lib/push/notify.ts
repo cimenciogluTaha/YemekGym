@@ -134,6 +134,8 @@ async function sendFcm(to: string, plan: Plan, event: PushEvent, token: string):
 export async function handleNotify(body: any, authorization?: string | string[]): Promise<Result> {
   const user = await verifyFirebaseUser(authorization);
   if (!user) return { status: 401, body: { error: "Giriş gerekli." } };
+  // Sahte hesaplarla bildirim yağdırılamasın: yalnızca doğrulanmış e-posta
+  if (!user.emailVerified) return { status: 200, body: { result: "skipped" } };
   const event = body?.event as PushEvent;
   const id = String(body?.id ?? "");
   if (!["friendRequest", "friendAccepted", "duel"].includes(event) || !ID_RE.test(id)) {

@@ -299,7 +299,8 @@ service cloud.firestore {
         && request.resource.data.senderId == request.auth.uid
         && isValidId(request.resource.data.receiverId)
         && request.resource.data.receiverId != request.auth.uid
-        && request.resource.data.status == 'pending';
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time;
       allow update: if isSignedIn()
         && resource.data.receiverId == request.auth.uid
         && onlyChanges(['status', 'updatedAt'])
@@ -335,7 +336,8 @@ service cloud.firestore {
         && isShortString(request.resource.data.challengedName, 100)
         && request.resource.data.status == 'active'
         && request.resource.data.challengerScore == 0
-        && request.resource.data.challengedScore == 0;
+        && request.resource.data.challengedScore == 0
+        && request.resource.data.createdAt == request.time;
       // Taraflar yalnızca durumu değiştirebilir; kimlikler, isimler ve puanlar elle yazılamaz
       allow update: if isSignedIn()
         && (resource.data.challengerId == request.auth.uid || resource.data.challengedId == request.auth.uid)

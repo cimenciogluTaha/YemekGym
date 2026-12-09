@@ -1,0 +1,36 @@
+/* Haftalık program: tartıya göre ayar kartı */
+.checkin {
+  --c-ink: #F1F6F8; --c-muted: #9AA9B2; --c-accent: #4FD09B; --c-field: rgba(255, 255, 255, .06); --c-btn: #4FD09B; --c-btn-ink: #08130E;
+  background: #15181F; border: 1px solid rgba(255, 255, 255, .05); border-radius: 1.5rem; padding: 1.25rem;
+  color: var(--c-ink); font-size: .9375rem; line-height: 1.5; display: grid; gap: 1rem;
+}
+html.theme-sage .checkin {
+  --c-ink: var(--sage-ink); --c-muted: var(--sage-muted); --c-accent: #2A6A4B; --c-field: var(--sage-well); --c-btn: #2E5B43; --c-btn-ink: #FFFFFF;
+  background: var(--sage-card); border-color: var(--sage-line); box-shadow: var(--sage-shadow);
+}
+.checkin h3 { display: flex; align-items: center; gap: .5rem; font-size: 1rem; font-weight: 800; }
+.checkin h3 svg { width: 1.25rem; height: 1.25rem; color: var(--c-accent); }
+.checkin-muted { color: var(--c-muted); font-size: .875rem; }
+.checkin p + .checkin-muted { margin-top: .25rem; }
+.checkin-good svg { display: inline; width: 1rem; height: 1rem; stroke-width: 3; color: var(--c-accent); vertical-align: -2px; }
+.checkin-change { display: flex; align-items: baseline; gap: .5rem; margin: .75rem 0; font-variant-numeric: tabular-nums; color: var(--c-muted); }
+.checkin-change b { font-size: 2rem; line-height: 1.1; font-weight: 800; letter-spacing: -.02em; color: var(--c-ink); }
+.checkin-change s { font-size: 1.125rem; }
+.checkin-change svg { width: 1.125rem; height: 1.125rem; align-self: center; }
+.checkin-actions { display: flex; gap: .5rem; }
+.checkin button { min-height: 2.75rem; padding: 0 1rem; border-radius: .875rem; font-size: .875rem; font-weight: 700; color: var(--c-ink); background: var(--c-field); cursor: pointer; transition: transform .15s ease-out; }
+.checkin button:active { transform: scale(.97); }
+.checkin button:disabled { opacity: .45; cursor: default; }
+.checkin .checkin-apply { flex: 1; background: var(--c-btn); color: var(--c-btn-ink); }
+.checkin button:focus-visible, .checkin input:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+.checkin-chart svg { width: 100%; height: auto; display: block; }
+.checkin-chart polyline { fill: none; stroke: var(--c-accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; opacity: .55; }
+.checkin-chart circle { fill: var(--c-accent); }
+.checkin-chart p { display: flex; justify-content: space-between; font-size: .8125rem; color: var(--c-muted); font-variant-numeric: tabular-nums; }
+.checkin-form label { display: block; font-size: .8125rem; color: var(--c-muted); margin-bottom: .375rem; }
+.checkin-form div { display: flex; align-items: center; gap: .5rem; }
+.checkin-form input { width: 6rem; min-height: 2.75rem; padding: 0 .875rem; border-radius: .875rem; background: var(--c-field); color: var(--c-ink); font-size: 1rem; font-weight: 700; border: 0; }
+.checkin-form input::placeholder { color: var(--c-muted); opacity: .7; font-weight: 500; }
+.checkin-form span { color: var(--c-muted); }
+.checkin-form button { margin-left: auto; }
+@media (prefers-reduced-motion: reduce) { .checkin button { transition: none; } }

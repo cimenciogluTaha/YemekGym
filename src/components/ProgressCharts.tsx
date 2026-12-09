@@ -2,6 +2,7 @@ import { LANG } from '../i18n';
 import { useState, useEffect } from 'react';
 import { Scale, TrendingDown, TrendingUp, Calendar, AlertTriangle, ChevronRight, Plus } from 'lucide-react';
 import { smoothWeights } from '../utils/progress';
+import { parseWeight, recordWeight } from '../utils/weightLog';
 
 interface WeightEntry {
   date: string; // grafikte gösterilen etiket, örn. "5 Ara"
@@ -72,7 +73,8 @@ export default function ProgressCharts({ currentWeight, onWeightUpdated, dailyLo
         setWeightHistory([]);
       }
     }
-  }, []);
+    // Tartı, haftalık program ekranından da girilebilir
+  }, [currentWeight]);
 
 
   useEffect(() => {
@@ -80,30 +82,12 @@ export default function ProgressCharts({ currentWeight, onWeightUpdated, dailyLo
   }, [dailyLogCalConsumed, dailyLogCalBurned]);
 
   const handleAddWeight = () => {
-    const val = parseFloat(weightInput);
-    if (!val || val <= 30 || val > 250) {
+    const val = parseWeight(weightInput);
+    if (!val) {
       alert("Lütfen geçerli bir ağırlık (kg) değeri girin.");
       return;
     }
-
-    const today = new Date();
-    const dayStr = `${today.getDate()} ${today.toLocaleString('tr-TR', { month: 'short' })}`;
-
-    const pad = (n: number) => String(n).padStart(2, '0');
-    const iso = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
-    const existsIndex = weightHistory.findIndex(h => (h.iso ? h.iso === iso : h.date === dayStr));
-    let updated: WeightEntry[] = [];
-    if (existsIndex > -1) {
-      updated = [...weightHistory];
-      updated[existsIndex] = { ...updated[existsIndex], weight: val, iso };
-    } else {
-      updated = [...weightHistory, { date: dayStr, weight: val, iso }];
-      // Grafik son 10 kaydı gösterir; eğilim ve uyarlanan hedef için ~6 aylık geçmiş saklanır
-      if (updated.length > 180) updated.splice(0, updated.length - 180);
-    }
-
-    localStorage.setItem('vitacore_weight_history', JSON.stringify(updated));
-    setWeightHistory(updated);
+    setWeightHistory(recordWeight(val));
 
     if (onWeightUpdated) {
       onWeightUpdated(val);
