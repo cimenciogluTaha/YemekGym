@@ -1,3 +1,4 @@
+import { pct } from '../../i18n';
 import { useRef, useState, type FormEvent } from 'react';
 import { Archive, Check, Trash2, Plus, AlertTriangle, Recycle, ScanBarcode, Camera, Loader2, CalendarDays } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -166,7 +167,7 @@ export default function PantryPanel({ pantry, setPantry }: { pantry: PantryItem[
             <div className="grid grid-cols-3 gap-2 text-center">
               <div className="p-3 rounded-xl bg-black/20"><div className="text-lg font-black text-emerald-300">{waste.used}</div><div className="text-[10px] text-gray-400">kullanıldı</div></div>
               <div className="p-3 rounded-xl bg-black/20"><div className="text-lg font-black text-red-300">{waste.wasted}</div><div className="text-[10px] text-gray-400">çöpe gitti</div></div>
-              <div className="p-3 rounded-xl bg-black/20"><div className="text-lg font-black text-white">%{waste.rate}</div><div className="text-[10px] text-gray-400">israf oranı</div></div>
+              <div className="p-3 rounded-xl bg-black/20"><div className="text-lg font-black text-white">{pct(waste.rate)}</div><div className="text-[10px] text-gray-400">israf oranı</div></div>
             </div>
             {waste.wasted > 0 && (
               <p className="text-[11px] text-gray-300">

@@ -1,3 +1,4 @@
+import { pct as percent } from '../i18n';
 import { useMemo, useState } from 'react';
 import { Leaf, Info, AlertTriangle, CheckCircle2, Lightbulb } from 'lucide-react';
 import type { FoodLogItem } from '../types';
@@ -114,7 +115,7 @@ function Coverage({ value, days }: { value: number; days?: number }) {
       <Info className="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden />
       <span>
         {days != null ? `${days} günün ortalaması. ` : ''}
-        Kalorinin <b>%{pct}</b>'i için mikro besin verisi var.
+        Kalorinin <b>{percent(pct)}</b>'i için mikro besin verisi var.
         {!good && ' Kalanı yapay zekâ tahmini ya da elle girildi; gerçek değerler daha yüksek olabilir.'}
       </span>
     </div>

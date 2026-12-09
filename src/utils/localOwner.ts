@@ -1,7 +1,8 @@
 // Aynı telefonda/tarayıcıda farklı bir hesapla giriş yapılırsa, önceki kişinin yerel
 // sağlık verileri (adet, kilo, uyku, öğün geçmişi...) yeni hesaba görünmesin ve onun buluta karışmasın.
 const OWNER_KEY = 'yemekgym_owner_uid';
-const KEEP = new Set([OWNER_KEY, 'vitacore_theme_v2']);
+// Tema ve ülke/dil kişisel veri değil, cihaz tercihi: hesap değişse de kalır
+const KEEP = new Set([OWNER_KEY, 'vitacore_theme_v2', 'yemekgym_country', 'yemekgym_resched_lang']);
 const PREFIXES = ['vitacore_', 'yemekgym_'];
 
 /** Yerel veriler başka bir hesaba aitse siler. Silme yapıldıysa true döner (sayfa yenilenmeli). */

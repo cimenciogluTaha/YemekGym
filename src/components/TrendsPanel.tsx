@@ -4,7 +4,7 @@ import { TrendingUp, RefreshCw, Info } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { callAI } from '../utils/aiClient';
 import { checkAvailability, fetchHistory, historyFromLogs, loadHistory, type HistoryDay } from '../utils/health';
-import { LOCALE } from '../i18n';
+import { LOCALE, t as tr } from '../i18n';
 
 type Metric = 'steps' | 'sleepMinutes' | 'restingHeartRate' | 'weight' | 'calories' | 'eaten';
 
@@ -122,7 +122,7 @@ function TrendsPanel() {
       <div className="min-h-48">
         {values.length === 0 ? (
           <div className="h-48 flex items-center justify-center text-xs text-gray-500 text-center px-6">
-            Bu dönem için {meta.label.toLocaleLowerCase('tr-TR')} verisi yok.
+            Bu dönem için {tr(meta.label).toLocaleLowerCase(LOCALE)} verisi yok.
           </div>
         ) : (
           <div key={metric + range}>{meta.kind === 'bar' ? (

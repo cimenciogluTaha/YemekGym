@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Calendar, Heart, Activity, Flame, Plus, Trash2, Droplets, Smile, Brain, Zap, Clock, AlertCircle, HeartPulse } from 'lucide-react';
-import { LOCALE } from '../i18n';
+import { LOCALE, LANG } from '../i18n';
 
 interface PeriodLog {
   id: string;
@@ -172,7 +172,7 @@ export default function PeriodCycleTracker() {
           <div className="bg-[#0A0C10]/40 border border-white/5 rounded-2xl p-4 flex flex-col items-center justify-center text-center space-y-2 select-none">
             <div className="relative w-24 h-24 rounded-full border-4 border-rose-500/10 flex flex-col items-center justify-center bg-rose-500/5">
               <Droplets className="w-6 h-6 text-rose-400 animate-bounce" />
-              <span className="text-xl font-black text-rose-300 font-mono mt-0.5">{cycleDay}. Gün</span>
+              <span className="text-xl font-black text-rose-300 font-mono mt-0.5">{LANG === 'tr' ? `${cycleDay}. Gün` : `Day ${cycleDay}`}</span>
               <span className="text-[8px] text-gray-500 font-bold uppercase">Döngü Günü</span>
             </div>
             <div>

@@ -82,16 +82,28 @@ export function t(tr: string, params?: Record<string, string | number>): string 
   return s;
 }
 
+/** Yüzde: Türkçede %50, İngilizcede 50% */
+export const pct = (n: number | string) => (LANG === 'tr' ? `%${n}` : `${n}%`);
+
+/** Kalıbın içine giren parça: kendisi ya da virgüllü listeyse öğeleri çevrilir */
+const part = (s: string) => translateString(s) ?? s.split(', ').map((x) => dict[x] ?? x).join(', ');
+
 /** Sözlükte birebir ya da kalıpla bulunan çeviri; yoksa null. Baştaki/sondaki boşluk korunur. */
 export function translateString(src: string): string | null {
   const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(src)!;
   const core = m[2].replace(/\s+/g, ' ');
   if (!core) return null;
   const hit = dict[core];
-  if (hit !== undefined) return m[1] + hit + m[3];
+  // Araya bağlantı giren cümlelerde kalan parça yalnızca noktayla başlayabilir: "consent ." olmasın
+  if (hit !== undefined) return (/^([.,;:!?]|-[a-z])/.test(hit) && !/^[.,;:!?]/.test(core) ? '' : m[1]) + hit + m[3];
   for (const [re, out] of patterns) {
     const r = re.exec(core);
-    if (r) return m[1] + out.replace(/\$(\d)/g, (_, i) => translateString(r[Number(i)] ?? '') ?? r[Number(i)] ?? '') + m[3];
+    if (r) return m[1] + out.replace(/\$(\d)/g, (_, i) => part(r[Number(i)] ?? '')) + m[3];
+  }
+  // "Göğüs, Sırt (kanat), Ön bacak" gibi listeler: yalnızca bütün parçalar sözlükteyse
+  if (core.includes(', ')) {
+    const list = core.split(', ').map((x) => dict[x]);
+    if (list.every((x) => x !== undefined)) return m[1] + list.join(', ') + m[3];
   }
   return null;
 }

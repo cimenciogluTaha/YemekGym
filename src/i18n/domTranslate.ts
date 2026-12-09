@@ -16,6 +16,7 @@ const writtenAttr = new WeakMap<Element, Record<string, string>>();
 
 /** Çevrilemeyen metinler (geliştirmede eksik listesi için): window.__i18nMiss */
 const miss: Set<string> = ((window as any).__i18nMiss = new Set<string>());
+const hasLetter = /[A-Za-zÇĞİÖŞÜçğıöşü]/;
 const hasLetters = /[A-Za-zÇĞİÖŞÜçğıöşü]{2,}/;
 
 /** forAttr: girdi alanının kendi placeholder/aria-label'ı çevrilir, içeriği çevrilmez */
@@ -35,7 +36,7 @@ function note(src: string) {
 function textNode(n: Text) {
   const v = n.nodeValue ?? '';
   if (written.get(n) === v) return; // kendi yazdığımız
-  if (!hasLetters.test(v) || skipped(n.parentElement)) return;
+  if (!hasLetter.test(v) || skipped(n.parentElement)) return;
   const out = translateString(v);
   if (out === null) { note(v); return; }
   if (out !== v) {

@@ -1,3 +1,4 @@
+import { pct } from '../i18n';
 import React, { useEffect, useState , memo } from 'react';
 import { Pill, CheckCircle2, Circle, Plus, X } from 'lucide-react';
 
@@ -57,7 +58,7 @@ function DailySupplements() {
           <Pill className="w-5 h-5 text-pink-400" /> Takviye & Vitaminler
         </h3>
         <span className="text-xs bg-pink-500/10 text-pink-400 px-3 py-1 rounded-full font-bold">
-          %{progress} Tamamlandı
+          {pct(progress)} Tamamlandı
         </span>
       </div>
 

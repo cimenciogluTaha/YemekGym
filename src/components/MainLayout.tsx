@@ -51,6 +51,7 @@ import { NotificationBanner } from './NotificationBanner';
 import { cleanMicros, type Micros } from '../utils/micros';
 import { callAI } from '../utils/aiClient';
 import { LOCALE, SPEECH_LANG, t } from '../i18n';
+import { PRIVACY_URL } from '../utils/account';
 
 // Açılışta gerekmeyen ekranlar ilk açıldıklarında yüklenir (daha hızlı başlangıç, daha küçük ilk paket)
 const Auth = lazy(() => import('./Auth'));
@@ -2253,7 +2254,7 @@ export default function MainLayout() {
         <div className="max-w-7xl mx-auto px-10 flex flex-col sm:flex-row justify-between items-center gap-4">
           <p>© 2026 YemekGym - Her Hakkı Saklıdır. Sağlıklı yaşam ve diyet asistanı.</p>
           <div className="flex gap-4">
-            <a href="https://yemek-gym.vercel.app/privacy.html" target="_blank" rel="noopener noreferrer" className="hover:text-white">Gizlilik</a>
+            <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer" className="hover:text-white">Gizlilik</a>
             <span>•</span>
             <a href="#" className="hover:text-white" onClick={() => triggerNotification("Kullanım Şartları: Bu uygulama tıbbi tavsiye yerine geçmez.")}>Kullanım Şartları</a>
           </div>

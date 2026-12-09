@@ -35,6 +35,19 @@ function walkFiles(dir: string, out: string[] = []): string[] {
   return out;
 }
 
+/** {koşul ? 'Kaydet' : 'Tekrar dene'} ve {x || 'Yok'}: Türkçe harf içermese de ekranda görünen metin */
+function shownInJsx(node: ts.Node): boolean {
+  let c: ts.Node = node, p = node.parent;
+  while (p) {
+    if (ts.isParenthesizedExpression(p)) { c = p; p = p.parent; continue; }
+    if (ts.isConditionalExpression(p) && p.condition !== c) { c = p; p = p.parent; continue; }
+    if (ts.isBinaryExpression(p) && /^(\|\||&&|\?\?)$/.test(p.operatorToken.getText()) && p.right === c) { c = p; p = p.parent; continue; }
+    if (!ts.isJsxExpression(p)) return false;
+    return !(p.parent && ts.isJsxAttribute(p.parent) && SKIP_ATTRS.has(p.parent.name.getText()));
+  }
+  return false;
+}
+
 export function extract(root = 'src'): Extracted {
   const statics = new Set<string>();
   const templates = new Set<string>();
@@ -54,7 +67,9 @@ export function extract(root = 'src'): Extracted {
         || (ts.isJsxSelfClosingElement(node) && node.attributes.properties.some((a) => ts.isJsxAttribute(a) && a.name.getText() === 'data-i18n-skip'))
         || (ts.isCallExpression(node) && /^console\./.test(node.expression.getText()))) return;
       if (ts.isJsxText(node)) {
-        add(statics, node.getText(), file);
+        // JSX metni her zaman ekrandadır: "yaz.", "yorum" gibi tek küçük sözcükler de çevrilmeli
+        const raw = node.getText().replace(/\s+/g, ' ').trim();
+        if (/[A-Za-zÇĞİÖŞÜçğıöşü]{2,}/.test(raw)) { statics.add(raw); where[raw] ??= file; }
       } else if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
         const p = node.parent;
         const text = node.text;
@@ -62,6 +77,7 @@ export function extract(root = 'src'): Extracted {
         if (p && ts.isJsxAttribute(p)) take = !SKIP_ATTRS.has(p.name.getText());
         else if (p && ts.isJsxExpression(p) && p.parent && ts.isJsxAttribute(p.parent)) take = !SKIP_ATTRS.has(p.parent.name.getText()) && (take || isUiText(text));
         else if (p && ts.isJsxExpression(p)) take = true;
+        else if (!take && shownInJsx(node) && isUiText(text)) take = true;
         else if (p && ts.isCallExpression(p) && CALLS.test(p.expression.getText())) take = true;
         else if (p && ts.isPropertyAssignment(p) && p.initializer === node && TEXT_PROPS.test(p.name.getText())) take = true;
         // import yolları, karşılaştırma ve anahtar olarak kullanılan metinler

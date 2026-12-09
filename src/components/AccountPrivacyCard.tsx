@@ -1,8 +1,9 @@
 // Profil > Hesap ve gizlilik: metinler ve hesabın kalıcı silinmesi (KVKK m.7, Google Play şartı)
+import { t } from '../i18n';
 import { useState } from 'react';
 import { ShieldCheck, Trash2, FileText } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { KVKK_URL, deleteAccountAndData } from '../utils/account';
+import { KVKK_URL, PRIVACY_URL, deleteAccountAndData } from '../utils/account';
 
 export default function AccountPrivacyCard() {
   const [step, setStep] = useState<0 | 1>(0);
@@ -30,7 +31,7 @@ export default function AccountPrivacyCard() {
         <a href={KVKK_URL} target="_blank" rel="noopener noreferrer" className="px-3 py-2 rounded-xl bg-white/5 text-xs font-bold text-gray-200 flex items-center gap-1.5">
           <FileText className="w-3.5 h-3.5" /> KVKK Aydınlatma Metni
         </a>
-        <a href="https://yemek-gym.vercel.app/privacy.html" target="_blank" rel="noopener noreferrer" className="px-3 py-2 rounded-xl bg-white/5 text-xs font-bold text-gray-200 flex items-center gap-1.5">
+        <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer" className="px-3 py-2 rounded-xl bg-white/5 text-xs font-bold text-gray-200 flex items-center gap-1.5">
           <FileText className="w-3.5 h-3.5" /> Gizlilik Politikası
         </a>
       </div>
@@ -61,7 +62,7 @@ export default function AccountPrivacyCard() {
             </button>
             <button
               type="button"
-              disabled={busy || typed.trim().toLocaleUpperCase('tr-TR') !== 'SİL'}
+              disabled={busy || !['SİL', t('SİL')].includes(typed.trim().toLocaleUpperCase('tr-TR'))}
               onClick={remove}
               className="py-2.5 rounded-xl bg-rose-600 text-white text-xs font-bold disabled:opacity-40 cursor-pointer"
             >
