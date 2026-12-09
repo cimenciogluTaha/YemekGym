@@ -1,0 +1,84 @@
+/* Su, makro ve adım kartları. Renkler değişkende: sıvı çizimi (canvas) de bunları okur. */
+.track-card, .macros {
+  --w-ink: #F1F6F8; --w-muted: #9AA9B2; --w-glass: rgba(190, 215, 228, .05); --w-edge: rgba(190, 222, 238, .34);
+  --w-shine: rgba(255, 255, 255, .14); --w-tick: rgba(225, 242, 250, .42); --w-line: rgba(255, 255, 255, .7);
+}
+html.theme-sage :is(.track-card, .macros) {
+  --w-ink: var(--sage-ink); --w-muted: var(--sage-muted); --w-glass: #F3F7F6; --w-edge: #BCCBC9;
+  --w-shine: rgba(255, 255, 255, .6); --w-tick: rgba(27, 64, 84, .4); --w-line: rgba(255, 255, 255, .85);
+}
+.water-card { --w-accent: #6CC5EA; --w-chip: rgba(108, 197, 234, .1); --w-chip-on: rgba(108, 197, 234, .22); --w-top: #4DB4DF; --w-deep: #1C6C9C; --w-back: rgba(120, 203, 238, .34); --w-drop: #6CC5EA; }
+html.theme-sage .water-card { --w-accent: #1B6488; --w-chip: #E9F1F5; --w-chip-on: #D3E5EE; --w-top: #6DBFE2; --w-deep: #2A7EAB; --w-back: rgba(109, 191, 226, .4); --w-drop: #4FA9D1; }
+.steps-card { --w-accent: #4FD09B; --w-chip: rgba(79, 208, 155, .1); --w-chip-on: rgba(79, 208, 155, .22); }
+html.theme-sage .steps-card { --w-accent: #2A6A4B; --w-chip: #E8F1EB; --w-chip-on: #D3E6DA; }
+
+.track-card {
+  background: #15181F; border: 1px solid rgba(255, 255, 255, .05); border-radius: 1.5rem; padding: 1.25rem;
+  color: var(--w-ink); display: flex; flex-direction: column; justify-content: space-between; gap: 1.25rem;
+}
+html.theme-sage .track-card { background: var(--sage-card); border-color: var(--sage-line); box-shadow: var(--sage-shadow); }
+.track-card h3 { font-size: .875rem; font-weight: 700; color: var(--w-accent); }
+.vessel { flex: none; max-width: 100%; touch-action: manipulation; cursor: pointer; }
+.track-amount { margin-top: .25rem; font-size: 1rem; font-weight: 600; color: var(--w-muted); white-space: nowrap; }
+.track-amount span { font-size: 2.25rem; line-height: 1.1; font-weight: 800; letter-spacing: -.02em; color: var(--w-ink); font-variant-numeric: tabular-nums; }
+.track-muted { font-size: .8125rem; color: var(--w-muted); }
+.track-left { display: flex; align-items: center; gap: .375rem; font-size: .875rem; font-weight: 600; }
+.track-left svg { width: 1rem; height: 1rem; flex: none; stroke-width: 3; }
+.track-card[data-done] .track-left { color: var(--w-accent); animation: trackDone .5s cubic-bezier(.2, .8, .2, 1) .7s both; }
+@keyframes trackDone { from { opacity: 0; transform: translateY(6px); } }
+.track-undo { margin-left: -.5rem; padding: 0 .5rem; min-height: 2.75rem; display: inline-flex; align-items: center; gap: .375rem; font-size: .8125rem; color: var(--w-muted); border-radius: .75rem; cursor: pointer; }
+.track-undo svg { width: .875rem; height: .875rem; }
+.track-undo:disabled { visibility: hidden; }
+.track-chips { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .5rem; }
+.track-chips button {
+  display: flex; flex-direction: column; align-items: center; padding: .75rem .25rem .625rem; border-radius: 1rem;
+  background: var(--w-chip); color: var(--w-ink); cursor: pointer; transition: transform .15s ease-out, background-color .15s ease-out;
+}
+.track-chips button:active { transform: scale(.95); background: var(--w-chip-on); }
+.track-chips svg { width: 1.375rem; height: 1.375rem; color: var(--w-accent); margin-bottom: .375rem; }
+.track-chips b { font-size: .8125rem; font-weight: 700; white-space: nowrap; }
+.track-chips span { font-size: .75rem; color: var(--w-muted); }
+.track-card button:focus-visible { outline: 2px solid var(--w-accent); outline-offset: 2px; }
+@media (hover: hover) { .track-chips button:hover { background: var(--w-chip-on); } }
+
+/* Su */
+.water-body { display: flex; align-items: center; justify-content: center; gap: 1.5rem; }
+.water-info { min-width: 0; flex: 0 1 11rem; }
+.water-info .track-left { margin-top: .75rem; }
+.water-info .track-undo { margin-top: .25rem; }
+
+/* Adım patikası */
+.steps-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; }
+.steps-side { text-align: right; }
+.steps-foot { display: flex; justify-content: space-between; align-items: center; min-height: 2.75rem; }
+.trail { width: 100%; height: auto; overflow: visible; }
+.trail-empty { fill: var(--w-muted); opacity: .2; }
+.trail-print, .trail-next { fill: var(--w-accent); }
+.trail-print { animation: stamp .34s cubic-bezier(.2, .9, .3, 1) both; transform-box: fill-box; transform-origin: center; }
+@keyframes stamp { from { opacity: 0; transform: scale(1.9); } 60% { opacity: 1; transform: scale(.9); } }
+.trail-pole { stroke: var(--w-muted); stroke-width: 2; stroke-linecap: round; fill: none; }
+.trail-cloth { fill: var(--w-muted); opacity: .45; }
+.trail-cloth[data-done] { fill: var(--w-accent); opacity: 1; animation: flag 1s cubic-bezier(.2, .8, .2, 1) .5s both; }
+@keyframes flag { from { transform: translateY(26px); } 70% { transform: translateY(-2px) skewY(-6deg); } to { transform: none; } }
+
+/* Makrolar */
+.macros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; color: var(--w-ink); }
+.macro { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.macro-protein { --w-accent: #4FD09B; --w-top: #3FBF8A; --w-deep: #1C7A55; --w-back: rgba(79, 208, 155, .34); --w-drop: #4FD09B; }
+.macro-carbs { --w-accent: #F0B445; --w-top: #F0B445; --w-deep: #B5750F; --w-back: rgba(240, 180, 69, .34); --w-drop: #F0B445; }
+.macro-fat { --w-accent: #F48A94; --w-top: #EE7480; --w-deep: #AE3A4B; --w-back: rgba(238, 116, 128, .34); --w-drop: #F48A94; }
+html.theme-sage .macro-protein { --w-accent: #2A6A4B; --w-top: #6BB58F; --w-deep: #2E7553; }
+html.theme-sage .macro-carbs { --w-accent: #85560A; --w-top: #EFBE60; --w-deep: #C98A1E; }
+html.theme-sage .macro-fat { --w-accent: #A23446; --w-top: #EE97A0; --w-deep: #C5505F; }
+.macro-vessel { position: relative; }
+.macro-gain { position: absolute; left: 50%; top: -.25rem; font-size: .8125rem; font-weight: 800; white-space: nowrap; color: var(--w-accent); pointer-events: none; animation: gain 2s ease-out both; }
+@keyframes gain { from { opacity: 0; transform: translate(-50%, 8px); } 15%, 70% { opacity: 1; transform: translate(-50%, -12px); } to { opacity: 0; transform: translate(-50%, -18px); } }
+.macro-value { margin-top: .5rem; font-size: .75rem; color: var(--w-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.macro-value b { font-size: 1.25rem; font-weight: 800; color: var(--w-ink); }
+.macro-label { font-size: .8125rem; font-weight: 700; color: var(--w-accent); }
+
+@media (prefers-reduced-motion: reduce) {
+  .track-card[data-done] .track-left, .trail-print, .trail-cloth[data-done] { animation: none; }
+  .macro-gain { display: none; }
+  .track-chips button { transition: none; }
+}

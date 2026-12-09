@@ -1,4 +1,4 @@
-// Su bardağının yüzey benzetimi: yaylı sütunlar + düşen damlalar. Çizimden bağımsızdır (test edilebilsin diye).
+// Bardak ve makro kaplarının yüzey benzetimi: yaylı sütunlar + düşen damlalar. Çizimden bağımsızdır (test edilebilsin diye).
 
 export interface Drop { x: number; y: number; vy: number; r: number; share: number; delay: number }
 export interface Spray { x: number; y: number; vx: number; vy: number; r: number }
@@ -7,7 +7,7 @@ const COLS = 44;
 const STIFF = 0.022, DAMP = 0.045, SPREAD = 0.22;
 const GRAVITY = 0.42;
 
-export class WaterSim {
+export class LiquidSim {
   h = new Float32Array(COLS);
   v = new Float32Array(COLS);
   drops: Drop[] = [];
@@ -16,7 +16,7 @@ export class WaterSim {
   level: number;
   landed: number;
 
-  constructor(level: number, private width: number, private surfaceY: (level: number) => number) {
+  constructor(level: number, private width: number, private surfaceY: (level: number) => number, private scale = 1) {
     this.level = this.landed = level;
   }
 
@@ -28,8 +28,8 @@ export class WaterSim {
     const start = this.drops.length ? Math.max(...this.drops.map((d) => d.delay)) + 3 : 0;
     for (let i = 0; i < n; i++) {
       this.drops.push({
-        x: this.width / 2 + Math.sin(i * 1.9) * 5, y: -12, vy: 3,
-        r: 3.2 + (i % 3) * 0.9, share: gain / n, delay: start + i * 3.4,
+        x: this.width / 2 + Math.sin(i * 1.9) * 5 * this.scale, y: -12, vy: 3,
+        r: (3.2 + (i % 3) * 0.9) * this.scale, share: gain / n, delay: start + i * 3.4,
       });
     }
   }
@@ -69,7 +69,7 @@ export class WaterSim {
     }
     const y = this.surfaceY(this.level);
     // Sığ suda çukur tabanı geçmesin: damla en geç tabanda iner, dalga da derinlik kadar olur
-    const floor = this.surfaceY(0) - 3, depth = Math.min(1, 0.2 + (this.surfaceY(0) - y) / 60);
+    const floor = this.surfaceY(0) - 3, depth = Math.min(1, 0.2 + (this.surfaceY(0) - y) / 60) * this.scale;
     const hit = this.drops.filter((d) => d.delay <= 0 && d.y >= Math.min(floor, y + this.heightAt(d.x)));
     if (hit.length) {
       this.drops = this.drops.filter((d) => !hit.includes(d));

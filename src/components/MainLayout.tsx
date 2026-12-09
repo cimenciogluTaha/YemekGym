@@ -38,6 +38,8 @@ import DailySupplements from './DailySupplements';
 
 // Ekstra modüller
 import WaterTracker from './WaterTracker';
+import MacroVessels from './MacroVessels';
+import StepsTracker from './StepsTracker';
 import DeviceSync from './DeviceSync';
 import WeeklyPlanTab, { TodayPlanCard } from './WeeklyPlanTab';
 import { QuickAddCard, WeeklyReportCard } from './HabitCards';
@@ -1208,31 +1210,10 @@ export default function MainLayout() {
                   <span>Mevcut Makrolar</span>
                   <span className="text-[9px] text-gray-600 bg-gray-900 px-2 py-1 rounded-full">GÜNLÜK HEDEF</span>
                 </h3>
-                <div className="grid grid-cols-3 gap-2 sm:gap-4">
-                  {([
-                    { key: 'protein', label: 'Protein', sub: 'Kas onarımı', val: totalProtein, goal: macroGoal.protein, ring: 'stroke-emerald-500', text: 'text-emerald-400' },
-                    { key: 'carbs', label: 'Karb', sub: 'Enerji', val: totalCarbs, goal: macroGoal.carbs, ring: 'stroke-amber-500', text: 'text-amber-500' },
-                    { key: 'fat', label: 'Yağ', sub: 'Hormon', val: totalFat, goal: macroGoal.fat, ring: 'stroke-rose-500', text: 'text-rose-500' },
-                  ] as const).map((m) => {
-                    const pct = Math.min(100, m.goal > 0 ? (m.val / m.goal) * 100 : 0);
-                    return (
-                      <div key={m.key} className="bg-[#0A0B0E] py-4 px-2 sm:py-6 sm:px-4 rounded-2xl flex flex-col items-center justify-center border border-white/[0.02]">
-                        <div className="relative w-[72px] h-[72px] sm:w-[100px] sm:h-[100px]">
-                          <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
-                            <circle cx="50" cy="50" r="42" className="stroke-gray-900" strokeWidth="9" fill="none" />
-                            <circle cx="50" cy="50" r="42" className={`${m.ring} transition-all duration-1000 ease-out`} strokeWidth="9" fill="none" strokeDasharray="263.89" strokeDashoffset={263.89 - (pct / 100) * 263.89} strokeLinecap="round" />
-                          </svg>
-                          <div className="absolute inset-0 flex flex-col items-center justify-center">
-                            <span className="text-white font-black text-lg sm:text-2xl leading-none">{Math.round(m.val)}</span>
-                            <span className="text-[9px] sm:text-[10px] text-gray-500 font-bold mt-0.5">/ {m.goal}g</span>
-                          </div>
-                        </div>
-                        <span className={`mt-3 text-[11px] sm:text-xs ${m.text} font-bold uppercase tracking-wider`}>{m.label}</span>
-                        <span className="text-[10px] text-gray-500 leading-tight hidden sm:block mt-0.5">{m.sub}</span>
-                      </div>
-                    );
-                  })}
-                </div>
+                <MacroVessels
+                  protein={totalProtein} carbs={totalCarbs} fat={totalFat}
+                  goalProtein={macroGoal.protein} goalCarbs={macroGoal.carbs} goalFat={macroGoal.fat}
+                />
               </div>
 
             </div>
@@ -1251,59 +1232,7 @@ export default function MainLayout() {
                 />
 
                 {/* Steps Counter */}
-                <div id="steps-tracker-card" className="bg-[#15181F] p-6 rounded-3xl border border-white/5 flex flex-col justify-between relative overflow-hidden">
-                  <div className="flex justify-between items-center mb-3">
-                    <div className="flex items-center gap-2">
-                      <Footprints className="w-5 h-5 text-emerald-400" />
-                      <span className="text-sm font-bold text-white">Günlük Adım Sayısı</span>
-                    </div>
-                    <span className="text-xs bg-emerald-500/10 text-emerald-400 px-3 py-1 rounded-full font-bold">
-                      Hedef: {dailyLog.stepsGoal}
-                    </span>
-                  </div>
-
-                  <div className="py-2 text-center">
-                    <span className="text-4xl font-extrabold tracking-tight text-white block">
-                      {dailyLog.stepsCount.toLocaleString()}
-                    </span>
-                    <span className="text-xs text-gray-500 uppercase font-semibold">Adım Atıldı</span>
-
-                    {/* Progress Bar */}
-                    <div className="w-full bg-gray-800 h-2.5 rounded-full mt-4 overflow-hidden">
-                      <div 
-                        className="bg-gradient-to-r from-emerald-500 to-teal-400 h-full rounded-full transition-all duration-500" 
-                        style={{ width: `${Math.min(100, (dailyLog.stepsCount / dailyLog.stepsGoal) * 100)}%` }}
-                      ></div>
-                    </div>
-
-                    <div className="flex justify-center items-center h-20 mt-4 bg-[#0A0C10]/40 rounded-2xl border border-white/5 p-3 gap-3 overflow-hidden relative">
-                      <div className="w-12 h-12 bg-emerald-500/10 rounded-full flex items-center justify-center animate-pulse">
-                        <Footprints className="w-6 h-6 text-emerald-400" />
-                      </div>
-                      <div className="text-left leading-none">
-                        <span className="text-xs text-emerald-400 font-black tracking-widest uppercase block">
-                          AKTİF HAREKET
-                        </span>
-                        <span className="text-[10px] text-gray-400 font-mono block mt-1">Sirkadyen Ritm Açık</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex gap-2">
-                    <button 
-                      onClick={() => handleAddSteps(500)}
-                      className="flex-1 py-3 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-gray-300 font-semibold transition-all cursor-pointer"
-                    >
-                      +500 Adım
-                    </button>
-                    <button 
-                      onClick={() => handleAddSteps(2000)}
-                      className="flex-1 py-3 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-xs font-semibold transition-all cursor-pointer"
-                    >
-                      +2000 Adım (Koşu)
-                    </button>
-                  </div>
-                </div>
+                <StepsTracker steps={dailyLog.stepsCount} goal={dailyLog.stepsGoal} onAddSteps={handleAddSteps} />
 
               </div>
 

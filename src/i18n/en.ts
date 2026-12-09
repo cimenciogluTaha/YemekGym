@@ -1886,6 +1886,7 @@ export const EN: Record<string, string> = {
   "Şişe": "Bottle",
   "Bugünkü hedef tamam": "Daily goal reached",
   "ml kaldı": "ml left",
+  "Kısa yürüyüş": "Short walk",
   "ornek@domain.com": "you@example.com",
   "Mikrofon ya da konuşma tanıma izni verilmedi. Ayarlar > YemekGym bölümünden açabilirsin.": "Microphone or speech recognition permission not granted. You can enable it in Settings > YemekGym.",
   "Mikrofon izni verilmedi. Ayarlar > Uygulamalar > YemekGym > İzinler bölümünden açabilirsin.": "Microphone permission not granted. You can enable it in Settings > Apps > YemekGym > Permissions.",
@@ -1904,6 +1905,10 @@ export const EN_SKIP: string[] = ["Start", "ml","/kg)","1RM","Met:","VS","YemekG
 
 /** [Türkçe kalıp, düzenli ifade, İngilizce çıktı] */
 export const EN_TEMPLATES: [string, string, string][] = [
+  ["Yaklaşık {0} km","Yaklaşık ([\\d.,]+) km","About $1 km"],
+  ["Adım: {0} / {1}","Adım: (\\d+) / (\\d+)","Steps: $1 of $2"],
+  ["{0} adım kaldı","([\\d.,]+) adım kaldı","$1 steps left"],
+  ["{0} adım ekle","(\\d+) adım ekle","Add $1 steps"],
   ["{0} ml geri al","(\\d+) ml geri al","Undo $1 ml"],
   ["Su: {0} / {1} ml","Su: (\\d+) / (\\d+) ml","Water: $1 of $2 ml"],
   ["{0} ml su ekle","(\\d+) ml su ekle","Add $1 ml of water"],
@@ -2040,6 +2045,7 @@ export const EN_TEMPLATES: [string, string, string][] = [
 const MONTHS = 'Oca|Şub|Mar|Nis|May|Haz|Tem|Ağu|Eyl|Eki|Kas|Ara|Ocak|Şubat|Mart|Nisan|Mayıs|Haziran|Temmuz|Ağustos|Eylül|Ekim|Kasım|Aralık';
 const DAYS = 'Pzt|Sal|Çar|Per|Cum|Cmt|Paz|Pazartesi|Salı|Çarşamba|Perşembe|Cuma|Cumartesi|Pazar';
 const EN_EXTRA: [string, string][] = [
+  ['(Protein|Karb|Yağ): (\\d+) / (\\d+) g', '$1: $2 of $3 g'], ['([\\d./]+): Adım yok', '$1: no steps'], ['([\\d./]+): Adım ([\\d.,]+)', '$1: $2 steps'],
   [`(\\d{1,2}) (${MONTHS})`, '$1 $2'],
   [`(\\d{1,2}) (${MONTHS}) (\\d{4})`, '$1 $2 $3'],
   [`(\\d{1,2}) (${MONTHS}),? (${DAYS})`, '$3, $1 $2'],
