@@ -946,7 +946,8 @@ export default function MainLayout() {
         <Onboarding
           uid={currentUser.uid}
           initialName={userName}
-          onDone={(name, cal) => {
+          onDone={(name, cal, _macros, weight) => {
+            handleWeightUpdated(weight);
             handleProfileSynced(name, cal, dailyLog.waterLimit || 3000);
             setShowOnboarding(false);
             setGoalUnset(false);

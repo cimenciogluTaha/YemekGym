@@ -19,6 +19,8 @@ export const todayName = () => DAYS[(new Date().getDay() + 6) % 7];
 
 const GOALS = ['Yağ yakımı', 'Kas kazanımı', 'Kilo koruma ve kondisyon'];
 const EQUIPMENT = ['Spor salonu', 'Evde dambıl', 'Ekipmansız'];
+// İlk üç harf yetmez: Pazartesi/Pazar ve Cuma/Cumartesi aynı görünür
+const DAY_SHORT: Record<string, string> = { Pazartesi: 'Pzt', Salı: 'Sal', Çarşamba: 'Çar', Perşembe: 'Per', Cuma: 'Cum', Cumartesi: 'Cmt', Pazar: 'Paz' };
 const LEVELS = ['Başlangıç', 'Orta', 'İleri'];
 
 const SETTINGS_KEY = 'vitacore_plan_settings';
@@ -232,7 +234,7 @@ export default function WeeklyPlanTab({ onAddFoods, onLogWorkout }: WeeklyPlanTa
                     selectedDay === d.day ? 'bg-emerald-500 text-black border-emerald-500' : 'bg-[#15181F] text-gray-300 border-white/5 hover:border-emerald-500/30'
                   }`}
                 >
-                  {d.day.slice(0, 3)}{isToday ? ' •' : ''} {done ? '✓' : ''}
+                  {DAY_SHORT[d.day] ?? d.day.slice(0, 3)}{isToday ? ' •' : ''} {done ? '✓' : ''}
                   <span className="block text-[9px] font-semibold opacity-70 max-w-[90px] truncate">{d.focus}</span>
                 </button>
               );

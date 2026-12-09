@@ -283,6 +283,9 @@ function find(seg: string) {
   return best;
 }
 
+/** "2 slices", "1 slice"; kısaltmalar (g, ml, tbsp) aynen */
+const plural = (label: string, n: number) => (n > 1 && label.length > 3 && label !== "tbsp" || n > 1 && label === "cup" ? label + (/(ch)$/.test(label) ? "es" : "s") : label);
+
 const fmt = (n: number) => String(Math.round(n * 100) / 100);
 
 /** İngilizce metni tablodan ayrıştırır; parseWithCatalog ile aynı sonuç biçimi. */
@@ -312,7 +315,7 @@ export function parseWithCatalogEn(text: string): { foods: ResolvedFood[]; unmat
     if (q) {
       const amount = toNum(q[1]), unit = q[2];
       g = amount > 0 ? grams(food, amount, unit) : null;
-      label = `${fmt(amount)} ${unit ? UNITS[unit].label + " " : "× "}${name}`;
+      label = `${fmt(amount)} ${unit ? plural(UNITS[unit].label, amount) + " " : "× "}${name}`;
     }
     if (g == null) {
       const u = food.u.adet ? ["adet", "piece"] : food.u.porsiyon ? ["porsiyon", "serving"] : food.u.dilim ? ["dilim", "slice"] : null;

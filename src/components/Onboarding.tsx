@@ -15,7 +15,7 @@ export const onboardedKey = (uid: string) => `vitacore_onboarded_${uid}`;
 interface Props {
   uid: string;
   initialName: string;
-  onDone: (name: string, calGoal: number, macros: { protein: number; carbs: number; fat: number; fiber: number }) => void;
+  onDone: (name: string, calGoal: number, macros: { protein: number; carbs: number; fat: number; fiber: number }, weight: number) => void;
   onSkip: () => void;
 }
 
@@ -92,7 +92,7 @@ export default function Onboarding({ uid, initialName, onDone, onSkip }: Props) 
     localStorage.setItem(onboardedKey(uid), '1');
     tap('success');
     setSaving(false);
-    onDone(profile.displayName, t.calGoal, t.macros);
+    onDone(profile.displayName, t.calGoal, t.macros, profile.weight);
     // Hatırlatmalar arka planda kurulur; izin ekranı açılsa bile hedef çoktan uygulanmış olur
     if (reminders) {
       requestReminderPermission()

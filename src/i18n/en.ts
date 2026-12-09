@@ -1031,7 +1031,7 @@ export const EN: Record<string, string> = {
   "7 Günlük Alınan / Yakılan Kalori Dağılımı": "7-Day Calories Eaten / Burned",
   "Alınan Kalori": "Calories eaten",
   "Ağırlık Takibi": "Weight Tracking",
-  "Başlangıç": "Start",
+  "Başlangıç": "Beginner",
   "Grafiği oluşturmak için kilo değerleri ekleyin.": "Add weight entries to build the chart.",
   "Güncel": "Current",
   "Kalori Bütçesi": "Calorie Budget",
@@ -1193,7 +1193,7 @@ export const EN: Record<string, string> = {
   "En yüksek uyanıklık ve bilişsel kapasite seviyesi. Önemli kararlar ve analizler için en ideal saat dilimi.": "Peak alertness and cognitive capacity. The best time for important decisions and analysis.",
   "Fiziksel Güç Zirvesi": "Physical Strength Peak",
   "Fiziksel Zirve": "Physical peak",
-  "Gece": "Night",
+  "Gece": "nights",
   "Henüz uyku kaydı yok. Yukarıdan ekleyebilir": "No sleep logs yet. You can add one above",
   "Hormon Dalgaları": "Hormone waves",
   "Kalite Skoru": "Quality score",
@@ -2037,14 +2037,41 @@ const EN_EXTRA: [string, string][] = [
   [`(${DAYS}): Adım yok`, '$1: No steps'],
   [`(${DAYS}): Kalori (.+?), Adım (.+)`, '$1: calories $2, steps $3'],
   [`(${DAYS}): (.+)`, '$1: $2'],
+  ['Bu saat için topluluk fiyatı sınırına ulaştın\\. Sonra tekrar dene\\.', "You've reached the community price limit for this hour. Try again later."],
   ['Bu (.+?) için topluluk fiyatı sınırına ulaştın\\. Sonra tekrar dene\\.', "You've reached the community price limit for this $1. Try again later."],
   ['(.+?) - (.+?) Rutini \\((.+?)\\)', '$1 - $2 Routine ($3)'],
   ['(\\d+(?:[-–]\\d+)?) (?:dk|dakika)', '$1 min'],
+  ['(.+?) tarihinde yapay zekâ ile oluşturuldu', 'Created by AI on $1'], ['(.+?) tarihinde standart şablonla oluşturuldu', 'Created from the standard template on $1'],
+  ['1 hafta', '1 week'], ['([\\d.,]+) hafta', '$1 weeks'],
+  ['([\\d.,]+) (?:sn|saniye)', '$1 sec'], ['([\\d.,]+) sa', '$1 h'], ['(\\d+)s (\\d+)dk', '$1h $2m'],
+  ['Set (\\d+) tamamla', 'Complete set $1'],
+  ['Listelenen (\\d+) hata raporu silinsin mi\\?', 'Delete the $1 listed error reports?'],
+  ['· Kaynak: (.+)', '· Source: $1'],
+  ['Yeni rozet: (.+)', 'New badge: $1'],
+  ['(.+?) \\(~([\\d.,]+) sa\\)', '$1 (~$2 h)'], ['(.+?) · ~([\\d.,]+) sa', '$1 · ~$2 h'],
+  ['1 porsiyon (.+)', '1 serving of $1'], ['(.+?) \\(([\\d.,]+) porsiyon\\)', '$1 ($2 servings)'], ['(.+?) \\(1 porsiyon, ~(\\d+) g\\)', '$1 (1 serving, ~$2 g)'],
+  ['(.+) Sebze Sote', '$1 Vegetable Sauté'],
+  ['🎙️ Dinlenen: "(.+)" ekledim!', '🎙️ Heard: "$1", added!'],
+  ['🏆 Yeni rekor: (.+) ([\\d.,]+) kg × (\\d+)', '🏆 New record: $1 $2 kg × $3'],
+  ['💦 \\+(\\d+) ml Su eklendi! Harika gidiyorsun\\.', '💦 +$1 ml water added! Going great.'],
+  ["💧 Widget'tan eklenen (\\d+) ml su kaydedildi\\.", '💧 $1 ml of water added from the widget was saved.'],
+  ['"(.+)" listene eklendi', '"$1" added to your list'], ['"(.+)" silindi', '"$1" deleted'],
+  ['(.+) israf olarak kaydedildi', '$1 logged as waste'],
+  ['(\\d+) fiyat kaydedildi(.*)', '$1 prices saved$2'],
+  ['Sonra: (.+)', 'After: $1'], ['(\\d+) besin', '$1 foods'], ['(.+) \\(bitti\\)', '$1 (ended)'],
+  ['Azalt: (.+)', 'Cut down: $1'], ['Kaynaklar: (.+)', 'Sources: $1'],
+  ['(.+?) arayla', '$1 apart'], ['(.+?) arayla · kilo (.+?) kg', '$1 apart · weight $2 kg'],
+  ['(.+?) eklendi \\((\\d+) kcal\\)', '$1 added ($2 kcal)'],
   ['(\\d+) [Ss]et x ([\\d–-]+) [Tt]ekrar', '$1 sets x $2 reps'],
   ['(\\d+) [Ss]et x ([\\d–-]+) (?:[Ss]aniye|sn)', '$1 sets x $2 seconds'],
 ];
 
-export const EN_PATTERNS: [string, string][] = [...EN_EXTRA, ...EN_TEMPLATES.map(([, re, out]): [string, string] => [re, out])];
+/** En genel kalıplar: düğme adları ("Muz ekle") — diğer hiçbir kalıp tutmazsa */
+const EN_LAST: [string, string][] = [
+  ['(.+) ekle', 'Add $1'], ['(.+) sil', 'Delete $1'], ['(.+) gram', '$1 grams'],
+];
+
+export const EN_PATTERNS: [string, string][] = [...EN_EXTRA, ...EN_TEMPLATES.map(([, re, out]): [string, string] => [re, out]), ...EN_LAST];
 
 /** Sözlükte eksik kalan kısa sözcükler: gün/ay adları ve sunucu metinleri. EN içindeki karşılık önceliklidir. */
 const EN_WORDS: Record<string, string> = {
@@ -2055,6 +2082,6 @@ const EN_WORDS: Record<string, string> = {
   Eylül: 'September', Ekim: 'October', Kasım: 'November', Aralık: 'December',
   Kahvaltı: 'Breakfast', Öğle: 'Lunch', Akşam: 'Dinner', 'Ara öğün': 'Snack',
   'Koyu tema': 'Dark theme', 'Açık tema': 'Light theme', Enerji: 'Energy', Hormon: 'Hormone', 'Hedef:': 'Goal:', 'Veri yok': 'No data', rozet: 'badges', 'Ortalama:': 'Average:',
-  yok: 'none', Ses: 'Voice', saat: 'hour', gün: 'day', dakika: 'minute',
+  yok: 'none', tekrar: 'reps', 'K:': 'C:', 'Y:': 'F:', 'g • K:': 'g • C:', 'g • Y:': 'g • F:', Ses: 'Voice', saat: 'hours', 'Aktif Dinlenme': 'Active rest', gün: 'day', dakika: 'minute',
 };
 for (const [k, v] of Object.entries({ ...EN_SERVER, ...EN_WORDS })) EN[k] ??= v;

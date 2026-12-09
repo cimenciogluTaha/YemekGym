@@ -1,3 +1,4 @@
+import { LANG } from '../i18n';
 import { useState, useEffect } from 'react';
 import { Scale, TrendingDown, TrendingUp, Calendar, AlertTriangle, ChevronRight, Plus } from 'lucide-react';
 import { smoothWeights } from '../utils/progress';
@@ -320,7 +321,7 @@ export default function ProgressCharts({ currentWeight, onWeightUpdated, dailyLo
         {/* Change Tracker metric summary card */}
         <div className="grid grid-cols-3 gap-2 mt-4 text-center font-mono">
           <div className="bg-[#0A0C10]/40 p-2.5 rounded-xl border border-white/5">
-            <span className="text-[9px] text-gray-500 uppercase font-bold">Başlangıç</span>
+            <span className="text-[9px] text-gray-500 uppercase font-bold">{LANG === 'tr' ? 'Başlangıç' : 'Start'}</span>
             <span className="text-xs text-white font-black block mt-1">{startWeight} kg</span>
           </div>
           <div className="bg-[#0A0C10]/40 p-2.5 rounded-xl border border-white/5">
