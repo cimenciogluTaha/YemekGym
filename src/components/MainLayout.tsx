@@ -37,7 +37,7 @@ import FastingTracker from './FastingTracker';
 import DailySupplements from './DailySupplements';
 
 // Ekstra modüller
-import WaveWaterTracker from './WaveWaterTracker';
+import WaterTracker from './WaterTracker';
 import DeviceSync from './DeviceSync';
 import WeeklyPlanTab, { TodayPlanCard } from './WeeklyPlanTab';
 import { QuickAddCard, WeeklyReportCard } from './HabitCards';
@@ -420,12 +420,7 @@ export default function MainLayout() {
     setDailyLog(prev => ({
       ...prev,
       waterConsumed: Math.max(0, Math.min(prev.waterConsumed + amountMl, 7500))
-    }));
-    if (amountMl > 0) {
-      triggerNotification(`💦 +${amountMl} ml Su eklendi! Harika gidiyorsun.`);
-    } else if (amountMl < 0) {
-      triggerNotification(`💧 ${Math.abs(amountMl)} ml Su azaltıldı.`);
-    }
+    })); // Geri bildirim kartın kendisinde (dolan bardak); ayrıca bildirim çıkmaz
   };
 
   const handleResetWater = () => {
@@ -1046,7 +1041,7 @@ export default function MainLayout() {
             <img src={VITACORE_LOGO} alt="YemekGym" className="w-9 h-9 rounded-xl md:hidden shrink-0" />
             <div key={activeTab} className="min-w-0 sage-title">
               <h1 className={`text-lg sm:text-2xl md:text-[28px] font-bold tracking-tight font-display truncate ${theme === 'light' ? 'text-[#1B1E19]' : 'text-[#F3F4F6]'}`}>
-                {activeTab === 'dashboard' ? `Merhaba, ${userName.split(' ')[0]}!` : TAB_TITLES[activeTab]?.title}
+                {activeTab === 'dashboard' ? <>Merhaba, <span data-i18n-skip>{userName.split(' ')[0]}</span>!</> : TAB_TITLES[activeTab]?.title}
               </h1>
               <p className={`text-xs sm:text-sm truncate ${theme === 'light' ? 'text-[#555A52]' : 'text-[#9CA3AF]'}`}>
                 {TAB_TITLES[activeTab]?.subtitle}
@@ -1248,8 +1243,8 @@ export default function MainLayout() {
               {/* Hydration & steps quick trigger cards */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 
-                {/* Hydration with WaveWaterTracker */}
-                <WaveWaterTracker 
+                {/* Hydration (WaterTracker) */}
+                <WaterTracker 
                   waterConsumed={dailyLog.waterConsumed}
                   waterLimit={dailyLog.waterLimit}
                   onAddWater={handleAddWater}

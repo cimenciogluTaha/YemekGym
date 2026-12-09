@@ -273,18 +273,6 @@ html.theme-sage [class~="text-gray-800"][class*="text-"]:is(span, p, h1, h2, h3,
 /* Makro halkaları ve su göstergesi: açık temaya uyarla */
 html.theme-sage [class~="stroke-gray-900"], html.theme-sage [class~="stroke-gray-800"] { stroke: #E1E6E3 !important; }
 html.theme-sage [class~="bg-gray-900"] { background-color: var(--sage-well-2) !important; color: var(--sage-muted) !important; }
-html.theme-sage #water-tracker-card {
-  background-image: none !important;
-  background-color: var(--sage-card) !important;
-  border: 1px solid var(--sage-line) !important;
-  box-shadow: var(--sage-shadow) !important;
-}
-html.theme-sage #water-tracker-card [class*="bg-[#132341]"] { background-color: #E6EEF2 !important; border-color: rgba(31, 122, 168, 0.18) !important; box-shadow: inset 0 2px 8px rgba(31, 122, 168, 0.12) !important; }
-html.theme-sage #water-tracker-card :is([class~="text-blue-100"], [class~="text-blue-200"], [class~="text-blue-300"], [class~="text-cyan-300"], [class~="text-cyan-200"]) { color: #1F6E96 !important; }
-html.theme-sage #water-tracker-card [class~="bg-black/60"] { background-color: rgba(255,255,255,.85) !important; color: #1F6E96 !important; }
-html.theme-sage #water-tracker-card [class*="from-blue-950/40"] { background-image: none !important; background-color: #EEF3F5 !important; color: #1F6E96 !important; }
-html.theme-sage #water-tracker-card [class*="from-blue-600"], html.theme-sage #water-tracker-card [class*="from-cyan-600"] { background-image: none !important; background-color: #246B8E !important; }
-html.theme-sage #water-tracker-card [class*="bg-blue-500/25"] { background-color: #E6EEF2 !important; color: #1F6E96 !important; }
 
 /* Kapalı anahtarlar */
 html.theme-sage [class~="bg-gray-700"] { background-color: #CDD3CF !important; }
