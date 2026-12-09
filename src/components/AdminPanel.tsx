@@ -286,7 +286,7 @@ function Community() {
           <li key={r.id} className="rounded-xl bg-white/[0.03] px-3 py-2">
             <div className="flex items-start justify-between gap-2">
               <button type="button" onClick={() => toggle(r.id)} className="text-left min-w-0">
-                <div className="text-sm text-white font-bold break-words">{r.title}</div>
+                <div data-i18n-skip className="text-sm text-white font-bold break-words">{r.title}</div>
                 <div className="text-[11px] text-gray-400 line-clamp-2 break-words">{r.description}</div>
                 <div className="text-[10px] text-gray-500">{r.author} · {when(r.createdAt)} · {r.likes} beğeni · {r.comments} yorum</div>
               </button>
@@ -297,7 +297,7 @@ function Community() {
                 {comments == null && <li className="text-xs text-gray-500">Yükleniyor…</li>}
                 {comments?.map(c => (
                   <li key={c.id} className="flex items-start justify-between gap-2">
-                    <span className="text-xs text-gray-300 break-words"><b className="text-gray-100">{c.author}:</b> {c.text}</span>
+                    <span data-i18n-skip className="text-xs text-gray-300 break-words"><b className="text-gray-100">{c.author}:</b> {c.text}</span>
                     <button type="button" aria-label="Yorumu sil" onClick={() => delComment(r.id, c)} className="p-1 text-rose-400 shrink-0"><Trash2 className="w-3.5 h-3.5" /></button>
                   </li>
                 ))}

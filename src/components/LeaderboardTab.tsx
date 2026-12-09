@@ -315,7 +315,7 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
               </div>
               <div>
                 <p className={`font-bold flex items-center gap-2 ${theme === 'light' ? 'text-zinc-900' : 'text-white'}`}>
-                  {user.displayName} 
+                  <span data-i18n-skip={user.displayName === 'Kullanıcı' ? undefined : ''}>{user.displayName}</span>
                   {isCurrentUser && <span className="text-xs text-emerald-500">(Sen)</span>}
                   {isFriendsTab && !isCurrentUser && <span className="text-[10px] bg-indigo-500/20 text-indigo-400 px-2 py-0.5 rounded-full">Arkadaş</span>}
                 </p>

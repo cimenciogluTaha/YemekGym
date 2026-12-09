@@ -17,6 +17,8 @@ export function claimLocalData(uid: string): boolean {
       if (k && !KEEP.has(k) && PREFIXES.some((p) => k.startsWith(p))) doomed.push(k);
     }
     doomed.forEach((k) => localStorage.removeItem(k));
+    // Önceki kişinin kurulu bildirimleri de yeni açılışta sıfırlansın (bkz. reminders.ts RESCHEDULE_KEY)
+    if (doomed.length) localStorage.setItem('yemekgym_resched_lang', '1');
     for (const k of Object.keys(sessionStorage)) {
       if (k !== 'yemekgym_intro_seen' && PREFIXES.some((p) => k.startsWith(p))) sessionStorage.removeItem(k);
     }

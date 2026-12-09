@@ -272,7 +272,7 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
                     {post.authorAvatar || post.author.charAt(0)}
                   </div>
                   <div className="flex-1">
-                    <h4 className={`font-bold text-sm ${theme === 'light' ? 'text-zinc-900' : 'text-white'}`}>{post.author}</h4>
+                    <h4 data-i18n-skip className={`font-bold text-sm ${theme === 'light' ? 'text-zinc-900' : 'text-white'}`}>{post.author}</h4>
                     <div className="flex items-center gap-2 text-xs text-gray-500">
                       <Star className="w-3 h-3 text-yellow-500" fill="currentColor" />
                       Topluluk Üyesi
@@ -303,8 +303,8 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
                   )}
                 </div>
 
-                <h3 className="text-lg font-bold text-emerald-500 mb-2">{post.title}</h3>
-                <p className={`text-sm mb-4 leading-relaxed ${theme === 'light' ? 'text-zinc-600' : 'text-gray-300'}`}>{post.description}</p>
+                <h3 data-i18n-skip className="text-lg font-bold text-emerald-500 mb-2">{post.title}</h3>
+                <p data-i18n-skip className={`text-sm mb-4 leading-relaxed ${theme === 'light' ? 'text-zinc-600' : 'text-gray-300'}`}>{post.description}</p>
                 
                 <div className={`px-4 py-2 rounded-xl text-xs font-mono inline-block mb-4 border ${
                   theme === 'light' ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-[#0A0C10] border-emerald-500/10 text-emerald-500'
@@ -438,8 +438,8 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
                 return all.length ? all.map(c => (
                   <div key={c.id} className={`p-3 border rounded-xl flex items-start justify-between gap-2 ${theme === 'light' ? 'bg-white border-zinc-200' : 'bg-[#15181F] border-white/5'}`}>
                     <div>
-                      <span className={`block text-xs font-bold mb-1 ${theme === 'light' ? 'text-zinc-900' : 'text-emerald-400'}`}>{c.author}</span>
-                      <p className={`text-sm ${theme === 'light' ? 'text-zinc-700' : 'text-gray-300'}`}>{c.text}</p>
+                      <span data-i18n-skip className={`block text-xs font-bold mb-1 ${theme === 'light' ? 'text-zinc-900' : 'text-emerald-400'}`}>{c.author}</span>
+                      <p data-i18n-skip className={`text-sm ${theme === 'light' ? 'text-zinc-700' : 'text-gray-300'}`}>{c.text}</p>
                     </div>
                     {(c.authorId === currentUserId || isPostOwner) && (
                       <button 

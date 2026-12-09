@@ -45,7 +45,7 @@ import RemindersCard from './RemindersCard';
 import RamadanCard, { shouldShowRamadanCard } from './RamadanCard';
 import { RAMADAN_EVENT } from '../utils/ramadan';
 import { todayActiveCalories } from '../utils/health';
-import { updateSmartReminders, scheduleCookReminder, scheduleRamadan, rescheduleAfterLanguageChange } from '../utils/reminders';
+import { updateSmartReminders, scheduleCookReminder, scheduleExpiryReminder, scheduleRamadan, rescheduleAfterLanguageChange } from '../utils/reminders';
 import { openPath } from '../utils/deepLink';
 import { NotificationBanner } from './NotificationBanner';
 import { cleanMicros, type Micros } from '../utils/micros';
@@ -821,7 +821,7 @@ export default function MainLayout() {
     };
     const t = setTimeout(run, 1500);
     // Akşam pişirme hatırlatması: kiler ekranı hiç açılmasa da güncel kalsın
-    setTimeout(() => { try { scheduleCookReminder(JSON.parse(localStorage.getItem('yemekgym_pantry') || '[]')).catch(() => {}); } catch { /* yok say */ } }, 3000);
+    setTimeout(() => { try { const pantry = JSON.parse(localStorage.getItem('yemekgym_pantry') || '[]'); scheduleCookReminder(pantry).catch(() => {}); scheduleExpiryReminder(pantry).catch(() => {}); } catch { /* yok say */ } }, 3000);
     const iv = setInterval(run, 10 * 60 * 1000);
     return () => { clearTimeout(t); clearInterval(iv); };
   }, [totalProtein, dailyLog.stepsCount, dailyLog.foodLogs.length, remindersVersion]);

@@ -477,7 +477,7 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
                   </p>
                 ) : memory.map((m, i) => (
                   <div key={m.createdAt + i} className="flex items-start justify-between gap-2 text-[11px] text-gray-200 bg-[#1A1E29] border border-white/5 rounded-lg px-2 py-1.5">
-                    <span>{m.text}</span>
+                    <span data-i18n-skip>{m.text}</span>
                     <button
                       type="button"
                       title="Unut"
@@ -502,7 +502,7 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
                   </div>
                 )}
                 
-                <div className={`p-3 rounded-2xl text-xs max-w-[80%] leading-relaxed ${
+                <div data-i18n-skip={msg.sender === 'user' ? '' : undefined} className={`p-3 rounded-2xl text-xs max-w-[80%] leading-relaxed ${
                   msg.sender === 'user'
                     ? 'bg-emerald-500 text-black font-semibold rounded-tr-none shadow'
                     : 'bg-[#1A1E29] border border-white/5 text-gray-200 rounded-tl-none'
