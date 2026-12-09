@@ -45,12 +45,12 @@ import RemindersCard from './RemindersCard';
 import RamadanCard, { shouldShowRamadanCard } from './RamadanCard';
 import { RAMADAN_EVENT } from '../utils/ramadan';
 import { todayActiveCalories } from '../utils/health';
-import { updateSmartReminders, scheduleCookReminder, scheduleRamadan } from '../utils/reminders';
+import { updateSmartReminders, scheduleCookReminder, scheduleRamadan, rescheduleAfterLanguageChange } from '../utils/reminders';
 import { openPath } from '../utils/deepLink';
 import { NotificationBanner } from './NotificationBanner';
 import { cleanMicros, type Micros } from '../utils/micros';
 import { callAI } from '../utils/aiClient';
-import { LOCALE, SPEECH_LANG } from '../i18n';
+import { LOCALE, SPEECH_LANG, t } from '../i18n';
 
 // Açılışta gerekmeyen ekranlar ilk açıldıklarında yüklenir (daha hızlı başlangıç, daha küçük ilk paket)
 const Auth = lazy(() => import('./Auth'));
@@ -828,7 +828,7 @@ export default function MainLayout() {
   // Ramazan planı (sahur/iftar/su) açılışta bir kez önümüzdeki 7 güne göre yenilenir;
   // mod kapalı ya da Ramazan uzaksa her günkü su hatırlatmaları olduğu gibi kalır
   useEffect(() => {
-    const t = setTimeout(() => { scheduleRamadan().catch(() => {}); }, 3500);
+    const t = setTimeout(() => { rescheduleAfterLanguageChange().then(() => scheduleRamadan()).catch(() => {}); }, 3500);
     return () => clearTimeout(t);
   }, []);
 
@@ -1053,8 +1053,8 @@ export default function MainLayout() {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                const q = navQuery.toLocaleLowerCase('tr-TR').trim();
-                const hit = SEARCH_TARGETS.find(t => t.keys.some(k => q && (k.includes(q) || q.includes(k))));
+                const q = navQuery.toLocaleLowerCase(LOCALE).trim();
+                const hit = SEARCH_TARGETS.find(s => s.keys.flatMap(k => [k, t(k).toLowerCase()]).some(k => q && (k.includes(q) || q.includes(k))));
                 if (hit) { setActiveTab(hit.tab); setNavQuery(''); }
                 else if (q) triggerNotification('Aradığın bölüm bulunamadı. Örn: program, tarif, koç, antrenman, barkod.');
               }}

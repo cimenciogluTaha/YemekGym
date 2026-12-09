@@ -46,7 +46,7 @@ public class TodayWidget extends AppWidgetProvider {
         int water = (today.equals(p.getString("date", "")) ? p.getInt("water", 0) : 0) + WATER_STEP;
         e.putInt("water", water).putInt("pendingWater", pending + WATER_STEP).putString("pendingDate", today).apply();
         refreshAll(ctx);
-        Toast.makeText(ctx, "💧 +" + WATER_STEP + " ml su eklendi", Toast.LENGTH_SHORT).show();
+        Toast.makeText(ctx, "💧 +" + WATER_STEP + (english(p) ? " ml water added" : " ml su eklendi"), Toast.LENGTH_SHORT).show();
     }
 
     @Override
@@ -65,6 +65,11 @@ public class TodayWidget extends AppWidgetProvider {
         i.setPackage(ctx.getPackageName());
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         return PendingIntent.getActivity(ctx, req, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    /** Uygulamada seçilen dil (WidgetBridge yazar); yoksa Türkçe */
+    private static boolean english(SharedPreferences p) {
+        return "en".equals(p.getString("lang", "tr"));
     }
 
     private static int pct(int v, int goal) {
@@ -88,26 +93,32 @@ public class TodayWidget extends AppWidgetProvider {
         // Seri dünden taşınabilir; gün değişse de gösterilir (bugün kayıt yoksa "koru" uyarısı)
         int streak = p.getInt("streak", 0);
 
+        boolean en = english(p);
+        Locale num = en ? Locale.UK : Locale.forLanguageTag("tr");
         RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.widget_today);
         if (goal > 0) {
             int left = goal - eaten;
-            v.setTextViewText(R.id.w_kcal, String.format(Locale.forLanguageTag("tr"), "%,d", Math.abs(left)));
-            v.setTextViewText(R.id.w_kcal_label, left >= 0 ? "kcal kaldı" : "kcal fazla");
+            v.setTextViewText(R.id.w_kcal, String.format(num, "%,d", Math.abs(left)));
+            v.setTextViewText(R.id.w_kcal_label, left >= 0 ? (en ? "kcal left" : "kcal kaldı") : (en ? "kcal over" : "kcal fazla"));
         } else {
             v.setTextViewText(R.id.w_kcal, "—");
-            v.setTextViewText(R.id.w_kcal_label, "Uygulamayı aç");
+            v.setTextViewText(R.id.w_kcal_label, en ? "Open the app" : "Uygulamayı aç");
         }
         v.setProgressBar(R.id.w_kcal_bar, 100, pct(eaten, goal), false);
         v.setTextViewText(R.id.w_water, String.format(Locale.US, "%.1f / %.1f L", water / 1000f, waterGoal / 1000f));
         v.setProgressBar(R.id.w_water_bar, 100, pct(water, waterGoal), false);
-        v.setTextViewText(R.id.w_steps, String.format(Locale.forLanguageTag("tr"), "%,d", steps));
+        v.setTextViewText(R.id.w_steps, String.format(num, "%,d", steps));
         v.setProgressBar(R.id.w_steps_bar, 100, pct(steps, stepsGoal), false);
         v.setTextViewText(R.id.w_protein, protein + (proteinGoal > 0 ? " / " + proteinGoal + " g" : " g"));
         v.setProgressBar(R.id.w_protein_bar, 100, pct(protein, proteinGoal), false);
 
         v.setTextViewText(R.id.w_title, streak >= 2
-            ? (fresh && eaten > 0 ? "YemekGym · 🔥 " + streak + " gün seri" : "🔥 " + streak + " günlük seriyi koru")
-            : "YemekGym · Bugün");
+            ? (fresh && eaten > 0 ? "YemekGym · 🔥 " + streak + (en ? "-day streak" : " gün seri") : "🔥 " + (en ? "Keep your " + streak + "-day streak" : streak + " günlük seriyi koru"))
+            : (en ? "YemekGym · Today" : "YemekGym · Bugün"));
+        v.setTextViewText(R.id.w_add_water, en ? "+ Water" : "+ Su");
+        v.setTextViewText(R.id.w_add_photo, en ? "Meal" : "Öğün");
+        v.setTextViewText(R.id.w_water_label, en ? "Water" : "Su");
+        v.setTextViewText(R.id.w_steps_label, en ? "Steps" : "Adım");
         v.setOnClickPendingIntent(R.id.w_root, deepLink(ctx, "dashboard", 1));
         Intent add = new Intent(ctx, TodayWidget.class).setAction(ACTION_ADD_WATER);
         v.setOnClickPendingIntent(R.id.w_add_water,

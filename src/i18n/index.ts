@@ -9,6 +9,8 @@
 // Sözlük Türkçe metni anahtar olarak kullanır; çevirisi olmayan metin Türkçe kalır.
 
 export const COUNTRY_KEY = 'yemekgym_country';
+/** Dil değişti: bildirimler açılışta yeniden kurulmalı (reminders.ts) */
+export const RESCHEDULE_KEY = 'yemekgym_resched_lang';
 
 export interface Country { code: string; name: string; nameEn: string }
 
@@ -104,7 +106,7 @@ export function setCountry(code: string) {
     ['vitacore_trend_analysis', 'vitacore_weekly_report', 'vitacore_ai_health_report', 'yemekgym_list_analysis', 'yemekgym_list_menu', 'yemekgym_parse_cache']
       .forEach((k) => localStorage.removeItem(k));
     // Bildirimler yeni dilde yeniden kurulsun
-    sessionStorage.setItem('yemekgym_resched_lang', '1');
+    localStorage.setItem(RESCHEDULE_KEY, '1');
   }
   location.reload();
 }

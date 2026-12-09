@@ -1,5 +1,6 @@
 // Ücretsiz yapay zekâ sağlayıcıları: önce Gemini (Google AI Studio ücretsiz katman),
 // o başarısız olursa Groq (ücretsiz katman). İkisi de yoksa çağıran taraf yerel yedeğe düşer.
+import { currentLang, EN_OUTPUT } from "./lang.js";
 import { GoogleGenAI, Type, ThinkingLevel } from "@google/genai";
 
 export type Schema = Record<string, any>;
@@ -238,6 +239,8 @@ async function viaGroq(req: JsonRequest): Promise<any | null> {
  * Hiç anahtar yoksa NoProviderError, hepsi hata verirse son hatayı fırlatır.
  */
 export async function generateJSON<T = any>(req: JsonRequest): Promise<JsonResult<T>> {
+  // Dil talimatı en sonda: önceki "Türkçe yanıt ver" kuralını geçersiz kılar
+  if (currentLang() === "en") req = { ...req, system: req.system + EN_OUTPUT };
   return raceProviders<T>(req, [["gemini", viaGemini], ["groq", viaGroq]], Number(process.env.AI_HEDGE_MS) || HEDGE_MS);
 }
 

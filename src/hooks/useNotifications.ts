@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
+import { t } from '../i18n';
 
 export function useNotifications() {
   const [permission, setPermission] = useState<NotificationPermission>('default');
@@ -36,24 +37,24 @@ export function useNotifications() {
       try {
         if ('serviceWorker' in navigator) {
           navigator.serviceWorker.ready.then((registration) => {
-            registration.showNotification(title, {
-              body,
+            registration.showNotification(t(title), {
+              body: t(body),
               icon,
               badge: '/logo-192.png',
               vibrate: [200, 100, 200]
             } as NotificationOptions & { vibrate?: number[] });
           });
         } else {
-          new Notification(title, { body, icon });
+          new Notification(t(title), { body: t(body), icon });
         }
       } catch (error) {
         console.error('Bildirim gönderme hatası:', error);
         // Fallback to toast
-        toast(title + ' - ' + body);
+        toast(t(title) + ' - ' + t(body));
       }
     } else {
       // Fallback to toast if no permission
-      toast(title + ' - ' + body);
+      toast(t(title) + ' - ' + t(body));
     }
   };
 

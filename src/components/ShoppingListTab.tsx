@@ -204,10 +204,10 @@ export default function ShoppingListTab({ calorieGoal = 2000 }: { calorieGoal?: 
                   onChange={(e) => setNewItemCategory(e.target.value)}
                   className="flex-1 bg-[#0F1117] border border-white/10 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500"
                 >
-                  <option>Kişisel Eklemeler</option>
-                  <option>Haftalık Alışveriş</option>
-                  <option>Aylık Alışveriş</option>
-                  <option>Sağlıklı Atıştırmalıklar</option>
+                  <option value="Kişisel Eklemeler">Kişisel Eklemeler</option>
+                  <option value="Haftalık Alışveriş">Haftalık Alışveriş</option>
+                  <option value="Aylık Alışveriş">Aylık Alışveriş</option>
+                  <option value="Sağlıklı Atıştırmalıklar">Sağlıklı Atıştırmalıklar</option>
                 </select>
                 <button type="submit" className={`${btn} bg-emerald-500 hover:bg-emerald-400 text-black px-4`}>
                   <Plus className="w-4 h-4" /> Ekle

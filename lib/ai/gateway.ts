@@ -4,6 +4,7 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 import { PREMIUM_ACTIONS, hasPremium } from "./entitlement.js";
 import { runAction, type ActionResult } from "./handlers.js";
 import { countDailyUsage } from "./quota.js";
+import { langOf, withLang } from "./lang.js";
 
 // Firebase ID token'larını imzalayan Google anahtarları (önbelleğe alınır).
 const FIREBASE_JWKS = createRemoteJWKSet(
@@ -113,5 +114,5 @@ export async function handleAIRequest(
   if (used != null && used > WINDOWS[1].max) {
     return { status: 429, headers: { "Retry-After": "3600" }, body: { error: "Bugünkü yapay zekâ kullanım sınırınıza ulaştınız. Yarın tekrar deneyin." } };
   }
-  return runAction(action, body);
+  return withLang(langOf(body), () => runAction(action, body));
 }

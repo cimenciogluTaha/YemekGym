@@ -7,7 +7,7 @@
 //  - Yazdığımız değer WeakMap'te tutulur; gözlemci kendi değişikliğini tekrar işlemez.
 //  - React bir düğümü kendi değeriyle güncellerse o yeni değer kaynak kabul edilip yeniden çevrilir.
 //  - Girdi alanları, contenteditable ve data-i18n-skip ile işaretli kullanıcı içeriği atlanır.
-import { translateString } from './index';
+import { t, translateString } from './index';
 
 const ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];
 const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT', 'CODE', 'PRE', 'NOSCRIPT']);
@@ -18,9 +18,10 @@ const writtenAttr = new WeakMap<Element, Record<string, string>>();
 const miss: Set<string> = ((window as any).__i18nMiss = new Set<string>());
 const hasLetters = /[A-Za-zÇĞİÖŞÜçğıöşü]{2,}/;
 
-function skipped(el: Element | null): boolean {
+/** forAttr: girdi alanının kendi placeholder/aria-label'ı çevrilir, içeriği çevrilmez */
+function skipped(el: Element | null, forAttr = false): boolean {
   for (let e = el; e; e = e.parentElement) {
-    if (SKIP_TAGS.has(e.tagName)) return true;
+    if (SKIP_TAGS.has(e.tagName) && !(forAttr && e === el)) return true;
     if (e.hasAttribute('data-i18n-skip') || (e as HTMLElement).isContentEditable) return true;
   }
   return false;
@@ -34,7 +35,7 @@ function note(src: string) {
 function textNode(n: Text) {
   const v = n.nodeValue ?? '';
   if (written.get(n) === v) return; // kendi yazdığımız
-  if (!v.trim() || skipped(n.parentElement)) return;
+  if (!hasLetters.test(v) || skipped(n.parentElement)) return;
   const out = translateString(v);
   if (out === null) { note(v); return; }
   if (out !== v) {
@@ -44,7 +45,7 @@ function textNode(n: Text) {
 }
 
 function attrs(el: Element) {
-  if (skipped(el)) return;
+  if (!ATTRS.some((a) => el.hasAttribute(a)) || skipped(el, true)) return;
   for (const a of ATTRS) {
     const v = el.getAttribute(a);
     if (!v) continue;
@@ -76,6 +77,10 @@ function walk(root: Node) {
 
 export function startDomTranslation() {
   walk(document.body);
+  // Tarayıcı iletişim kutuları DOM'da değildir
+  const alertBox = window.alert.bind(window), confirmBox = window.confirm.bind(window);
+  window.alert = (m?: unknown) => alertBox(t(String(m ?? '')));
+  window.confirm = (m?: string) => confirmBox(t(String(m ?? '')));
   if (document.title) document.title = translateString(document.title) ?? document.title;
   const mo = new MutationObserver((records) => {
     for (const r of records) {

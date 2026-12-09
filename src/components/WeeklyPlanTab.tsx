@@ -151,7 +151,7 @@ export default function WeeklyPlanTab({ onAddFoods, onLogWorkout }: WeeklyPlanTa
             <label className="space-y-1 text-[11px] font-bold text-gray-400">
               Hedef
               <select className={input} value={settings.goal} onChange={(e) => setSettings({ ...settings, goal: e.target.value })}>
-                {GOALS.map((g) => <option key={g}>{g}</option>)}
+                {GOALS.map((g) => <option key={g} value={g}>{g}</option>)}
               </select>
             </label>
             <label className="space-y-1 text-[11px] font-bold text-gray-400">
@@ -163,13 +163,13 @@ export default function WeeklyPlanTab({ onAddFoods, onLogWorkout }: WeeklyPlanTa
             <label className="space-y-1 text-[11px] font-bold text-gray-400">
               Ekipman
               <select className={input} value={settings.equipment} onChange={(e) => setSettings({ ...settings, equipment: e.target.value })}>
-                {EQUIPMENT.map((g) => <option key={g}>{g}</option>)}
+                {EQUIPMENT.map((g) => <option key={g} value={g}>{g}</option>)}
               </select>
             </label>
             <label className="space-y-1 text-[11px] font-bold text-gray-400">
               Seviye
               <select className={input} value={settings.level} onChange={(e) => setSettings({ ...settings, level: e.target.value })}>
-                {LEVELS.map((g) => <option key={g}>{g}</option>)}
+                {LEVELS.map((g) => <option key={g} value={g}>{g}</option>)}
               </select>
             </label>
           </div>

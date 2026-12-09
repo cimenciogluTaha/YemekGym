@@ -33,13 +33,13 @@ export const readSetLog = () => readArr<SetEntry>(SET_LOG_KEY, (s) => s && typeo
 /** "3x12", "4 x 8-10", "3 Set x 12 Tekrar", "3x40 sn" → set sayısı, tekrar (aralıkta üst değer) ve süreli mi */
 export function parseSetsReps(s: string): { sets: number; reps: number | null; timed: boolean } {
   const txt = (s || '').toLocaleLowerCase('tr-TR');
-  const timed = /\b(sn|saniye|sec|s)\b|dk|dakika/.test(txt);
-  const m = txt.match(/(\d+)\s*(?:set|seri)?\s*[x×*]\s*(\d+)(?:\s*[-–]\s*(\d+))?/);
+  const timed = /\b(sn|saniye|secs?|seconds?|s|mins?|minutes?)\b|dk|dakika/.test(txt);
+  const m = txt.match(/(\d+)\s*(?:sets?|seri)?\s*[x×*]\s*(\d+)(?:\s*[-–]\s*(\d+))?/);
   if (m) {
     const sets = Math.min(8, Math.max(1, +m[1]));
     return { sets, reps: timed ? null : +(m[3] || m[2]), timed };
   }
-  const setOnly = txt.match(/(\d+)\s*(?:set|seri)/);
+  const setOnly = txt.match(/(\d+)\s*(?:sets?|seri)/);
   return { sets: setOnly ? Math.min(8, Math.max(1, +setOnly[1])) : 3, reps: null, timed };
 }
 

@@ -2,6 +2,7 @@
 // Her isteğe kullanıcı bağlamını (profil, bugünkü kayıtlar, akıllı saat verisi) otomatik ekler.
 import { auth } from '../firebase';
 import { getMemoryLocal } from './userData';
+import { LANG } from '../i18n';
 
 export type AIAction =
   | 'generate-recipe'
@@ -104,17 +105,19 @@ const PARSE_CACHE_KEY = 'yemekgym_parse_cache';
 const PARSE_CACHE_MAX = 60;
 const PARSE_CACHE_TTL = 30 * 86_400_000;
 const normText = (t: unknown) => String(t ?? '').toLocaleLowerCase('tr-TR').replace(/\s+/g, ' ').trim();
+// Önbellek anahtarı dile bağlı: İngilizce sonuç Türkçe ekranda (ya da tersi) çıkmasın
+const cacheKey = (t: string) => (LANG === 'tr' ? '' : `${LANG}:`) + normText(t);
 
 function readParseCache(text: string): any | null {
   const all = readJSON<Record<string, { at: number; data: any }>>(PARSE_CACHE_KEY) || {};
-  const hit = all[normText(text)];
+  const hit = all[cacheKey(text)];
   return hit && Date.now() - hit.at < PARSE_CACHE_TTL ? hit.data : null;
 }
 
 function writeParseCache(text: string, data: any) {
   try {
     const all = readJSON<Record<string, { at: number; data: any }>>(PARSE_CACHE_KEY) || {};
-    all[normText(text)] = { at: Date.now(), data };
+    all[cacheKey(text)] = { at: Date.now(), data };
     const keys = Object.keys(all).sort((a, b) => all[b].at - all[a].at);
     for (const k of keys.slice(PARSE_CACHE_MAX)) delete all[k];
     localStorage.setItem(PARSE_CACHE_KEY, JSON.stringify(all));
@@ -125,8 +128,9 @@ function writeParseCache(text: string, data: any) {
 // Besin kataloğu (~80 KB) ana pakette değil: yalnızca çevrimdışı/yedek ayrıştırmada yüklenir.
 // Android'de dosyalar uygulamanın içindedir; web'de PWA önbelleği (precache) kapsar.
 async function localParse(text: string, reason: string) {
-  const { parseWithCatalog } = await import('../../lib/nutrition/index');
-  const r = parseWithCatalog(text);
+  const r = LANG === 'en'
+    ? (await import('../../lib/nutrition/en')).parseWithCatalogEn(text)
+    : (await import('../../lib/nutrition/index')).parseWithCatalog(text);
   const notes = [...r.notes];
   if (r.unmatched.length) notes.push(`Tabloda bulunamadı, elle ekleyin: ${r.unmatched.join(', ')}`);
   const time = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
@@ -179,7 +183,7 @@ export async function callAI<T = any>(action: AIAction, body: Record<string, unk
     response = await fetch(`${API_BASE}/api/gemini/${action}`, {
       method: 'POST',
       headers,
-      body: JSON.stringify({ ...body, context: buildUserContext() }),
+      body: JSON.stringify({ ...body, lang: LANG, context: buildUserContext() }),
       signal: ctrl.signal,
     });
   } catch (e: any) {

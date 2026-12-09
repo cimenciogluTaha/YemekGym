@@ -100,13 +100,13 @@
         android:orientation="horizontal">
 
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginEnd="8dp">
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Su" android:textColor="#737870" android:textSize="10sp" />
+            <TextView android:id="@+id/w_water_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Su" android:textColor="#737870" android:textSize="10sp" />
             <TextView android:id="@+id/w_water" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="—" android:textColor="#1B1E19" android:textSize="12sp" android:textStyle="bold" android:maxLines="1" />
             <ProgressBar android:id="@+id/w_water_bar" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="5dp" android:layout_marginTop="4dp" android:max="100" android:progressDrawable="@drawable/widget_bar_water" />
         </LinearLayout>
 
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginEnd="8dp">
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Adım" android:textColor="#737870" android:textSize="10sp" />
+            <TextView android:id="@+id/w_steps_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Adım" android:textColor="#737870" android:textSize="10sp" />
             <TextView android:id="@+id/w_steps" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="—" android:textColor="#1B1E19" android:textSize="12sp" android:textStyle="bold" android:maxLines="1" />
             <ProgressBar android:id="@+id/w_steps_bar" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="5dp" android:layout_marginTop="4dp" android:max="100" android:progressDrawable="@drawable/widget_bar_steps" />
         </LinearLayout>

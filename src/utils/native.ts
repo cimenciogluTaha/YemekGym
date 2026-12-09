@@ -66,12 +66,15 @@ export function listenShortcuts(onAction: (a: ShortcutAction, source: ActionSour
 
 // ─── Android ana ekran widget'ı ──────────────────────────────────
 import { registerPlugin } from '@capacitor/core';
+import { LANG } from '../i18n';
 
 interface WidgetData {
   date: string; kcalEaten: number; kcalGoal: number; water: number; waterGoal: number;
   steps: number; stepsGoal: number; protein: number; proteinGoal: number;
   /** Kayıt serisi (gün); eski APK alanı yok sayar */
   streak?: number;
+  /** Widget etiketlerinin dili; eski APK yok sayar */
+  lang?: string;
 }
 const WidgetBridge = registerPlugin<{
   update(d: WidgetData): Promise<void>;
@@ -103,5 +106,5 @@ export function updateWidget(d: WidgetData) {
   const key = JSON.stringify(d);
   if (key === lastWidget) return;
   lastWidget = key;
-  WidgetBridge.update(d).catch(() => { lastWidget = ''; });
+  WidgetBridge.update({ ...d, lang: LANG }).catch(() => { lastWidget = ''; });
 }

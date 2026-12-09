@@ -2,6 +2,8 @@
 // Yeni Türkçe metin eklediğinde buraya karşılığını ekle; tests/i18n.test.ts eksikleri yakalar.
 // Kalıplarda (.+?) değişken kısımdır; $1, $2 ile çıktıya yerleşir (değişken de ayrıca çevrilmeye çalışılır).
 /* eslint-disable */
+import { EN_SERVER } from './enServer';
+
 export const EN: Record<string, string> = {
   "Gizlilik Politikası": "Privacy Policy",
   "Hesabımı ve verilerimi sil": "Delete my account and data",
@@ -1892,4 +1894,39 @@ export const EN_TEMPLATES: [string, string, string][] = [
   ["🟢 Barkodlu gıda başarıyla eklendi: {0}","🟢 Barkodlu gıda başarıyla eklendi: (.+?)","🟢 Barcode food added: $1"],
 ];
 
-export const EN_PATTERNS: [string, string][] = EN_TEMPLATES.map(([, re, out]) => [re, out]);
+/**
+ * Kaynakta parça parça yazılan (JSX içinde birleşen) ya da kayıtlı veriden gelen metinler.
+ * Özel kalıplar geneldekilerden önce denenir.
+ */
+const MONTHS = 'Oca|Şub|Mar|Nis|May|Haz|Tem|Ağu|Eyl|Eki|Kas|Ara|Ocak|Şubat|Mart|Nisan|Mayıs|Haziran|Temmuz|Ağustos|Eylül|Ekim|Kasım|Aralık';
+const DAYS = 'Pzt|Sal|Çar|Per|Cum|Cmt|Paz|Pazartesi|Salı|Çarşamba|Perşembe|Cuma|Cumartesi|Pazar';
+const EN_EXTRA: [string, string][] = [
+  [`(\\d{1,2}) (${MONTHS})`, '$1 $2'],
+  [`(\\d{1,2}) (${MONTHS}) (\\d{4})`, '$1 $2 $3'],
+  [`(\\d{1,2}) (${MONTHS}),? (${DAYS})`, '$3, $1 $2'],
+  [`(\\d{1,2} (?:${MONTHS})) [–-] (\\d{1,2} (?:${MONTHS}))`, '$1 – $2'],
+  ['Merhaba, (.+?)!', 'Hello, $1!'],
+  [`(${DAYS}): Adım yok`, '$1: No steps'],
+  [`(${DAYS}): Kalori yok, Adım (.+)`, '$1: No calories, steps $2'],
+  [`(${DAYS}): (.+)`, '$1: $2'],
+  ['Bu (.+?) için topluluk fiyatı sınırına ulaştın\\. Sonra tekrar dene\\.', "You've reached the community price limit for this $1. Try again later."],
+  ['(.+?) - (.+?) Rutini \\((.+?)\\)', '$1 - $2 Routine ($3)'],
+  ['(\\d+(?:[-–]\\d+)?) (?:dk|dakika)', '$1 min'],
+  ['(\\d+) [Ss]et x ([\\d–-]+) [Tt]ekrar', '$1 sets x $2 reps'],
+  ['(\\d+) [Ss]et x ([\\d–-]+) (?:[Ss]aniye|sn)', '$1 sets x $2 seconds'],
+];
+
+export const EN_PATTERNS: [string, string][] = [...EN_EXTRA, ...EN_TEMPLATES.map(([, re, out]): [string, string] => [re, out])];
+
+/** Sözlükte eksik kalan kısa sözcükler: gün/ay adları ve sunucu metinleri. EN içindeki karşılık önceliklidir. */
+const EN_WORDS: Record<string, string> = {
+  Pzt: 'Mon', Sal: 'Tue', Çar: 'Wed', Per: 'Thu', Cum: 'Fri', Cmt: 'Sat', Paz: 'Sun',
+  Pazartesi: 'Monday', Salı: 'Tuesday', Çarşamba: 'Wednesday', Perşembe: 'Thursday', Cuma: 'Friday', Cumartesi: 'Saturday', Pazar: 'Sunday',
+  Oca: 'Jan', Şub: 'Feb', Mar: 'Mar', Nis: 'Apr', May: 'May', Haz: 'Jun', Tem: 'Jul', Ağu: 'Aug', Eyl: 'Sep', Eki: 'Oct', Kas: 'Nov', Ara: 'Dec',
+  Ocak: 'January', Şubat: 'February', Mart: 'March', Nisan: 'April', Mayıs: 'May', Haziran: 'June', Temmuz: 'July', Ağustos: 'August',
+  Eylül: 'September', Ekim: 'October', Kasım: 'November', Aralık: 'December',
+  Kahvaltı: 'Breakfast', Öğle: 'Lunch', Akşam: 'Dinner', 'Ara öğün': 'Snack',
+  'Koyu tema': 'Dark theme', 'Açık tema': 'Light theme', Enerji: 'Energy', Hormon: 'Hormone', 'Hedef:': 'Goal:', 'Veri yok': 'No data', rozet: 'badges', 'Ortalama:': 'Average:',
+  Ses: 'Voice', saat: 'hour', gün: 'day', dakika: 'minute',
+};
+for (const [k, v] of Object.entries({ ...EN_SERVER, ...EN_WORDS })) EN[k] ??= v;

@@ -1,6 +1,8 @@
 // Tüm yapay zekâ uç noktalarının tek kaynağı. server.ts (yerel) ve api/gemini/[action].ts (Vercel)
 // yalnızca runAction'ı çağırır.
 import { generateJSON, generateImage, NoProviderError, S, type ChatTurn, type ImageInput } from "./providers.js";
+import { currentLang } from "./lang.js";
+import { enName, parseWithCatalogEn } from "../nutrition/en.js";
 import { contextBlock, sanitizeContext, computeTargets, type UserContext } from "./context.js";
 import { BY_KEY, catalogForPrompt, parseWithCatalog, reconcileEstimate, resolve, toGrams } from "../nutrition/index.js";
 import {
@@ -28,7 +30,7 @@ const PERSONA =
   "detoks, mucize çay veya 'yağ yakan besin' gibi mitleri net bir dille reddedersin. Üslubun samimi, motive edici ve lafı dolandırmayan bir koç gibidir.";
 
 const RULES =
-  "Kurallar: Daima Türkçe yanıt ver. Kullanıcı bağlamı verilmişse yanıtı MUTLAKA bu verilere göre kişiselleştir " +
+  "Kurallar: Kullanıcı bağlamı verilmişse yanıtı MUTLAKA bu verilere göre kişiselleştir " +
   "(hesaplanmış kalori/makro hedeflerini esas al, bugün yenilenleri ve akıllı saat aktivitesini hesaba kat). " +
   "Tıbbi teşhis koyma; ciddi semptomlar, kronik hastalık, hamilelik veya yeme bozukluğu işaretlerinde bir sağlık profesyoneline yönlendir. " +
   "Günlük 1200 kcal'nin altında diyet önerme. " +
@@ -36,7 +38,7 @@ const RULES =
   "altta çalışan yapay zekâ modelinin, sağlayıcının veya şirketin adını (Gemini, Google, Groq, Llama vb.) asla anma. " +
   "Yalnızca istenen JSON şemasına uyan çıktı üret.";
 
-const system = (role: string) => `${PERSONA}\n${role}\n${RULES}`;
+const system = (role: string) => `${PERSONA}\n${role}\n${RULES}${currentLang() === "en" ? "" : " Daima Türkçe yanıt ver."}`;
 
 // ─── Yardımcılar ──────────────────────────────────────────────────
 function parseImage(image: unknown): ImageInput | null {
@@ -346,7 +348,8 @@ const parseFoodText: Handler = async (body) => {
  */
 async function foodsFromText(input: string, opts: { maxGrams: number; shopping: boolean }): Promise<ActionResult> {
   // Basit cümleler ("2 haşlanmış yumurta, 30 g zeytin") doğrudan tablodan: yapay zekâ kotası harcanmaz
-  const direct = parseWithCatalog(input);
+  const parse = currentLang() === "en" ? parseWithCatalogEn : parseWithCatalog;
+  const direct = parse(input);
   if (direct.confident) {
     const t = nowTime(), st = Date.now();
     return ok({
@@ -393,9 +396,9 @@ async function foodsFromText(input: string, opts: { maxGrams: number; shopping: 
 
   // Yapay zekâ yanıt vermediyse: yalnızca tablodan bulunabilenler (uydurma değer yok)
   if (!r.isAI || !r.data) {
-    const off = parseWithCatalog(input);
+    const off = parse(input);
     const notes = [...off.notes];
-    if (off.unmatched.length) notes.push(`Tabloda bulunamadı, elle ekleyin: ${off.unmatched.join(", ")}`);
+    if (off.unmatched.length) notes.push(`${currentLang() === "en" ? "Not in the food table, add by hand" : "Tabloda bulunamadı, elle ekleyin"}: ${off.unmatched.join(", ")}`);
     if (!off.foods.length) {
       return ok({
         foods: [], mealName: "", assumptions: notes.join(". "), isAI: false,
@@ -418,7 +421,7 @@ async function foodsFromText(input: string, opts: { maxGrams: number; shopping: 
     if (food) {
       const grams = toGrams(food, Number(f.amount), String(f.unit || "")) ?? (Number(f.grams) > 0 ? Number(f.grams) : null);
       if (grams != null && grams > 0 && grams < opts.maxGrams) {
-        return { ...resolve(food, grams, String(f.name || food.n)), id, time };
+        return { ...resolve(food, grams, String(f.name || (currentLang() === "en" ? enName(food) : food.n))), id, time };
       }
     }
     const est = reconcileEstimate({

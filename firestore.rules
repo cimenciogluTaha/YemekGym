@@ -312,10 +312,11 @@ service cloud.firestore {
     match /pushTokens/{userId} {
       allow get, delete: if isOwner(userId);
       allow create, update: if isOwner(userId)
-        && request.resource.data.keys().hasOnly(['token', 'platform', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['token', 'platform', 'updatedAt', 'lang'])
         && request.resource.data.token is string
         && request.resource.data.token.size() > 0 && request.resource.data.token.size() <= 1024
         && request.resource.data.platform == 'android'
+        && request.resource.data.get('lang', 'tr') in ['tr', 'en']
         && request.resource.data.updatedAt == request.time;
     }
     // pushSent/{id}: sunucunun tekrar bildirim kaydı — istemciye kapalı (varsayılan kural)

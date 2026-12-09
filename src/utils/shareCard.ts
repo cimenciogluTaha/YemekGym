@@ -2,6 +2,7 @@
 import { Capacitor } from '@capacitor/core';
 import { Share } from '@capacitor/share';
 import { Directory, Filesystem } from '@capacitor/filesystem';
+import { t as tr } from '../i18n';
 
 export interface ShareCardData {
   title: string;
@@ -32,7 +33,14 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number): string
   return out;
 }
 
-export function drawShareCard(d: ShareCardData): HTMLCanvasElement {
+/** Canvas'a yazılan metin ekran çevirmeninden geçmez; kart verisi burada çevrilir. */
+const localize = (d: ShareCardData): ShareCardData => ({
+  ...d, title: tr(d.title), range: tr(d.range), footer: d.footer && tr(d.footer), highlight: d.highlight && tr(d.highlight),
+  tiles: d.tiles.map((x) => ({ label: tr(x.label), value: tr(x.value) })),
+});
+
+export function drawShareCard(data: ShareCardData): HTMLCanvasElement {
+  const d = localize(data);
   const W = 1080, H = 1350;
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
@@ -78,13 +86,13 @@ export async function shareCard(d: ShareCardData, fileName = 'yemekgym-haftam.pn
   const dataUrl = canvas.toDataURL('image/png');
   if (Capacitor.isNativePlatform()) {
     const saved = await Filesystem.writeFile({ path: fileName, data: dataUrl.split(',')[1], directory: Directory.Cache });
-    await Share.share({ title: d.title, files: [saved.uri] });
+    await Share.share({ title: tr(d.title), files: [saved.uri] });
     return;
   }
   const blob: Blob = await new Promise((res) => canvas.toBlob((b) => res(b!), 'image/png'));
   const file = new File([blob], fileName, { type: 'image/png' });
   if (navigator.canShare?.({ files: [file] })) {
-    await navigator.share({ files: [file], title: d.title });
+    await navigator.share({ files: [file], title: tr(d.title) });
     return;
   }
   const a = document.createElement('a');

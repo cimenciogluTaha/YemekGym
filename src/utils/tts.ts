@@ -3,10 +3,10 @@
 // Ücretsiz; internet varken sesin daha doğal sürümü, yokken telefondaki sürümü kullanılır.
 import { Capacitor } from '@capacitor/core';
 import { TextToSpeech, QueueStrategy } from '@capacitor-community/text-to-speech';
-import { SPEECH_LANG } from '../i18n';
+import { LANG, SPEECH_LANG, t } from '../i18n';
 
 /** Uygulamanın sesi: Google Türkçe "tmc" konuşmacısı (denemelerde en doğal bulunan). Yoksa en iyi Türkçe ses. */
-const PREFERRED = 'tmc';
+const PREFERRED = LANG === 'tr' ? 'tmc' : '';
 
 export interface TrVoice {
   /** Benzersiz ses kimliği (tercih olarak saklanır) */
@@ -23,7 +23,8 @@ export interface TrVoice {
 }
 
 const native = () => Capacitor.isNativePlatform();
-const isTr = (lang = '') => /^tr([-_]|$)/i.test(lang);
+/** Uygulama diliyle konuşan ses mi */
+const isTr = (lang = '') => new RegExp(`^${LANG}([-_]|$)`, 'i').test(lang);
 
 /** Kaliteye göre puan: doğal/ağ sesleri önce */
 function score(name: string, online: boolean): number {
@@ -49,14 +50,14 @@ export function listVoices(): Promise<TrVoice[]> {
         const bySpeaker = new Map<string, { net?: number; loc?: number; uri: string }>();
         voices.forEach((v, index) => {
           if (!isTr(v.lang)) return;
-          const m = v.voiceURI.match(/^tr-tr-x-(\w+)-(network|local)$/i);
+          const m = v.voiceURI.match(/^\w{2}-\w{2}-x-(\w+)-(network|local)$/i);
           const key = m ? m[1] : v.voiceURI;
           const e = bySpeaker.get(key) ?? { uri: v.voiceURI };
           if (!v.localService || m?.[2] === 'network') e.net = index; else e.loc = index;
           bySpeaker.set(key, e);
         });
         // Genel "tr-TR-language" girdisi, gerçek konuşmacılar varsa gereksiz
-        if (bySpeaker.size > 1) bySpeaker.delete('tr-TR-language');
+        if (bySpeaker.size > 1) [...bySpeaker.keys()].filter((k) => /-language$/.test(k)).forEach((k) => bySpeaker.delete(k));
         out = [...bySpeaker.entries()].map(([key, e]) => ({
           id: key, label: '', online: e.net != null, index: e.net ?? e.loc, offlineIndex: e.loc,
           q: score(e.uri, e.net != null),
@@ -73,7 +74,7 @@ export function listVoices(): Promise<TrVoice[]> {
     }
     out.sort((a, b) => b.q - a.q);
     // Android ses adları teknik (tr-tr-x-xxx-network): sade adlar ver
-    return out.map((v, i) => ({ ...v, label: v.label || `Ses ${i + 1}` }));
+    return out.map((v, i) => ({ ...v, label: v.label || `${t('Ses')} ${i + 1}` }));
   })());
 }
 
@@ -97,9 +98,9 @@ export function cleanForSpeech(text: string): string {
   return text
     .replace(/\p{Extended_Pictographic}|️|‍/gu, '')
     .replace(/[*_#`>~|]+/g, ' ')
-    .replace(/\bkcal\b/gi, 'kalori')
-    .replace(/(\d)\s*g\b/g, '$1 gram')
-    .replace(/(\d)\s*kg\b/g, '$1 kilo')
+    .replace(/\bkcal\b/gi, LANG === 'tr' ? 'kalori' : 'calories')
+    .replace(/(\d)\s*g\b/g, LANG === 'tr' ? '$1 gram' : '$1 grams')
+    .replace(/(\d)\s*kg\b/g, LANG === 'tr' ? '$1 kilo' : '$1 kilos')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -124,7 +125,7 @@ let session = 0;
 export async function speak(text: string, opts: { rate?: number; pitch?: number } = {}): Promise<void> {
   const my = ++session;
   await stopSpeaking(false);
-  const parts = chunkText(cleanForSpeech(text));
+  const parts = chunkText(cleanForSpeech(t(text)));
   if (!parts.length) return;
   const voice = await pickVoice();
   const rate = opts.rate ?? 1;

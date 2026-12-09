@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!-- Simge kısayolları ve widget açıklaması telefonun dilini izler (Android bunları uygulama içinden değiştirmeye izin vermez) -->
+<resources>
+    <string name="widget_description">Today\'s calories, water, steps and protein</string>
+    <string name="sc_water">Add water</string>
+    <string name="sc_water_long">Add 250 ml of water</string>
+    <string name="sc_photo">Snap a meal</string>
+    <string name="sc_photo_long">Log a meal with a photo</string>
+    <string name="sc_coach">Ask the coach</string>
+    <string name="sc_coach_long">Ask the coach or log by voice</string>
+</resources>

@@ -50,13 +50,17 @@ async function deleteDoc(path: string, token: string) {
 // ─── Olaylar ──────────────────────────────────────────────────────
 export type PushEvent = "friendRequest" | "friendAccepted" | "duel";
 
-interface Plan { to: string; dedupe: string; title: string; body: string }
+interface Plan { to: string; dedupe: string; title: string; body: string; en: { title: string; body: string } }
 
 const clip = (s: unknown, n = 40) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 
+/** Adı olmayan kullanıcı (bildirim metninde; alıcının diline göre) */
+const NO_NAME = "Bir kullanıcı";
+const enName = (n: string) => (n === NO_NAME ? "Someone" : n);
+
 async function displayName(uid: string, token: string) {
   const p = await getDoc(`publicProfiles/${uid}`, token).catch(() => null);
-  return clip(p?.displayName) || "Bir kullanıcı";
+  return clip(p?.displayName) || NO_NAME;
 }
 
 /** Belgeyi okuyup çağıranın hakkını doğrular; uygun değilse null. */
@@ -67,29 +71,35 @@ export async function planFor(event: PushEvent, id: string, caller: string, toke
     if (!d) return null;
     if (event === "friendRequest") {
       if (d.senderId !== caller || d.status !== "pending" || !(now - (d.createdAt ?? 0) < FRESH_MS)) return null;
+      const name = await displayName(caller, token);
       return {
         to: d.receiverId,
         // Aynı kişiye günde en fazla bir istek bildirimi (iptal edip yeniden göndermeyle taciz edilemez)
         dedupe: `fr_${caller}_${d.receiverId}_${day}`,
         title: "Yeni arkadaşlık isteği",
-        body: `${await displayName(caller, token)} seni arkadaş olarak eklemek istiyor.`,
+        body: `${name} seni arkadaş olarak eklemek istiyor.`,
+        en: { title: "New friend request", body: `${enName(name)} wants to add you as a friend.` },
       };
     }
     if (d.receiverId !== caller || d.status !== "accepted") return null;
+    const name = await displayName(caller, token);
     return {
       to: d.senderId,
       dedupe: `fa_${id}`,
       title: "Arkadaşlık isteğin kabul edildi",
-      body: `${await displayName(caller, token)} artık arkadaşın. Bir düelloya ne dersin?`,
+      body: `${name} artık arkadaşın. Bir düelloya ne dersin?`,
+      en: { title: "Friend request accepted", body: `${enName(name)} is now your friend. How about a duel?` },
     };
   }
   const d = await getDoc(`duels/${id}`, token);
   if (!d || d.challengerId !== caller || d.status !== "active" || !(now - (d.createdAt ?? 0) < FRESH_MS)) return null;
+  const name = clip(d.challengerName) || NO_NAME;
   return {
     to: d.challengedId,
     dedupe: `du_${caller}_${d.challengedId}_${day}`,
     title: "Düello daveti ⚔️",
-    body: `${clip(d.challengerName) || "Bir kullanıcı"} sana meydan okudu!`,
+    body: `${name} sana meydan okudu!`,
+    en: { title: "Duel invite ⚔️", body: `${enName(name)} challenged you!` },
   };
 }
 
@@ -97,13 +107,15 @@ async function sendFcm(to: string, plan: Plan, event: PushEvent, token: string):
   const t = await getDoc(`pushTokens/${to}`, token);
   const fcm = typeof t?.token === "string" ? t.token : "";
   if (!fcm) return "no_token";
+  // Metin alıcının dilinde (belirteçle birlikte kaydedilir; yoksa Türkçe)
+  const { title, body } = t?.lang === "en" ? plan.en : plan;
   const r = await fetch(`https://fcm.googleapis.com/v1/projects/${projectId()}/messages:send`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       message: {
         token: fcm,
-        notification: { title: plan.title, body: plan.body },
+        notification: { title, body },
         data: { tab: "social", event },
         android: { priority: "high", notification: { icon: "ic_stat_yemekgym", color: "#10B981", channel_id: "social" } },
       },

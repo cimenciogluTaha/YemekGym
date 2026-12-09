@@ -4,6 +4,8 @@
 //  • Fiyatlar (Premium): kullanıcının kendi fişlerinden market bazında fiyat geçmişi, ucuz market, TL başına protein
 // Fiyat verisi yalnızca kullanıcının taradığı fişlerden gelir (market sitelerinden veri çekilmez).
 
+import { LANG } from '../i18n';
+
 export const SHOPPING_KEY = 'vitacore_shopping_list';
 export const PANTRY_KEY = 'yemekgym_pantry';
 export const PRICES_KEY = 'yemekgym_prices';
@@ -60,7 +62,7 @@ export interface PriceEntry {
 
 // ─── Ad sadeleştirme ──────────────────────────────────────────────
 const lower = (s: string) => s.toLocaleLowerCase('tr-TR');
-const UNIT_WORDS = /(?<![\p{L}\p{N}])(\d+([.,]\d+)?|kg|g|gr|gram|lt|l|ml|cl|adet|tane|paket|kutu|şişe|demet|li|lı|lu|lü|x)(?![\p{L}\p{N}])/gu;
+const UNIT_WORDS = /(?<![\p{L}\p{N}])(\d+([.,]\d+)?|kg|g|gr|gram|lt|l|ml|cl|adet|tane|paket|kutu|şişe|demet|li|lı|lu|lü|x|pack|packs|bottle|bottles|pcs)(?![\p{L}\p{N}])/gu;
 
 /** "1 kg Tavuk Göğsü" → "tavuk göğsü": miktar ve birimsiz, küçük harf */
 export function simplifyName(name: string): string {
@@ -144,7 +146,33 @@ const SHELF: [RegExp, number][] = [
   [atWordStart('pirinç|bulgur|makarna|erişte|un|yulaf|mercimek|nohut|fasulye|barbunya|kinoa|şehriye|irmik|şeker|tuz|yağ|zeytinyağ|ayçiçek|ceviz|badem|fındık|fıstık|kuru|baharat|kahve|çay|bal|protein tozu'), 180],
 ];
 
-export function shelfLifeDays(name: string): number {
+// İngilizce ürün adları (uygulama İngilizceyken): tam sözcük, çoğul eki serbest
+const enWord = (alts: string) => new RegExp(`\\b(${alts})(s|es)?\\b`);
+const SHELF_EN: [RegExp, number][] = [
+  [enWord('canned|tinned|tuna|tomato paste|pickle|olive|olive oil|jam|molasses|tahini|honey'), 180],
+  [enWord('peanut butter|almond butter'), 180],
+  [enWord('butter|margarine'), 45],
+  [enWord('fish|salmon|sea bass|cod|trout|mackerel|anchovy|anchovies|shrimp|prawn|mussel'), 2],
+  [enWord('mince|minced|ground beef|ground turkey|chicken|turkey|liver|meatball'), 2],
+  [enWord('beef|lamb|pork|steak|meat'), 3],
+  [enWord('strawberry|strawberries|raspberry|raspberries|blackberry|blackberries|blueberry|blueberries|lettuce|rocket|arugula|parsley|dill|spinach|mushroom'), 4],
+  [enWord('bread|flatbread|pita|bagel|tortilla'), 4],
+  [enWord('almond milk|oat milk|soy milk|milk|ayran|kefir|cream'), 6],
+  [enWord('cream cheese|cottage cheese|yogurt|yoghurt|curd|ricotta|mozzarella'), 10],
+  [enWord('banana|peach|apricot|plum|grape|cherry|cherries|avocado|tomato|cucumber|pepper|courgette|zucchini|aubergine|eggplant|broccoli|cauliflower'), 6],
+  [enWord('sausage|salami|ham|bacon|smoked'), 12],
+  [enWord('cheese|cheddar|gouda|parmesan|feta'), 21],
+  [enWord('egg'), 25],
+  [enWord('apple|pear|orange|tangerine|mandarin|lemon|grapefruit|pomegranate|carrot|cabbage|beetroot|beet'), 21],
+  [enWord('potato|onion|garlic|celeriac'), 30],
+  [enWord('rice|bulgur|pasta|noodle|flour|oat|lentil|chickpea|bean|quinoa|couscous|semolina|sugar|salt|oil|walnut|almond|hazelnut|peanut|cashew|nut|dried|spice|coffee|tea|protein powder|granola|cereal'), 180],
+];
+
+export function shelfLifeDays(name: string, en = LANG === 'en'): number {
+  if (en) {
+    const e = name.toLowerCase();
+    for (const [re, days] of SHELF_EN) if (re.test(e)) return days;
+  }
   const s = lower(name);
   for (const [re, days] of SHELF) if (re.test(s)) return days;
   return 7;

@@ -3,6 +3,13 @@ import assert from 'node:assert/strict';
 import { extract } from '../scripts/i18n-extract';
 import { EN, EN_SKIP, EN_TEMPLATES, EN_PATTERNS } from '../src/i18n/en';
 import { installDictionary, translateString } from '../src/i18n';
+import { readFileSync } from 'node:fs';
+import * as fallbacks from '../lib/ai/fallbacks';
+import { CATALOG } from '../lib/nutrition/catalog';
+import { catalogEn, enName, parseWithCatalogEn } from '../lib/nutrition/en';
+import { currentLang, langOf, withLang } from '../lib/ai/lang';
+import { shelfLifeDays } from '../src/utils/pantry';
+import { parseSetsReps } from '../src/utils/training';
 
 test('kaynaktaki her Türkçe arayüz metninin İngilizcesi var', () => {
   const { statics, templates, where } = extract('src');
@@ -30,4 +37,61 @@ test('çeviri: birebir, boşluk korunur, kalıp ve iç içe çeviri', () => {
   assert.equal(translateString('Hazır bölgeler: Göğüs.'), 'Ready areas: Chest.');
   assert.equal(translateString('Bilinmeyen metin'), null);
   assert.equal(translateString('42'), null);
+});
+
+const TR = /[çğıöşüÇĞİÖŞÜ]/;
+test('sunucunun yedek içerikleri ve hata iletileri çevrilir', () => {
+  installDictionary(EN, EN_PATTERNS);
+  const out: string[] = [];
+  const collect = (v: unknown) => {
+    if (typeof v === 'string') { if (TR.test(v) && translateString(v) === null) out.push(v); }
+    else if (Array.isArray(v)) v.forEach(collect);
+    else if (v && typeof v === 'object') Object.values(v).forEach(collect);
+  };
+  collect([fallbacks.FALLBACK_RECIPES, fallbacks.FALLBACK_WORKOUTS, fallbacks.FALLBACK_PHOTO_RECIPE, fallbacks.FALLBACK_FITNESS_PLAN(), fallbacks.OFFLINE_COACH_REPLY, fallbacks.FALLBACK_WEEKLY_PLAN(null, 4)]);
+  for (const f of ['lib/ai/gateway.ts', 'lib/ai/handlers.ts', 'lib/prices/community.ts', 'lib/push/notify.ts'])
+    for (const m of readFileSync(f, 'utf8').matchAll(/error: "([^"]+)"/g)) collect(m[1]);
+  assert.deepEqual(out, []);
+});
+
+test('tarihler ve günler çevrilir', () => {
+  installDictionary(EN, EN_PATTERNS);
+  assert.equal(translateString('30 Kas'), '30 Nov');
+  assert.equal(translateString('6 Aralık 2026'), '6 December 2026');
+  assert.equal(translateString('Pzt'), 'Mon');
+});
+
+test('katalogdaki her besinin İngilizce adı var', () => {
+  assert.deepEqual(CATALOG.filter((f) => TR.test(enName(f))).map((f) => f.k), []);
+  assert.equal(catalogEn().length, CATALOG.length);
+});
+
+test('İngilizce öğün metni tablodan çözülür', () => {
+  const r = parseWithCatalogEn('I had 2 boiled eggs and a slice of whole wheat bread');
+  assert.equal(r.foods.length, 2);
+  assert.ok(r.confident);
+  assert.equal(parseWithCatalogEn('150 g chicken breast').foods[0].calories, 248);
+  assert.equal(parseWithCatalogEn('meatballs').foods.length, 1); // "bal" (honey) değil
+  assert.equal(parseWithCatalogEn('chicken curry').confident, false);
+  assert.deepEqual(parseWithCatalogEn('pizza').unmatched, ['pizza']);
+});
+
+test('istek dili istekler arasında karışmaz', async () => {
+  assert.equal(langOf({ lang: 'en' }), 'en');
+  assert.equal(langOf({ lang: 'xx' }), 'tr');
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  const got = await Promise.all([
+    withLang('en', async () => { await wait(10); return currentLang(); }),
+    withLang('tr', async () => { await wait(5); return currentLang(); }),
+  ]);
+  assert.deepEqual(got, ['en', 'tr']);
+  assert.equal(currentLang(), 'tr');
+});
+
+test('İngilizce raf ömrü ve set metni', () => {
+  assert.equal(shelfLifeDays('Peanut butter', true), 180);
+  assert.equal(shelfLifeDays('Chicken breasts', true), 2);
+  assert.equal(shelfLifeDays('Almond milk', true), 6);
+  assert.deepEqual(parseSetsReps('3 sets x 12 reps'), { sets: 3, reps: 12, timed: false });
+  assert.equal(parseSetsReps('3 sets x 45 seconds').timed, true);
 });

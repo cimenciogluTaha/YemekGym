@@ -6,6 +6,7 @@ import { useNutrition } from '../contexts/NutritionContext';
 import { searchFoods, recipePerPortion, type Ingredient } from '../utils/recipeBuilder';
 import { saveTemplate } from '../utils/mealTemplates';
 import { tap } from '../utils/native';
+import { LANG } from '../i18n';
 
 const nowTime = () => new Date().toTimeString().slice(0, 5);
 
@@ -23,7 +24,10 @@ export default function RecipeBuilder({ onClose, onSaved }: { onClose: () => voi
   const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    import('../../lib/nutrition/catalog').then(m => setCatalog(m.CATALOG)).catch(() => toast.error('Besin tablosu yüklenemedi.'));
+    (LANG === 'en'
+      ? import('../../lib/nutrition/en').then(m => setCatalog(m.catalogEn()))
+      : import('../../lib/nutrition/catalog').then(m => setCatalog(m.CATALOG))
+    ).catch(() => toast.error('Besin tablosu yüklenemedi.'));
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
     dialogRef.current?.focus();

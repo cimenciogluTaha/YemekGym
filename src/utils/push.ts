@@ -6,6 +6,7 @@ import { PushNotifications as P } from '@capacitor/push-notifications';
 import { doc, setDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '../firebase';
 import { API_BASE } from './aiClient';
+import { LANG, t } from '../i18n';
 
 export type PushEvent = 'friendRequest' | 'friendAccepted' | 'duel';
 
@@ -17,15 +18,20 @@ let currentUid: string | null = null;
 // Not: eklenti vekili (proxy) bir async fonksiyondan döndürülmemeli; Capacitor ".then() is not implemented" hatası verir.
 
 async function saveToken(uid: string, token: string) {
-  if (localStorage.getItem(SAVED_KEY(uid)) === token) return;
-  await setDoc(doc(db, 'pushTokens', uid), { token, platform: 'android', updatedAt: serverTimestamp() });
-  localStorage.setItem(SAVED_KEY(uid), token);
+  const mark = LANG === 'tr' ? token : `${LANG}:${token}`;
+  if (localStorage.getItem(SAVED_KEY(uid)) === mark) return;
+  const ref = doc(db, 'pushTokens', uid);
+  const base = { token, platform: 'android', updatedAt: serverTimestamp() };
+  // Dil alanı yalnızca Türkçe dışında yazılır; eski kurallar reddederse bildirim yine Türkçe çalışır
+  if (LANG === 'tr') await setDoc(ref, base);
+  else await setDoc(ref, { ...base, lang: LANG }).catch(() => setDoc(ref, base));
+  localStorage.setItem(SAVED_KEY(uid), mark);
 }
 
 async function ensureListeners(onOpen: (tab: string) => void, onForeground: (title: string, body: string) => void) {
   if (listenersReady) return;
   listenersReady = true;
-  await P.createChannel({ id: 'social', name: 'Arkadaşlar ve düellolar', description: 'Arkadaşlık istekleri ve düello davetleri', importance: 4 }).catch(() => {});
+  await P.createChannel({ id: 'social', name: t('Arkadaşlar ve düellolar'), description: t('Arkadaşlık istekleri ve düello davetleri'), importance: 4 }).catch(() => {});
   await P.addListener('registration', ({ value }) => {
     if (currentUid) saveToken(currentUid, value).catch(() => {});
   });

@@ -3,9 +3,9 @@
 // web'de tarayıcı bildirimleri (yalnızca sayfa açıkken) kullanılır.
 import { Capacitor } from '@capacitor/core';
 import { getRamadanSettings, isFastingAt, ramadanPlan, ramadanWindowActive, ramadanFastPlanActive, ID_RAMADAN_BASE, ID_RAMADAN_END } from './ramadan';
-import { LocalNotifications } from '@capacitor/local-notifications';
+import { LocalNotifications, type ScheduleOptions } from '@capacitor/local-notifications';
 import { cookReminderPlan } from './pantry';
-import { LOCALE } from '../i18n';
+import { LOCALE, RESCHEDULE_KEY, t } from '../i18n';
 
 export interface ReminderSettings {
   water: boolean;
@@ -50,6 +50,20 @@ function plugin() {
   return LocalNotifications;
 }
 
+/** Bildirimleri kurar; başlık ve gövde seçili dile çevrilir (Türkçede aynen kalır). */
+const scheduleNotes = (o: ScheduleOptions) => LocalNotifications.schedule({
+  ...o, notifications: o.notifications.map((n) => ({ ...n, title: t(n.title), body: t(n.body) })),
+});
+
+/** Dil değiştikten sonraki ilk açılışta kalıcı (tekrarlı) bildirimler yeni dilde yeniden kurulur. */
+export async function rescheduleAfterLanguageChange() {
+  try {
+    if (localStorage.getItem(RESCHEDULE_KEY) !== '1') return;
+    await saveReminderSettings(getReminderSettings());
+    localStorage.removeItem(RESCHEDULE_KEY);
+  } catch { /* sonraki açılışta yeniden denenir */ }
+}
+
 /** Su bildirimindeki "+250 ml içtim" düğmesi (native.ts dinler). */
 export const WATER_ACTION_TYPE = 'WATER';
 export const WATER_ADD_ACTION = 'add250';
@@ -58,7 +72,7 @@ export async function registerReminderActions() {
   if (!isNative() || actionsRegistered) return;
   actionsRegistered = true;
   await plugin().registerActionTypes({
-    types: [{ id: WATER_ACTION_TYPE, actions: [{ id: WATER_ADD_ACTION, title: '+250 ml içtim' }] }],
+    types: [{ id: WATER_ACTION_TYPE, actions: [{ id: WATER_ADD_ACTION, title: t('+250 ml içtim') }] }],
   }).catch(() => { actionsRegistered = false; });
 }
 
@@ -104,7 +118,7 @@ export async function scheduleRamadan(now = new Date()) {
   }
   const plan = ramadanPlan(now, rs, settings.water, WATER_HOURS);
   if (!plan.length) return;
-  await LN.schedule({
+  await scheduleNotes({
     notifications: plan.map((p) => ({
       id: p.id, title: p.title, body: p.body,
       ...(p.kind === 'water' ? { actionTypeId: WATER_ACTION_TYPE } : {}),
@@ -119,7 +133,7 @@ async function scheduleWeekly(enabled: boolean) {
   const LN = plugin();
   await LN.cancel({ notifications: [{ id: ID_WEEKLY }] }).catch(() => {});
   if (!enabled) return;
-  await LN.schedule({
+  await scheduleNotes({
     notifications: [{
       id: ID_WEEKLY,
       title: 'Haftalık raporun hazır 📊',
@@ -135,7 +149,7 @@ async function scheduleWater(enabled: boolean) {
   await LN.cancel({ notifications: WATER_HOURS.map((_, i) => ({ id: ID_WATER + i })) }).catch(() => {});
   if (!enabled) return;
   if (ramadanWindowActive(new Date(), getRamadanSettings())) return; // Ramazan planı su hatırlatmalarını yönetir
-  await LN.schedule({
+  await scheduleNotes({
     notifications: WATER_HOURS.map((hour, i) => ({
       id: ID_WATER + i,
       title: 'Su zamanı 💧',
@@ -203,7 +217,7 @@ export async function updateSmartReminders(state: DayState) {
     // Ramazan modunda oruç saatine denk gelen hatırlatmalar gönderilmez
     const rs = getRamadanSettings();
     const allowed = list.filter((n) => !isFastingAt(n.schedule.at, rs));
-    if (allowed.length) await LN.schedule({ notifications: allowed }).catch((e) => console.warn('[bildirim]', e));
+    if (allowed.length) await scheduleNotes({ notifications: allowed }).catch((e) => console.warn('[bildirim]', e));
     return;
   }
 
@@ -218,7 +232,7 @@ export async function updateSmartReminders(state: DayState) {
     if (fasting || fired[key] === today) return;
     fired[key] = today;
     localStorage.setItem(FIRED_KEY, JSON.stringify(fired));
-    new Notification(title, { body, icon: '/logo-192.png' });
+    new Notification(t(title), { body: t(body), icon: '/logo-192.png' });
   };
   if (proteinMsg && hour >= PROTEIN_HOUR) show('protein', 'Protein açığı 🥚', proteinMsg);
   if (streakMsg && nowMin() >= STREAK_AT[0] * 60 + STREAK_AT[1]) show('streak', 'Serin tehlikede 🔥', streakMsg);
@@ -240,7 +254,7 @@ export async function scheduleRestEnd(at: number, next?: string) {
   // Tam zamanlı alarm izni yoksa eklenti "Alarmlar ve hatırlatıcılar" ayarını açar: antrenman ortasında
   // kullanıcıyı ayara atmamak için izin yalnızca zaten verilmişse tam zamanlı kur.
   const exact = await LN.checkExactNotificationSetting().then((r: any) => r?.exact_alarm === 'granted').catch(() => false);
-  await LN.schedule({
+  await scheduleNotes({
     notifications: [{
       id: ID_REST,
       title: 'Dinlenme bitti 💪',
@@ -270,7 +284,7 @@ export async function scheduleExpiryReminder(items: { name: string; expiresAt: n
   at.setHours(10, 0, 0, 0);
   if (at.getTime() <= now + 60_000) return; // zaten yakın: uygulama içindeki uyarı yeterli
   const sameDay = open.filter((i) => i.expiresAt - open[0].expiresAt < 86_400_000).map((i) => i.name);
-  await LN.schedule({
+  await scheduleNotes({
     notifications: [{
       id: ID_EXPIRY,
       title: 'Kilerde bozulmak üzere olanlar 🥬',
@@ -294,7 +308,7 @@ export async function scheduleCookReminder(items: { name: string; expiresAt: num
   const plan = cookReminderPlan(items, now);
   if (!plan) return;
   const names = plan.names;
-  await LN.schedule({
+  await scheduleNotes({
     notifications: [{
       id: ID_COOK,
       title: 'Bugün ne pişirsem? 🍳',
