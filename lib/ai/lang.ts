@@ -25,3 +25,20 @@ export const EN_OUTPUT =
   "and put the converted number in `amount`. For countable foods use adet, for slices dilim, for a serving porsiyon.\n" +
   "Where the instructions mention Turkish cuisine or Turkish portions, use widely available international foods and typical portions instead. " +
   "Use metric units in texts.";
+
+/** İsteğin en sonunda tekrarlanır: Türkçe prompt ve şemadan sonra modeller dili unutabiliyor */
+export const EN_REMINDER =
+  "IMPORTANT: Write every text value in English (no Turkish words). Only the code fields key, unit, weekday `day`, meal `type`, rest-day `focus` (Dinlenme) and evet/hayır stay in Turkish.";
+
+const CODE_FIELDS = new Set(["key", "unit", "day", "type", "focus"]);
+/** Cevaptaki metinlerin en az üçte biri Türkçe harf içeriyorsa dil talimatı atlanmış demektir. */
+export function looksTurkish(data: unknown): boolean {
+  let total = 0, tr = 0;
+  const walk = (v: unknown) => {
+    if (typeof v === "string") { if (/[a-z]{3,}/i.test(v)) { total++; if (/[çğışÇĞİŞ]/.test(v)) tr++; } }
+    else if (Array.isArray(v)) v.forEach(walk);
+    else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) if (!CODE_FIELDS.has(k)) walk(x);
+  };
+  walk(data);
+  return total > 0 && tr / total >= 1 / 3;
+}

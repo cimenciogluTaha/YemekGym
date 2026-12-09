@@ -9,6 +9,7 @@ import {
 } from '../utils/ramadan';
 import { requestReminderPermission, scheduleRamadan } from '../utils/reminders';
 import { LOCALE } from '../i18n';
+import TurkeyOnly from './TurkeyOnly';
 
 /** Ana ekranda gösterilmeli mi: mod açık ya da Ramazan'a 45 günden az var. */
 export function shouldShowRamadanCard(now = new Date()): boolean {
@@ -71,6 +72,8 @@ function RamadanCard({ calorieGoal }: { calorieGoal: number }) {
           <span className={`block w-5 h-5 rounded-full bg-white transition-all ${s.enabled ? 'translate-x-5' : ''}`} />
         </button>
       </div>
+
+      <TurkeyOnly text="Türkiye'ye özel: vakitler yalnızca Türkiye'deki iller için hesaplanır." />
 
       <label className="flex items-center justify-between gap-3 text-xs text-gray-300">
         <span>İl</span>

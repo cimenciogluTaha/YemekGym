@@ -3,6 +3,7 @@
 import { generateJSON, generateImage, NoProviderError, S, type ChatTurn, type ImageInput } from "./providers.js";
 import { currentLang } from "./lang.js";
 import { enName, parseWithCatalogEn } from "../nutrition/en.js";
+import type { CatalogFood } from "../nutrition/catalog.js";
 import { contextBlock, sanitizeContext, computeTargets, type UserContext } from "./context.js";
 import { BY_KEY, catalogForPrompt, parseWithCatalog, reconcileEstimate, resolve, toGrams } from "../nutrition/index.js";
 import {
@@ -58,6 +59,13 @@ function parseImage(image: unknown): ImageInput | null {
     return null;
   }
 }
+
+/** Modelin verdiği ad; İngilizcede katalogdaki Türkçe adı kopyaladıysa İngilizce karşılığı */
+const foodLabel = (name: unknown, food: CatalogFood): string => {
+  const n = String(name || "");
+  if (currentLang() !== "en") return n || food.n;
+  return !n || n === food.n || /[çğışÇĞİŞ]/.test(n) ? enName(food) : n;
+};
 
 const text = (v: unknown, fallback = "", max = MAX_TEXT): string => {
   if (Array.isArray(v)) v = v.filter((x) => typeof x === "string").join(", ");
@@ -315,7 +323,7 @@ ${catalogForPrompt()}` +
   const comps = (a.components ?? []).map((c: any) => {
     const food = c.key ? BY_KEY[String(c.key).trim()] : undefined;
     const grams = Number(c.grams);
-    if (food && grams > 0 && grams < 3000) return resolve(food, grams, String(c.name || food.n));
+    if (food && grams > 0 && grams < 3000) return resolve(food, grams, foodLabel(c.name, food));
     const est = reconcileEstimate({
       calories: Math.max(0, Math.round(c.calories || 0)), protein: Math.max(0, Math.round(c.protein || 0)),
       carbs: Math.max(0, Math.round(c.carbs || 0)), fat: Math.max(0, Math.round(c.fat || 0)),
@@ -421,7 +429,7 @@ async function foodsFromText(input: string, opts: { maxGrams: number; shopping: 
     if (food) {
       const grams = toGrams(food, Number(f.amount), String(f.unit || "")) ?? (Number(f.grams) > 0 ? Number(f.grams) : null);
       if (grams != null && grams > 0 && grams < opts.maxGrams) {
-        return { ...resolve(food, grams, String(f.name || (currentLang() === "en" ? enName(food) : food.n))), id, time };
+        return { ...resolve(food, grams, foodLabel(f.name, food)), id, time };
       }
     }
     const est = reconcileEstimate({

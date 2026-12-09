@@ -1,6 +1,6 @@
 // Ücretsiz yapay zekâ sağlayıcıları: önce Gemini (Google AI Studio ücretsiz katman),
 // o başarısız olursa Groq (ücretsiz katman). İkisi de yoksa çağıran taraf yerel yedeğe düşer.
-import { currentLang, EN_OUTPUT } from "./lang.js";
+import { currentLang, EN_OUTPUT, EN_REMINDER, looksTurkish } from "./lang.js";
 import { GoogleGenAI, Type, ThinkingLevel } from "@google/genai";
 
 export type Schema = Record<string, any>;
@@ -199,7 +199,7 @@ async function viaGroq(req: JsonRequest): Promise<any | null> {
 
   const system =
     `${req.system}\n\nYanıtını YALNIZCA aşağıdaki JSON şemasına uyan geçerli bir JSON nesnesi olarak ver, başka metin ekleme:\n` +
-    JSON.stringify(toJsonSchema(req.schema));
+    JSON.stringify(toJsonSchema(req.schema)) + (currentLang() === "en" ? `\n\n${EN_REMINDER}` : "");
 
   const userContent = req.image
     ? [
@@ -240,8 +240,15 @@ async function viaGroq(req: JsonRequest): Promise<any | null> {
  */
 export async function generateJSON<T = any>(req: JsonRequest): Promise<JsonResult<T>> {
   // Dil talimatı en sonda: önceki "Türkçe yanıt ver" kuralını geçersiz kılar
-  if (currentLang() === "en") req = { ...req, system: req.system + EN_OUTPUT };
-  return raceProviders<T>(req, [["gemini", viaGemini], ["groq", viaGroq]], Number(process.env.AI_HEDGE_MS) || HEDGE_MS);
+  const run = (r: JsonRequest) => raceProviders<T>(r, [["gemini", viaGemini], ["groq", viaGroq]], Number(process.env.AI_HEDGE_MS) || HEDGE_MS);
+  if (currentLang() !== "en") return run(req);
+  const en = { ...req, system: req.system + EN_OUTPUT, prompt: `${req.prompt}\n\n${EN_REMINDER}` };
+  const started = Date.now();
+  const first = await run(en);
+  // Uzun süren isteklerde yeniden deneme sunucu süre sınırını aşabilir
+  if (!looksTurkish(first.data) || Date.now() - started > 15_000) return first;
+  // Model talimatı atladıysa bir kez daha denenir; ikinci deneme hata verirse ilk cevap kullanılır
+  return run({ ...en, prompt: `${en.prompt}\nYour previous answer was in Turkish. Write it in English this time.` }).catch(() => first);
 }
 
 const HEDGE_MS = 7_000;

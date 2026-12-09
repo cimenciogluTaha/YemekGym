@@ -45,6 +45,14 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>YemekGym; öğün, menü, fiş, ambalaj ve gelişim fotoğrafı çekmek ve barkod okumak için kamerayı kullanır.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>YemekGym, öğünlerini sesle kaydetmek ve sesli koçla konuşmak için mikrofonu kullanır.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>YemekGym, söylediğin öğünleri ve soruları yazıya dökmek için ses tanımayı kullanır.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>YemekGym, analiz etmek istediğin fotoğrafı galeriden seçmen için fotoğraflarına erişir.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>YemekGym, Apple Watch ve Apple Sağlık'taki adım, kalori, nabız, uyku, kilo ve antrenman verilerinizi okuyarak beslenme ve antrenman önerilerini size göre kişiselleştirir.</string>
 	<key>NSHealthUpdateUsageDescription</key>

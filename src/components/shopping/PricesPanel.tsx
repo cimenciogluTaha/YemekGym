@@ -9,6 +9,7 @@ import {
 } from '../../utils/pantry';
 import { card, btn, field, tl } from './ui';
 import CommunityPricesCard from './CommunityPricesCard';
+import TurkeyOnly from '../TurkeyOnly';
 import { shareEntries } from '../../utils/communityPrices';
 import { LOCALE } from '../../i18n';
 
@@ -120,6 +121,7 @@ export default function PricesPanel({ items, analysis, pantry, setPantry, onAddT
 
   return (
     <div className="space-y-4">
+      <TurkeyOnly text="Türkiye'ye özel: fiş okuma ve market karşılaştırması Türkiye'deki marketler ve TL fiyatlar için yapıldı." />
       <div className="flex items-start gap-2 p-3 rounded-2xl bg-white/[0.03] border border-white/5 text-[11px] text-gray-400">
         <Info className="w-4 h-4 shrink-0 mt-0.5 text-gray-500" />
         <span>Fiyatlar yalnızca senin taradığın fişlerden gelir ve telefonunda saklanır. Market sitelerinden veri alınmaz; fiş fotoğrafı saklanmaz.</span>

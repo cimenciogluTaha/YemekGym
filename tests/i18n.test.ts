@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import * as fallbacks from '../lib/ai/fallbacks';
 import { CATALOG } from '../lib/nutrition/catalog';
 import { catalogEn, enName, parseWithCatalogEn } from '../lib/nutrition/en';
-import { currentLang, langOf, withLang } from '../lib/ai/lang';
+import { currentLang, langOf, looksTurkish, withLang } from '../lib/ai/lang';
 import { shelfLifeDays } from '../src/utils/pantry';
 import { parseSetsReps } from '../src/utils/training';
 
@@ -50,7 +50,7 @@ test('sunucunun yedek içerikleri ve hata iletileri çevrilir', () => {
   };
   collect([fallbacks.FALLBACK_RECIPES, fallbacks.FALLBACK_WORKOUTS, fallbacks.FALLBACK_PHOTO_RECIPE, fallbacks.FALLBACK_FITNESS_PLAN(), fallbacks.OFFLINE_COACH_REPLY, fallbacks.FALLBACK_WEEKLY_PLAN(null, 4)]);
   for (const f of ['lib/ai/gateway.ts', 'lib/ai/handlers.ts', 'lib/prices/community.ts', 'lib/push/notify.ts'])
-    for (const m of readFileSync(f, 'utf8').matchAll(/error: "([^"]+)"/g)) collect(m[1]);
+    for (const m of readFileSync(f, 'utf8').matchAll(/(?:error: |bad\(|push\(|summaryText: |headline: |recommendations: )"([^"]+)"/g)) collect(m[1]);
   assert.deepEqual(out, []);
 });
 
@@ -94,4 +94,10 @@ test('İngilizce raf ömrü ve set metni', () => {
   assert.equal(shelfLifeDays('Almond milk', true), 6);
   assert.deepEqual(parseSetsReps('3 sets x 12 reps'), { sets: 3, reps: 12, timed: false });
   assert.equal(parseSetsReps('3 sets x 45 seconds').timed, true);
+});
+
+test('Türkçe gelen yapay zekâ cevabı tanınır, kod alanları sayılmaz', () => {
+  assert.equal(looksTurkish({ summary: 'Haftalık menü eşit dağıtıldı', days: [{ day: 'Salı', meals: [{ type: 'Öğle', name: 'ızgara tavuk' }] }] }), true);
+  assert.equal(looksTurkish({ summary: 'A weekly menu', days: [{ day: 'Salı', focus: 'Dinlenme', meals: [{ type: 'Öğle', name: 'Grilled chicken' }] }] }), false);
+  assert.equal(looksTurkish({ reply: 'Try jalapeño, crème fraîche and börek once.' }), false);
 });
