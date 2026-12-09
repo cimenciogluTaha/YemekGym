@@ -4,11 +4,14 @@
 import { Capacitor } from '@capacitor/core';
 import { GoogleAuthProvider, signInWithCredential, type UserCredential } from 'firebase/auth';
 import { auth } from '../firebase';
-import { GOOGLE_WEB_CLIENT_ID } from '../config/mobile';
+import { GOOGLE_IOS_CLIENT_ID, GOOGLE_WEB_CLIENT_ID } from '../config/mobile';
 
 let initialized = false;
 
 export const isNativeApp = () => Capacitor.isNativePlatform();
+
+/** iPhone'da Google girişi yalnızca iOS istemci kimliği tanımlıysa çalışır */
+export const googleSignInAvailable = () => Capacitor.getPlatform() !== 'ios' || !!GOOGLE_IOS_CLIENT_ID;
 
 export async function nativeGoogleSignIn(): Promise<UserCredential> {
   if (!GOOGLE_WEB_CLIENT_ID) {
@@ -17,7 +20,7 @@ export async function nativeGoogleSignIn(): Promise<UserCredential> {
   const { SocialLogin } = await import('@capgo/capacitor-social-login');
   if (!initialized) {
     await SocialLogin.initialize({
-      google: { webClientId: GOOGLE_WEB_CLIENT_ID, skipAuthOnlyAuthorizationAfterSignIn: true },
+      google: { webClientId: GOOGLE_WEB_CLIENT_ID, ...(GOOGLE_IOS_CLIENT_ID ? { iOSClientId: GOOGLE_IOS_CLIENT_ID, iOSServerClientId: GOOGLE_WEB_CLIENT_ID } : {}), skipAuthOnlyAuthorizationAfterSignIn: true },
     } as any);
     initialized = true;
   }

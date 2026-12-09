@@ -9,3 +9,10 @@
 export const GOOGLE_WEB_CLIENT_ID: string =
   ((import.meta as any).env?.VITE_GOOGLE_WEB_CLIENT_ID as string | undefined) ||
   '548968871003-uvoolquc7ets5h1iuvl569mamffv2lto.apps.googleusercontent.com';
+
+/**
+ * iOS için ayrı istemci kimliği: Firebase'e iOS uygulaması (com.yemekgym.app) eklenince oluşur. Ayrıca
+ * ters çevrilmiş kimlik Info.plist'e URL şeması olarak yazılmalıdır. Boşken iPhone'da Google düğmesi gizlenir.
+ * Doldurulursa App Store kuralı gereği Apple ile giriş de eklenmelidir (kural 4.8).
+ */
+export const GOOGLE_IOS_CLIENT_ID: string = ((import.meta as any).env?.VITE_GOOGLE_IOS_CLIENT_ID as string | undefined) || '';

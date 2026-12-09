@@ -1,4 +1,4 @@
-// Ortak ses tanıma: Android uygulamasında yerel tanıyıcı, web'de tarayıcının SpeechRecognition'ı.
+// Ortak ses tanıma: Android ve iOS uygulamasında yerel tanıyıcı, web'de tarayıcının SpeechRecognition'ı.
 // Android WebView tarayıcı ses tanımasını desteklemediği için uygulamada eklenti şart.
 import { Capacitor } from '@capacitor/core';
 import { SpeechRecognition as NativeSpeech } from '@capacitor-community/speech-recognition';
@@ -18,7 +18,8 @@ export interface SpeechHandlers {
 
 export interface SpeechSession { stop: () => void }
 
-const isNative = () => Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
+const isNative = () => Capacitor.isNativePlatform();
+const isIOS = () => Capacitor.getPlatform() === 'ios';
 
 export function speechSupported(): boolean {
   if (isNative()) return true;
@@ -35,14 +36,16 @@ export async function startSpeech(opts: { continuous?: boolean }, h: SpeechHandl
   return isNative() ? startNative(!!opts.continuous, h) : startWeb(!!opts.continuous, h);
 }
 
-// ─── Android ─────────────────────────────────────────────────────
+// ─── Android / iOS ─────────────────────────────────────────────────────
 async function startNative(continuous: boolean, h: SpeechHandlers): Promise<SpeechSession | null> {
   try {
     const perm = await NativeSpeech.checkPermissions();
     if (perm.speechRecognition !== 'granted') {
       const r = await NativeSpeech.requestPermissions();
       if (r.speechRecognition !== 'granted') {
-        h.onError?.('Mikrofon izni verilmedi. Ayarlar > Uygulamalar > YemekGym > İzinler bölümünden açabilirsin.');
+        h.onError?.(isIOS()
+          ? 'Mikrofon ya da konuşma tanıma izni verilmedi. Ayarlar > YemekGym bölümünden açabilirsin.'
+          : 'Mikrofon izni verilmedi. Ayarlar > Uygulamalar > YemekGym > İzinler bölümünden açabilirsin.');
         return null;
       }
     }
@@ -63,10 +66,11 @@ async function startNative(continuous: boolean, h: SpeechHandlers): Promise<Spee
   let heardSpeech = false;
   let settleTimer: any = null;
   let silenceTimer: any = null;
+  let pauseTimer: any = null;
   let lastEvent = Date.now();
   let watchdog: any = null;
 
-  const clearTimers = () => { clearTimeout(settleTimer); clearTimeout(silenceTimer); clearInterval(watchdog); };
+  const clearTimers = () => { clearTimeout(settleTimer); clearTimeout(silenceTimer); clearTimeout(pauseTimer); clearInterval(watchdog); };
 
   const finish = async () => {
     if (finished) return;
@@ -114,12 +118,18 @@ async function startNative(continuous: boolean, h: SpeechHandlers): Promise<Spee
     segment = t;
     h.onActivity?.();
     h.onPartial?.(join(committed, segment));
+    // iOS cümle bitince kendiliğinden durmaz: tek cümlelik dinlemede kısa sessizlikten sonra bitir
+    if (isIOS() && !continuous) {
+      clearTimeout(pauseTimer);
+      pauseTimer = setTimeout(() => { NativeSpeech.stop().catch(() => {}); segmentEnded(); }, 1800);
+    }
     // Bitirme beklenirken gelen son sonuç: beklemeyi biraz uzat ki kaçmasın
     if (settleTimer) segmentEnded();
   });
   await NativeSpeech.addListener('listeningState', (d) => {
     lastEvent = Date.now();
-    if (d.status === 'started') { heardSpeech = true; h.onActivity?.(); }
+    // iOS 'started'ı konuşma değil mikrofon açılınca gönderir; sessizlik denetimi sürsün
+    if (d.status === 'started') { if (!isIOS()) heardSpeech = true; h.onActivity?.(); }
     else if (d.status === 'stopped') segmentEnded();
   });
 

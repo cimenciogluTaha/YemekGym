@@ -113,6 +113,9 @@ await t("Başkasının belirteci yazılamaz", () => tok("bob", "alice"), false);
 await t("Başkasının belirteci okunamaz", async () => { await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), "pushTokens/alice"), { token: "x", platform: "android" })); return getD("bob", "pushTokens/alice"); }, false);
 await t("Belirtece fazladan alan eklenemez", () => tok("bob", "bob", { admin: true }), false);
 await t("Aşırı uzun belirteç yazılamaz", () => tok("bob", "bob", { token: "x".repeat(2000) }), false);
+await t("Bildirim dili tr/en olabilir", () => tok("bob", "bob", { lang: "en" }), true);
+await t("Bildirim dili başka değer olamaz", () => tok("bob", "bob", { lang: "<b>xx</b>" }), false);
+await t("Bildirim dili metin olmalı", () => tok("bob", "bob", { lang: { a: 1 } }), false);
 await t("Kendi belirteci silinir", async () => { await tok("bob"); return import("firebase/firestore").then(m => m.deleteDoc(doc(db("bob"), "pushTokens/bob"))); }, true);
 await t("Bildirim kayıtları (pushSent) istemciye kapalı", () => setDoc(doc(db("bob"), "pushSent/fr_bob_alice_2026-12-06"), { at: serverTimestamp() }), false);
 // ─── Yönetici ───

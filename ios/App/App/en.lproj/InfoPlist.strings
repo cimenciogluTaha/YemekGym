@@ -1,0 +1,6 @@
+"NSCameraUsageDescription" = "YemekGym uses the camera to take meal, menu, receipt, packaging and progress photos and to scan barcodes.";
+"NSMicrophoneUsageDescription" = "YemekGym uses the microphone so you can log meals by voice and talk to the voice coach.";
+"NSSpeechRecognitionUsageDescription" = "YemekGym uses speech recognition to turn the meals and questions you say into text.";
+"NSPhotoLibraryUsageDescription" = "YemekGym accesses your photos so you can choose one to analyse.";
+"NSHealthShareUsageDescription" = "YemekGym reads steps, calories, heart rate, sleep, weight and workouts from Apple Watch and Apple Health to personalise your nutrition and training suggestions.";
+"NSHealthUpdateUsageDescription" = "YemekGym does not write data to Apple Health; this permission is declared only because the system requires it.";

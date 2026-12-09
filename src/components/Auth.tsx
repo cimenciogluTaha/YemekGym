@@ -10,7 +10,7 @@ import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { auth, db, googleProvider, handleFirestoreError, OperationType } from '../firebase';
 import { KVKK_URL, EXPLICIT_CONSENT_URL, newConsent } from '../utils/account';
 import { LANG, setCountry } from '../i18n';
-import { isNativeApp, nativeGoogleSignIn } from '../utils/nativeGoogleSignIn';
+import { googleSignInAvailable, isNativeApp, nativeGoogleSignIn } from '../utils/nativeGoogleSignIn';
 import { Mail, Lock, User as UserIcon, LogIn, ChevronRight, AlertCircle, Info } from 'lucide-react';
 
 interface AuthProps {
@@ -316,6 +316,7 @@ export default function Auth({ onAuthSuccess, triggerNotification }: AuthProps) 
           </button>
         </form>
 
+        {googleSignInAvailable() && <>
         <div className="flex items-center my-6">
           <div className="flex-1 border-t border-white/5"></div>
           <span className="px-3 text-xs text-gray-500 font-bold uppercase tracking-widest font-mono">veya</span>
@@ -340,6 +341,7 @@ export default function Auth({ onAuthSuccess, triggerNotification }: AuthProps) 
             Google ile devam edersen <a href={KVKK_URL} target="_blank" rel="noopener noreferrer" className="underline">Aydınlatma Metni</a>'ni okumuş sayılırsın; açık rıza ilk girişte ayrıca sorulur.
           </p>
         </div>
+        </>}
 
         <div className="mt-6 text-center text-xs text-gray-400">
           {resetMode ? (

@@ -1,0 +1,6 @@
+"NSCameraUsageDescription" = "YemekGym; öğün, menü, fiş, ambalaj ve gelişim fotoğrafı çekmek ve barkod okumak için kamerayı kullanır.";
+"NSMicrophoneUsageDescription" = "YemekGym, öğünlerini sesle kaydetmek ve sesli koçla konuşmak için mikrofonu kullanır.";
+"NSSpeechRecognitionUsageDescription" = "YemekGym, söylediğin öğünleri ve soruları yazıya dökmek için ses tanımayı kullanır.";
+"NSPhotoLibraryUsageDescription" = "YemekGym, analiz etmek istediğin fotoğrafı galeriden seçmen için fotoğraflarına erişir.";
+"NSHealthShareUsageDescription" = "YemekGym, Apple Watch ve Apple Sağlık'taki adım, kalori, nabız, uyku, kilo ve antrenman verilerinizi okuyarak beslenme ve antrenman önerilerini size göre kişiselleştirir.";
+"NSHealthUpdateUsageDescription" = "YemekGym Apple Sağlık'a veri yazmaz; bu izin yalnızca sistem gereği tanımlıdır.";

@@ -1880,6 +1880,8 @@ export const EN: Record<string, string> = {
   "Öğle yemeğini henüz kaydetmedin. Yazarak ya da sesle 10 saniyede ekleyebilirsin.": "You haven't logged lunch yet. Add it by text or voice in 10 seconds.",
   "Bu cihazda ses tanıma hizmeti bulunamadı (Google uygulaması gerekli olabilir).": "No speech recognition service found on this device (the Google app may be required).",
   "Mikrofon izni kapalı. Adres çubuğundaki kilit simgesinden izin verebilirsin.": "Microphone permission is off. You can allow it from the lock icon in the address bar.",
+  "ornek@domain.com": "you@example.com",
+  "Mikrofon ya da konuşma tanıma izni verilmedi. Ayarlar > YemekGym bölümünden açabilirsin.": "Microphone or speech recognition permission not granted. You can enable it in Settings > YemekGym.",
   "Mikrofon izni verilmedi. Ayarlar > Uygulamalar > YemekGym > İzinler bölümünden açabilirsin.": "Microphone permission not granted. You can enable it in Settings > Apps > YemekGym > Permissions.",
   "Ses tanıma başlatılamadı.": "Couldn't start speech recognition.",
   "Tarayıcın ses tanımayı desteklemiyor. Güncel Chrome veya Safari kullanabilirsin.": "Your browser doesn't support speech recognition. Use an up-to-date Chrome or Safari.",
