@@ -149,7 +149,10 @@ export default function MainLayout() {
 
   // --- LOCAL PERSISTENCE STATE ---
   const [currentWeight, setCurrentWeight] = useState<number>(() => {
-    return Number(localStorage.getItem('vitacore_current_weight')) || 72.5;
+    // Hiç tartı kaydı yoksa profilde girilen kilo kullanılır
+    let profileWeight = 0;
+    try { profileWeight = Number(JSON.parse(localStorage.getItem('vitacore_user_profile') || '{}').weight) || 0; } catch { /* yok say */ }
+    return Number(localStorage.getItem('vitacore_current_weight')) || profileWeight || 72.5;
   });
 
   const handleWeightUpdated = (newW: number) => {

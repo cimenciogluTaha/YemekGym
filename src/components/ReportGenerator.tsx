@@ -276,7 +276,7 @@ export default function ReportGenerator({
             <span className="text-sm font-black text-white block mt-1 print:text-black">{username}</span>
           </div>
           <div className="bg-[#0A0C10]/45 p-4 rounded-xl border border-white/5 print:border-black/10 print:bg-transparent">
-            <span className="text-[9px] text-gray-500 uppercase font-mono font-extrabold block">(kg) Mevcut Ağırlık</span>
+            <span className="text-[9px] text-gray-500 uppercase font-mono font-extrabold block">Mevcut Ağırlık</span>
             <span className="text-sm font-black text-white block mt-1 print:text-black">{currentWeight} kg</span>
           </div>
           <div className="bg-[#0A0C10]/45 p-4 rounded-xl border border-white/5 print:border-black/10 print:bg-transparent">
