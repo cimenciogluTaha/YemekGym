@@ -385,37 +385,3 @@ html.theme-sage [class*="to-[#1A1E29]"] {
 }
 html.theme-sage .vn-chip [class~="text-white"] { color: #FFFFFF !important; }
 
-/* ─── Tema anahtarı: Güneş ⇄ Ay ───────────────────────────────── */
-.ts-track { transition: background .55s ease, box-shadow .55s ease, border-color .55s ease; border: 1px solid; }
-.ts-track--light {
-  background: linear-gradient(135deg, #2A2418 0%, #1A1712 100%);
-  border-color: rgba(251, 191, 36, 0.28);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 -8px 16px rgba(0, 0, 0, 0.4), 0 0 22px -8px rgba(251, 191, 36, 0.55);
-}
-.ts-track--dark {
-  background: linear-gradient(135deg, #1B2240 0%, #0D1124 100%);
-  border-color: rgba(165, 180, 252, 0.25);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 -8px 16px rgba(0, 0, 0, 0.45), 0 0 22px -8px rgba(129, 140, 248, 0.5);
-}
-.ts-sun {
-  background: radial-gradient(circle at 35% 30%, #FFF7CC 0%, #FCD34D 40%, #F59E0B 100%);
-  box-shadow: 0 0 14px 2px rgba(251, 191, 36, 0.75), inset 0 -3px 6px rgba(180, 83, 9, 0.35);
-}
-.ts-rays {
-  background: repeating-conic-gradient(from 0deg, rgba(252, 211, 77, 0.55) 0deg 7deg, transparent 7deg 30deg);
-  -webkit-mask: radial-gradient(circle, transparent 52%, #000 54%, #000 68%, transparent 70%);
-          mask: radial-gradient(circle, transparent 52%, #000 54%, #000 68%, transparent 70%);
-  animation: tsSpin 14s linear infinite;
-}
-@keyframes tsSpin { to { transform: rotate(360deg); } }
-.ts-moon {
-  background: radial-gradient(circle at 35% 30%, #F8FAFF 0%, #DCE3F5 55%, #AEB8D6 100%);
-  box-shadow: 0 0 16px 1px rgba(199, 210, 254, 0.55), inset -4px -4px 8px rgba(60, 70, 110, 0.35);
-}
-.ts-crater {
-  position: absolute; border-radius: 9999px;
-  background: rgba(120, 132, 170, 0.45);
-  box-shadow: inset 1px 1px 2px rgba(60, 70, 110, 0.45);
-}
-html.theme-sage .ts-track [class~="bg-white"] { background-color: #FFFFFF !important; }
-@media (prefers-reduced-motion: reduce) { .ts-rays { animation: none; } }

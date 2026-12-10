@@ -3,6 +3,7 @@
 @import "./styles/sage.css";
 @import "./styles/trackers.css";
 @import "./styles/checkin.css";
+@import "./styles/theme-switch.css";
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
