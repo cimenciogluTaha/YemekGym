@@ -9,7 +9,7 @@ import {
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { auth, db, googleProvider, handleFirestoreError, OperationType } from '../firebase';
 import { KVKK_URL, EXPLICIT_CONSENT_URL, newConsent } from '../utils/account';
-import { LANG, setCountry } from '../i18n';
+import { LANG, setLang } from '../i18n';
 import { googleSignInAvailable, isNativeApp, nativeGoogleSignIn } from '../utils/nativeGoogleSignIn';
 import { Mail, Lock, User as UserIcon, LogIn, ChevronRight, AlertCircle, Info } from 'lucide-react';
 
@@ -372,9 +372,9 @@ export default function Auth({ onAuthSuccess, triggerNotification }: AuthProps) 
               </button>
             </span>
           )}
-          {/* Türkçe bilmeyen kişi Profil'e ulaşmadan (onay metninden önce) dili değiştirebilsin; ülke sonra Profil'den seçilir */}
+          {/* Türkçe bilmeyen kişi Profil'e ulaşmadan (onay metninden önce) dili değiştirebilsin */}
           <div className="mt-4" data-i18n-skip>
-            <button type="button" onClick={() => setCountry(LANG === 'tr' ? 'OTHER' : 'TR')} className="py-1.5 px-3 text-gray-400 hover:underline">
+            <button type="button" onClick={() => setLang(LANG === 'tr' ? 'en' : 'tr')} className="py-1.5 px-3 text-gray-400 hover:underline">
               {LANG === 'tr' ? 'English' : 'Türkçe'}
             </button>
           </div>

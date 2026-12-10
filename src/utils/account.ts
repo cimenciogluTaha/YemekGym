@@ -3,7 +3,7 @@ import { deleteUser, signOut } from 'firebase/auth';
 import { collection, deleteDoc, doc, getDocs, increment, query, setDoc, where, writeBatch } from 'firebase/firestore';
 import { deleteCloudBackup } from './cloudBackup';
 import { auth, db } from '../firebase';
-import { COUNTRY_KEY, LANG } from '../i18n';
+import { LANG_KEY, LANG } from '../i18n';
 
 /** Metinler değişirse sürümü artır: kullanıcılardan yeniden onay istenir. */
 export const CONSENT_VERSION = '2026-12-09';
@@ -89,7 +89,7 @@ export async function deleteAccountAndData(): Promise<void> {
 
   // Bu cihazdaki kayıtlar (gelişim fotoğrafları IndexedDB'de)
   await import('./progressPhotos').then((m) => m.deleteAllPhotos(uid)).catch(() => {});
-  Object.keys(localStorage).filter((k) => k !== COUNTRY_KEY && (k.startsWith('vitacore_') || k.startsWith('yemekgym_'))).forEach((k) => localStorage.removeItem(k));
+  Object.keys(localStorage).filter((k) => k !== LANG_KEY && (k.startsWith('vitacore_') || k.startsWith('yemekgym_'))).forEach((k) => localStorage.removeItem(k));
   sessionStorage.clear();
 
   try {
