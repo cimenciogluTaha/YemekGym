@@ -946,7 +946,6 @@ export const EN: Record<string, string> = {
   "YemekGym Premium ·": "YemekGym Premium ·",
   "Yeni premium özelliklere ilk erişim": "Early access to new premium features",
   "gün kaldı": "days left",
-  "Ücretsiz dene": "Try for free",
   "İncele": "Explore",
   "🎁 Davet kodu kabul edildi, Premium açıldı!": "🎁 Invite code accepted, Premium unlocked!",
   "Alışveriş & Kiler": "Shopping & Pantry",
