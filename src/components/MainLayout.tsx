@@ -6,7 +6,7 @@ import { useNutrition } from '../contexts/NutritionContext';
 import { useRecipes } from '../contexts/RecipeContext';
 import { useState, useEffect, useMemo, useRef, useCallback, FormEvent, lazy, Suspense, type ReactNode } from 'react';
 import { Shield, Flame, Droplet, Dumbbell, Apple, Crown, Plus, Trash2, ChevronRight, Check, UtensilsCrossed, Footprints, Scale, TrendingUp, Zap, User, Clock, Settings, ChevronDown, Info, Clipboard, Mic, Camera, LogOut, Sun, Moon, LayoutGrid, CalendarDays, ChefHat, Trophy, Bell, MessageCircle, Search, MoreHorizontal, RotateCw, X, Target } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import { m as motion, AnimatePresence } from 'motion/react';
 import { tap, listenShortcuts, updateWidget, takeWidgetWater } from '../utils/native';
 import { initPush, clearPushToken } from '../utils/push';
 import { App as CapApp } from '@capacitor/app';
@@ -19,18 +19,16 @@ import { Recipe, Workout, DailyLog, ActiveTab, MuscleGroup, FoodLogItem, Exercis
 import { onAuthStateChanged, signOut, User as FirebaseUser } from 'firebase/auth';
 import { auth, db } from '../firebase';
 import { doc as fsDoc, getDoc as fsGetDoc, setDoc as fsSetDoc } from 'firebase/firestore';
-import Onboarding, { onboardedKey } from './Onboarding';
+import { onboardedKey } from '../utils/onboarded';
 import { useBackClose, listenBackButton } from '../utils/backButton';
 import UpdateBanner from './UpdateBanner';
 import toast from 'react-hot-toast';
-import ConsentGate from './ConsentGate';
 import LiquidNav from './LiquidNav';
 import ThemeSwitch from './micro/ThemeSwitch';
 import HoldToDelete from './micro/HoldToDelete';
 import { hasValidConsent } from '../utils/account';
 
 // Modular Healthy living child tabs
-import ActiveWorkoutSession from './ActiveWorkoutSession';
 import { recordSession, readLifts, readSetLog, STRENGTH_KEY, SET_LOG_KEY } from '../utils/training';
 import { markWorked } from '../utils/bodyRegions';
 import FastingTracker from './FastingTracker';
@@ -42,7 +40,7 @@ import MacroVessels from './MacroVessels';
 import StepsTracker from './StepsTracker';
 import { macrosFor, type MacroGoals } from '../utils/planAdjust';
 import DeviceSync from './DeviceSync';
-import WeeklyPlanTab, { TodayPlanCard } from './WeeklyPlanTab';
+import TodayPlanCard from './TodayPlanCard';
 import { QuickAddCard, WeeklyReportCard } from './HabitCards';
 import RemindersCard from './RemindersCard';
 import RamadanCard, { shouldShowRamadanCard } from './RamadanCard';
@@ -58,6 +56,10 @@ import { PRIVACY_URL } from '../utils/account';
 
 // Açılışta gerekmeyen ekranlar ilk açıldıklarında yüklenir (daha hızlı başlangıç, daha küçük ilk paket)
 const Auth = lazy(() => import('./Auth'));
+const Onboarding = lazy(() => import('./Onboarding'));
+const ConsentGate = lazy(() => import('./ConsentGate'));
+const ActiveWorkoutSession = lazy(() => import('./ActiveWorkoutSession'));
+const WeeklyPlanTab = lazy(() => import('./WeeklyPlanTab'));
 const ProfileTab = lazy(() => import('./ProfileTab'));
 const LeaderboardTab = lazy(() => import('./LeaderboardTab'));
 const PhotoAnalysisTab = lazy(() => import('./PhotoAnalysisTab'));
@@ -954,10 +956,14 @@ export default function MainLayout() {
       />
 
       {needsConsent && currentUser && !showSplash && (
-        <ConsentGate onAccepted={() => setNeedsConsent(false)} onSignOut={handleSignOut} />
+        // Onay ekranı inerken arkadaki uygulama kullanılamasın
+        <Suspense fallback={<div className="fixed inset-0 z-[90] bg-black/60 backdrop-blur-sm" />}>
+          <ConsentGate onAccepted={() => setNeedsConsent(false)} onSignOut={handleSignOut} />
+        </Suspense>
       )}
 
       {showOnboarding && !needsConsent && currentUser && !showSplash && (
+        <Suspense fallback={null}>
         <Onboarding
           uid={currentUser.uid}
           initialName={userName}
@@ -975,6 +981,7 @@ export default function MainLayout() {
             setShowOnboarding(false);
           }}
         />
+        </Suspense>
       )}
 
       {showSplash && (
@@ -1377,7 +1384,7 @@ export default function MainLayout() {
 
         {/* HAFTALIK PROGRAM */}
         <KeepAlive active={activeTab === 'plan'} className={`sage-tab ${slideDir > 0 ? 'sage-slide-r' : slideDir < 0 ? 'sage-slide-l' : ''}`}>
-          <div><WeeklyPlanTab onAddFoods={handleAddParsedFoods} onLogWorkout={handleLogWorkout} calorieGoal={dailyLog.calorieGoal} onWeightUpdated={handleWeightUpdated} onApplyCalorieGoal={applyPlanCalories} /></div>
+          <div><Suspense fallback={<TabFallback />}><WeeklyPlanTab onAddFoods={handleAddParsedFoods} onLogWorkout={handleLogWorkout} calorieGoal={dailyLog.calorieGoal} onWeightUpdated={handleWeightUpdated} onApplyCalorieGoal={applyPlanCalories} /></Suspense></div>
         </KeepAlive>
 
         <div key={activeTab} className={`sage-tab ${slideDir > 0 ? 'sage-slide-r' : slideDir < 0 ? 'sage-slide-l' : ''}`}>

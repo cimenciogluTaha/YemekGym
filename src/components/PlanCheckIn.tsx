@@ -2,29 +2,12 @@ import { useMemo, useState } from 'react';
 import { Scale, ArrowRight, Check } from 'lucide-react';
 import toast from 'react-hot-toast';
 import PremiumGate from './PremiumGate';
-import { evaluatePlan, recentWeighIns, MIN_WEIGHINS, type Verdict } from '../utils/planAdjust';
+import { recentWeighIns, MIN_WEIGHINS } from '../utils/planAdjust';
+import { KEEP_KEY, planSince, planVerdict } from '../utils/planToday';
 import { parseWeight, readWeights, recordWeight } from '../utils/weightLog';
-import { PROFILE_STORAGE_KEY } from '../utils/aiClient';
-import { daysAgo, readLog } from '../utils/logStore';
 import { tap } from '../utils/native';
 import type { SavedPlan } from '../utils/userData';
 import { LOCALE } from '../i18n';
-
-const KEEP_KEY = 'yemekgym_plan_keep_until';
-
-const planSince = (saved: SavedPlan) => Date.parse(saved.since || saved.createdAt) || Date.now();
-
-/** Cihazdaki tartı, profil ve beslenme kayıtlarından bu haftanın önerisi */
-export function planVerdict(saved: SavedPlan, calorieGoal: number): Verdict {
-  let body = {};
-  try { body = JSON.parse(localStorage.getItem(PROFILE_STORAGE_KEY) || '{}') || {}; } catch { /* yok say */ }
-  const intakes = Array.from({ length: 14 }, (_, i) =>
-    (readLog(daysAgo(i + 1))?.foodLogs || []).reduce((a, f) => a + (Number(f.calories) || 0), 0));
-  const v = evaluatePlan({ history: readWeights(), body, calorieGoal, planCalories: saved.calories ?? saved.plan.dailyCalories, since: planSince(saved), intakes });
-  // "Böyle kalsın" denmişse bir hafta yeniden sorulmaz
-  if (v.kind === 'change' && Number(localStorage.getItem(KEEP_KEY)) > Date.now()) return { kind: 'keep', perWeek: v.perWeek, band: v.band };
-  return v;
-}
 
 const kg = (v: number) => Math.abs(v).toLocaleString(LOCALE, { maximumFractionDigits: 1 });
 const n = (v: number) => v.toLocaleString(LOCALE);

@@ -5,13 +5,12 @@ import {
 import toast from 'react-hot-toast';
 import { callAI } from '../utils/aiClient';
 import { getPlanLocal, savePlan, syncPlan, type SavedPlan, type WeeklyPlan, type PlanMeal } from '../utils/userData';
-import { todayActiveCalories } from '../utils/health';
 import { addToList, readJSON, writeJSON, SHOPPING_KEY, type ShoppingItem } from '../utils/pantry';
 import { LANG, LOCALE } from '../i18n';
 import { planInOtherLanguage } from '../utils/planLang';
-import PlanCheckIn, { planVerdict } from './PlanCheckIn';
+import PlanCheckIn from './PlanCheckIn';
+import { todayName, wearableBonus } from '../utils/planToday';
 import { scalePlan } from '../utils/planAdjust';
-import { usePremium } from '../utils/premium';
 
 interface WeeklyPlanTabProps {
   onAddFoods: (foods: { name: string; calories: number; protein: number; carbs: number; fat: number }[]) => void;
@@ -21,8 +20,6 @@ interface WeeklyPlanTabProps {
   onApplyCalorieGoal: (kcal: number) => void;
 }
 
-const DAYS = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
-export const todayName = () => DAYS[(new Date().getDay() + 6) % 7];
 
 const GOALS = ['Yağ yakımı', 'Kas kazanımı', 'Kilo koruma ve kondisyon'];
 const EQUIPMENT = ['Spor salonu', 'Evde dambıl', 'Ekipmansız'];
@@ -31,13 +28,6 @@ const DAY_SHORT: Record<string, string> = { Pazartesi: 'Pzt', Salı: 'Sal', Çar
 const LEVELS = ['Başlangıç', 'Orta', 'İleri'];
 
 const SETTINGS_KEY = 'vitacore_plan_settings';
-
-/** Bugün saatin ölçtüğü ek aktivite planlanan günü aşıyorsa önerilen ek kalori. */
-export function wearableBonus(): number {
-  const active = todayActiveCalories();
-  // Plan, günlük hayat aktivitesini (≈300 kcal) zaten içerir; fazlasının yarısını telafi et
-  return active > 300 ? Math.min(600, Math.round(((active - 300) * 0.5) / 10) * 10) : 0;
-}
 
 export default function WeeklyPlanTab({ onAddFoods, onLogWorkout, calorieGoal, onWeightUpdated, onApplyCalorieGoal }: WeeklyPlanTabProps) {
   const [saved, setSaved] = useState<SavedPlan | null>(() => getPlanLocal());
@@ -358,41 +348,5 @@ export default function WeeklyPlanTab({ onAddFoods, onLogWorkout, calorieGoal, o
         </>
       )}
     </div>
-  );
-}
-
-/** Özet ekranı için bugünün planı kartı. */
-export function TodayPlanCard({ onOpen, calorieGoal, currentWeight }: { onOpen: () => void; calorieGoal: number; currentWeight: number }) {
-  const [saved, setSaved] = useState<SavedPlan | null>(() => getPlanLocal());
-  useEffect(() => { syncPlan().then(setSaved); }, []);
-  const premium = usePremium();
-  const day = saved && scalePlan(saved.plan, saved.calories).plan.days.find((d) => d.day === todayName());
-  const ready = useMemo(() => !!saved && premium.isPremium && planVerdict(saved, calorieGoal).kind === 'change', [saved, premium.isPremium, calorieGoal, currentWeight]);
-  const bonus = wearableBonus();
-
-  return (
-    <button
-      onClick={onOpen}
-      className="w-full text-left bg-[#15181F] p-5 rounded-3xl border border-white/5 hover:border-emerald-500/30 transition-all cursor-pointer"
-    >
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-400 shrink-0"><CalendarDays className="w-5 h-5" /></div>
-          <div className="min-w-0">
-            <span className="text-[10px] uppercase tracking-widest text-gray-500 font-bold">Bugünün programı</span>
-            {day ? (
-              <p className="text-sm text-white font-bold truncate">
-                {day.focus} · {day.meals.reduce((a, m) => a + m.calories, 0)} kcal{saved?.done?.includes(day.day) ? ' · ✓ tamamlandı' : ''}
-              </p>
-            ) : (
-              <p className="text-sm text-white font-bold">Haftalık diyet ve antrenman programını oluştur</p>
-            )}
-            {ready && <p className="text-xs text-emerald-400 font-semibold">Tartına göre yeni kalori önerin hazır</p>}
-            {day && bonus > 0 && <p className="text-[10px] text-sky-300">Saatine göre bugün +{bonus} kcal ekleyebilirsin</p>}
-          </div>
-        </div>
-        <span className="text-xs text-emerald-400 font-bold shrink-0">Aç →</span>
-      </div>
-    </button>
   );
 }

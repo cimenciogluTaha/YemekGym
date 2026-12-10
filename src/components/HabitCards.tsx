@@ -1,6 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Flame, Droplets, Beef, Footprints, NotebookPen, Zap, RotateCcw, Plus, CalendarCheck2, Loader2, Award, Lock, Share2, BookmarkPlus, X, ChefHat, MessageCircle } from 'lucide-react';
-import confetti from 'canvas-confetti';
 import toast from 'react-hot-toast';
 import { useNutrition } from '../contexts/NutritionContext';
 import {
@@ -34,7 +33,7 @@ export function StreaksCard() {
   useEffect(() => {
     const fresh = takeNewBadges(data.badges);
     if (!fresh.length) return;
-    confetti({ particleCount: 90, spread: 70, origin: { y: 0.7 }, colors: ['#2E5B43', '#9CC5A8', '#F2C46D', '#ffffff'] });
+    import('canvas-confetti').then(({ default: confetti }) => confetti({ particleCount: 90, spread: 70, origin: { y: 0.7 }, colors: ['#2E5B43', '#9CC5A8', '#F2C46D', '#ffffff'] })).catch(() => { /* çevrimdışı */ });
     tap('success');
     fresh.forEach(b => toast.success(`Yeni rozet: ${b.name}`));
   }, [data]);

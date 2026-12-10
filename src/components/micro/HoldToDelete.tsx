@@ -1,7 +1,7 @@
 // "Hold to Delete" mikro etkileşimi: basılı tuttukça kırmızı halka dolar ve düğme hafifçe titrer;
 // dolunca siler. Kısa dokunuşta "Silmek için basılı tut" ipucu çıkar — yanlışlıkla silmeyi önler.
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { AnimatePresence, motion, useAnimationFrame, useMotionValue, useTransform } from 'motion/react';
+import { AnimatePresence, m as motion, useAnimationFrame, useMotionValue, useTransform } from 'motion/react';
 import { Check, Trash2 } from 'lucide-react';
 import { tap } from '../../utils/native';
 

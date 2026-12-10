@@ -125,6 +125,9 @@ export interface SavedPlan {
   done?: string[];
 }
 
+/** Program kaydedilince yayılır (Özet kartı yenilensin) */
+export const PLAN_EVENT = 'yemekgym:plan';
+
 export function getPlanLocal(): SavedPlan | null {
   return readLocal<SavedPlan>(PLAN_KEY);
 }
@@ -140,5 +143,6 @@ export async function syncPlan(): Promise<SavedPlan | null> {
 
 export async function savePlan(saved: SavedPlan) {
   writeLocal(PLAN_KEY, saved);
+  window.dispatchEvent(new Event(PLAN_EVENT));
   await saveField('weeklyPlan', saved);
 }

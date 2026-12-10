@@ -2,7 +2,7 @@
 // Durunca seçili sekmede neon kenarlı koyu bir hap; kayarken / parmakla sürüklenirken
 // buzlu, parlak bir merceğe dönüşür, hız arttıkça esner ve bırakılınca en yakın sekmeye oturur.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
-import { motion, useMotionValue, useSpring, useTransform, useVelocity } from 'motion/react';
+import { m as motion, useMotionValue, useSpring, useTransform, useVelocity } from 'motion/react';
 import { tap } from '../utils/native';
 
 export interface LiquidNavItem { id: string; label: string; icon: any }

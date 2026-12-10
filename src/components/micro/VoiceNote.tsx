@@ -1,7 +1,7 @@
 // "Voice Note" mikro etkileşimi: dinlerken buzlu cam hap içinde canlı ses dalgası, nabız atan kayıt noktası
 // ve sayaç; bitince hap yaylanarak "Gönderildi · 0:04" çipine dönüşür ve küçük parçacıklar saçar.
 import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, m as motion } from 'motion/react';
 import { Check, Square, X } from 'lucide-react';
 
 export type VoiceNoteState = 'idle' | 'listening' | 'sent' | 'empty';

@@ -1,4 +1,4 @@
-import React, { Suspense } from 'react';
+import { LazyMotion } from 'motion/react';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { AuthProvider } from './contexts/AuthContext';
 import { NotificationProvider } from './contexts/NotificationContext';
@@ -8,6 +8,8 @@ import MainLayout from './components/MainLayout';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import SplashIntro from './components/SplashIntro';
 
+const motionFeatures = () => import('./utils/motionFeatures').then((m) => m.default);
+
 export default function App() {
   return (
     <ErrorBoundary>
@@ -16,7 +18,9 @@ export default function App() {
           <AuthProvider>
             <NutritionProvider>
               <RecipeProvider>
-                <MainLayout />
+                <LazyMotion features={motionFeatures}>
+                  <MainLayout />
+                </LazyMotion>
                 <SplashIntro />
               </RecipeProvider>
             </NutritionProvider>

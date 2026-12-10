@@ -1,6 +1,6 @@
 // "Theme Switch" mikro etkileşimi: Güneş ⇄ Ay. Düğme yaylanarak kayar, yolda esner;
 // gündüzde altın ışık ve dönen ışınlar, gecede yıldızlar ve kraterli ay.
-import { motion, AnimatePresence } from 'motion/react';
+import { m as motion, AnimatePresence } from 'motion/react';
 import { tap } from '../../utils/native';
 
 // Yıldızlar etiketle düğme arasındaki boşlukta (etiketin üstüne binmesin)

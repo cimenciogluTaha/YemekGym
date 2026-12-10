@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { m as motion, AnimatePresence } from 'motion/react';
 import { ArrowLeft, ArrowRight, Check, Watch, Bell, Loader2, TrendingDown, TrendingUp, Minus } from 'lucide-react';
 import { doc, setDoc } from 'firebase/firestore';
 import { db, auth } from '../firebase';
@@ -10,7 +10,7 @@ import { getReminderSettings, saveReminderSettings, requestReminderPermission } 
 import { tap, isNativeApp } from '../utils/native';
 import { LOCALE } from '../i18n';
 
-export const onboardedKey = (uid: string) => `vitacore_onboarded_${uid}`;
+import { onboardedKey } from '../utils/onboarded';
 
 interface Props {
   uid: string;

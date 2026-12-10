@@ -5,7 +5,7 @@ import BrandMark from './BrandMark';
 import { callAI } from '../utils/aiClient';
 import { addMemories, getMemoryLocal, removeMemory, syncMemory, type MemoryItem } from '../utils/userData';
 import { Brain, X } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, m as motion } from 'motion/react';
 import VoiceNote from './micro/VoiceNote';
 import { useVoiceNote } from './micro/useVoiceNote';
 import { useTheme } from '../contexts/ThemeContext';
