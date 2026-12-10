@@ -27,7 +27,7 @@ export const PLANS: Plan[] = [
 ];
 
 export async function purchase(_plan: Plan): Promise<void> {
-  throw new Error('Satın alma yakında açılacak. Şimdilik 14 günlük ücretsiz denemeyi kullanabilirsin.');
+  throw new Error('Satın alma yakında açılacak. Davet kodun varsa onu kullanabilirsin.');
 }
 
 export async function restorePurchases(): Promise<void> {

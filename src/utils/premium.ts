@@ -1,9 +1,10 @@
 // Premium hakları: entitlements/{uid} belgesi (Firestore kuralları kullanıcının kendine premium vermesini engeller).
-//  plan: 'trial'   → 14 günlük ücretsiz deneme (hesap başına bir kez)
+// Premium yalnızca davet koduyla, yöneticinin vermesiyle ya da satın almayla açılır; ücretsiz deneme yok.
+//  plan: 'trial'   → eski ücretsiz deneme kaydı (2026-12'de kaldırıldı): hak VERMEZ
 //  plan: 'invite'  → davet kodu (süresi koda göre)
 //  plan: 'premium' → ücretli abonelik (yalnızca sunucu/yönetici yazar; ödeme bağlanınca, bkz. billing.ts)
 import { useEffect, useState } from 'react';
-import { doc, onSnapshot, setDoc, serverTimestamp, writeBatch, increment, getDoc } from 'firebase/firestore';
+import { doc, onSnapshot, serverTimestamp, writeBatch, increment, getDoc } from 'firebase/firestore';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth, db } from '../firebase';
 import { toEntitlement } from './entitlement';
@@ -24,7 +25,6 @@ export const PREMIUM_FEATURES = {
 } as const;
 export type PremiumFeature = keyof typeof PREMIUM_FEATURES;
 
-export const TRIAL_DAYS = 14;
 const DAY = 86_400_000;
 const CACHE_KEY = 'yemekgym_entitlement';
 
@@ -39,7 +39,6 @@ export interface PremiumState extends Entitlement {
   loading: boolean;
   isPremium: boolean;
   daysLeft: number;
-  canStartTrial: boolean;
 }
 
 const EMPTY: Entitlement = { plan: null, expiresAt: null, trialUsed: false };
@@ -47,14 +46,12 @@ const EMPTY: Entitlement = { plan: null, expiresAt: null, trialUsed: false };
 
 function derive(e: Entitlement, loading: boolean): PremiumState {
   const now = Date.now();
-  const isPremium = !!e.plan && e.expiresAt != null && e.expiresAt > now;
+  const isPremium = !!e.plan && e.plan !== 'trial' && e.expiresAt != null && e.expiresAt > now;
   return {
     ...e,
     loading,
     isPremium,
     daysLeft: isPremium ? Math.ceil((e.expiresAt! - now) / DAY) : 0,
-    // Belge hiç yoksa deneme başlatılabilir (kural da yalnızca "oluşturma"ya izin verir)
-    canStartTrial: !loading && e.plan == null && !e.trialUsed,
   };
 }
 
@@ -94,20 +91,6 @@ export function usePremium(): PremiumState {
   }, []);
 
   return state;
-}
-
-/** 14 günlük ücretsiz denemeyi başlatır (hesap başına bir kez). */
-export async function startTrial(): Promise<void> {
-  const u = auth.currentUser;
-  if (!u) throw new Error('Önce giriş yapmalısın.');
-  try {
-    await setDoc(doc(db, 'entitlements', u.uid), {
-      plan: 'trial', startedAt: serverTimestamp(), days: TRIAL_DAYS, trialUsed: true,
-    });
-  } catch (e: any) {
-    if (e?.code === 'permission-denied') throw new Error('Ücretsiz deneme hakkını daha önce kullanmışsın.');
-    throw new Error('Deneme başlatılamadı. İnternet bağlantını kontrol et.');
-  }
 }
 
 /** Davet kodunu kullanır. Kod büyük/küçük harf duyarlıdır, boşluklar yok sayılır. */

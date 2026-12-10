@@ -10,7 +10,8 @@ export function toEntitlement(data: any): Entitlement {
   const days = Number(data.days) || 0;
   return {
     plan: (['trial', 'invite', 'premium'] as const).includes(data.plan) ? data.plan : null,
-    expiresAt: started != null && days > 0 ? started + days * DAY : null,
+    // Ücretsiz deneme kaldırıldı: eski deneme kayıtları hak vermez
+    expiresAt: data.plan !== 'trial' && started != null && days > 0 ? started + days * DAY : null,
     trialUsed: data.trialUsed === true,
   };
 }
@@ -35,7 +36,8 @@ export function genInviteCode(len = 12, rand: (n: Uint32Array) => Uint32Array = 
 export function describeEntitlement(data: any, now = Date.now()): { label: string; active: boolean; daysLeft: number } {
   const e = toEntitlement(data);
   if (!e.plan) return { label: 'Yok', active: false, daysLeft: 0 };
-  const name = e.plan === 'premium' ? 'Premium' : e.plan === 'invite' ? 'Davet' : 'Deneme';
+  const name = e.plan === 'premium' ? 'Premium' : 'Davet';
+  if (e.plan === 'trial') return { label: 'Deneme (kaldırıldı)', active: false, daysLeft: 0 };
   if (e.expiresAt == null) return { label: `${name} (geri alındı)`, active: false, daysLeft: 0 };
   const active = e.expiresAt > now;
   const daysLeft = active ? Math.ceil((e.expiresAt - now) / DAY) : 0;

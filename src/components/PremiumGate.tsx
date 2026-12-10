@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Crown, Check, Gift, X, Lock } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { PREMIUM_FEATURES, TRIAL_DAYS, startTrial, redeemInviteCode, usePremium, type PremiumFeature } from '../utils/premium';
+import { PREMIUM_FEATURES, redeemInviteCode, usePremium, type PremiumFeature } from '../utils/premium';
 import { BILLING_ENABLED, PLANS, purchase } from '../utils/billing';
 import { useBackCloseWhileMounted } from '../utils/backButton';
 
@@ -30,14 +30,14 @@ export default function PremiumGate({ feature, children }: { feature: PremiumFea
         <div>
           <p className="text-[10px] font-bold uppercase tracking-widest text-amber-500">Premium</p>
           <h3 className="text-lg font-black text-white mt-1">{PREMIUM_FEATURES[feature]}</h3>
-          <p className="text-xs text-gray-400 mt-1 max-w-sm mx-auto">Bu araç YemekGym Premium'un parçası. {p.canStartTrial ? `${TRIAL_DAYS} gün ücretsiz deneyebilirsin.` : ''}</p>
+          <p className="text-xs text-gray-400 mt-1 max-w-sm mx-auto">Bu araç YemekGym Premium'un parçası. {BILLING_ENABLED ? '' : 'Davet koduyla açabilirsin.'}</p>
         </div>
         <button
           type="button"
           onClick={() => setOpen(true)}
           className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-amber-400 text-black font-extrabold text-sm"
         >
-          <Crown className="w-4 h-4" /> {p.canStartTrial ? 'Ücretsiz dene' : "Premium'a geç"}
+          <Crown className="w-4 h-4" /> Premium'a geç
         </button>
       </div>
       {open && <Paywall onClose={() => setOpen(false)} />}
@@ -47,10 +47,10 @@ export default function PremiumGate({ feature, children }: { feature: PremiumFea
 
 export function Paywall({ onClose }: { onClose: () => void }) {
   useBackCloseWhileMounted(onClose);
-  const p = usePremium();
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState('');
-  const [showCode, setShowCode] = useState(false);
+  // Satın alma açılana dek tek yol davet kodu: alan doğrudan görünür
+  const [showCode, setShowCode] = useState(!BILLING_ENABLED);
 
   const run = async (fn: () => Promise<unknown>, success: string) => {
     if (busy) return;
@@ -86,17 +86,6 @@ export function Paywall({ onClose }: { onClose: () => void }) {
           ))}
         </ul>
 
-        {p.canStartTrial && (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => run(startTrial, `🎉 ${TRIAL_DAYS} günlük Premium denemen başladı!`)}
-            className="w-full py-3.5 rounded-xl bg-amber-400 text-black font-extrabold text-sm disabled:opacity-60"
-          >
-            {TRIAL_DAYS} gün ücretsiz dene
-          </button>
-        )}
-
         <div className="grid grid-cols-2 gap-3">
           {PLANS.map((plan) => (
             <button
@@ -123,6 +112,7 @@ export function Paywall({ onClose }: { onClose: () => void }) {
               value={code}
               onChange={(e) => setCode(e.target.value)}
               placeholder="Davet kodu"
+              aria-label="Davet kodu"
               autoCapitalize="characters"
               autoComplete="off"
               maxLength={64}
@@ -146,7 +136,7 @@ export function PremiumStatusCard() {
   const p = usePremium();
   const [open, setOpen] = useState(false);
   if (p.loading) return null;
-  const label = p.plan === 'trial' ? 'Ücretsiz deneme' : p.plan === 'invite' ? 'Davet kodu' : 'Premium';
+  const label = p.plan === 'invite' ? 'Davet kodu' : 'Premium';
   return (
     <div className="rounded-2xl border border-amber-400/20 bg-amber-400/[0.06] p-4 flex items-center gap-3">
       <Crown className="w-6 h-6 text-amber-500 shrink-0" aria-hidden />
@@ -159,13 +149,13 @@ export function PremiumStatusCard() {
         ) : (
           <>
             <p className="text-sm font-bold text-white">YemekGym Premium</p>
-            <p className="text-xs text-gray-400">{p.plan ? 'Premium süren doldu.' : p.canStartTrial ? `${TRIAL_DAYS} gün ücretsiz dene.` : 'Gelişmiş araçların kilidini aç.'}</p>
+            <p className="text-xs text-gray-400">{p.plan && p.plan !== 'trial' ? 'Premium süren doldu.' : 'Gelişmiş araçların kilidini aç.'}</p>
           </>
         )}
       </div>
       {!p.isPremium && (
         <button type="button" onClick={() => setOpen(true)} className="px-3 py-2 rounded-xl bg-amber-400 text-black text-xs font-extrabold">
-          {p.canStartTrial ? 'Dene' : 'İncele'}
+          İncele
         </button>
       )}
       {open && <Paywall onClose={() => setOpen(false)} />}

@@ -11,7 +11,10 @@ const doc = (plan: string, startedIso: string, days: number) => ({
 test('sunucu hak hesabı uygulamayla aynı', () => {
   const iso = '2026-12-01T10:00:00Z';
   const t = Date.parse(iso);
-  assert.equal(expiresFromDoc(doc('trial', iso, 14)), t + 14 * DAY);
+  assert.equal(expiresFromDoc(doc('invite', iso, 14)), t + 14 * DAY);
+  // ücretsiz deneme kaldırıldı: sunucuda da uygulamada da hak vermez
+  assert.equal(expiresFromDoc(doc('trial', iso, 14)), null);
+  assert.equal(toEntitlement({ plan: 'trial', startedAt: t, days: 14 }).expiresAt, null);
   assert.equal(expiresFromDoc(doc('premium', iso, 30)), toEntitlement({ plan: 'premium', startedAt: t, days: 30 }).expiresAt);
   // geri alınmış (0 gün), bilinmeyen plan, boş belge: hak yok
   assert.equal(expiresFromDoc(doc('premium', iso, 0)), null);

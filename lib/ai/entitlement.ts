@@ -12,7 +12,8 @@ export function expiresFromDoc(doc: any): number | null {
   const f = doc?.fields;
   if (!f) return null;
   const plan = f.plan?.stringValue;
-  if (!["trial", "invite", "premium"].includes(plan)) return null;
+  // Ücretsiz deneme kaldırıldı: eski "trial" kayıtları hak vermez
+  if (!["invite", "premium"].includes(plan)) return null;
   const started = Date.parse(f.startedAt?.timestampValue ?? "");
   const days = Number(f.days?.integerValue ?? f.days?.doubleValue ?? 0);
   if (!Number.isFinite(started) || !(days > 0)) return null;

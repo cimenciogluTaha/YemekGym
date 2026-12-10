@@ -25,7 +25,8 @@ test('hak durumu', () => {
   const now = Date.UTC(2026, 11, 6);
   assert.deepEqual(describeEntitlement(null, now), { label: 'Yok', active: false, daysLeft: 0 });
   assert.equal(describeEntitlement({ plan: 'premium', startedAt: now - DAY, days: 30 }, now).label, 'Premium · 29 gün');
-  assert.equal(describeEntitlement({ plan: 'trial', startedAt: now - 20 * DAY, days: 14 }, now).label, 'Deneme (bitti)');
+  assert.equal(describeEntitlement({ plan: 'trial', startedAt: now - 20 * DAY, days: 14 }, now).label, 'Deneme (kaldırıldı)');
+  assert.equal(describeEntitlement({ plan: 'trial', startedAt: now, days: 14 }, now).active, false);
   assert.equal(describeEntitlement({ plan: 'premium', startedAt: now, days: 0 }, now).label, 'Premium (geri alındı)');
   assert.equal(describeEntitlement({ plan: 'invite', startedAt: now, days: 30 }, now).active, true);
 });
@@ -34,7 +35,7 @@ test('premium ekleme: kalan süre korunur, 400 gün sınırı, 0 geri alır', ()
   const now = Date.UTC(2026, 11, 6);
   assert.equal(premiumDaysAfter(null, 30, now), 30);
   assert.equal(premiumDaysAfter({ plan: 'premium', startedAt: now - 10 * DAY, days: 210 }, 30, now), 230);
-  assert.equal(premiumDaysAfter({ plan: 'trial', startedAt: now - 4 * DAY, days: 14 }, 30, now), 40);
+  assert.equal(premiumDaysAfter({ plan: 'trial', startedAt: now - 4 * DAY, days: 14 }, 30, now), 30);
   assert.equal(premiumDaysAfter({ plan: 'premium', startedAt: now, days: 390 }, 365, now), 400);
   assert.equal(premiumDaysAfter({ plan: 'trial', startedAt: now - 40 * DAY, days: 14 }, 90, now), 90);
   assert.equal(premiumDaysAfter({ plan: 'premium', startedAt: now, days: 100 }, 0, now), 0);

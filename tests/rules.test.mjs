@@ -88,7 +88,8 @@ const redeem = (u, code = "KOD123abc", days = 30, extra = {}) => { const f = db(
   b.set(doc(f, `entitlements/${u}`), { plan: "invite", startedAt: serverTimestamp(), days, trialUsed: false, code, ...extra });
   return b.commit(); };
 const trial = (u, extra = {}) => setDoc(doc(db(u), `entitlements/${u}`), { plan: "trial", startedAt: serverTimestamp(), days: 14, trialUsed: true, ...extra });
-await t("14 günlük deneme başlatılır", () => trial("bob"), true);
+await t("Ücretsiz deneme başlatılamaz", () => trial("bob"), false);
+await t("Davet kodu kaydı kodsuz yazılamaz", () => setDoc(doc(db("bob"), "entitlements/bob"), { plan: "invite", startedAt: serverTimestamp(), days: 30, trialUsed: false }), false);
 await t("Deneme ikinci kez başlatılamaz", async () => { await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), "entitlements/bob"), { plan: "trial", startedAt: new Date(), days: 14, trialUsed: true })); return trial("bob"); }, false);
 await t("Deneme 365 gün yapılamaz", () => trial("bob", { days: 365 }), false);
 await t("Kendine premium verilemez", () => setDoc(doc(db("bob"), "entitlements/bob"), { plan: "premium", startedAt: serverTimestamp(), days: 365, trialUsed: true }), false);
