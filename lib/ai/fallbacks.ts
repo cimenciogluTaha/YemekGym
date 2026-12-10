@@ -1,32 +1,5 @@
 // Anahtar yokken veya sağlayıcılar hata verdiğinde kullanılan yerel yedek veriler.
 
-export const FALLBACK_RECIPES = [
-  {
-    recipeName: "Fırında Sebzeli Tavuk Göğsü",
-    prepTime: "30 dk",
-    calories: 380, protein: 35, carbs: 15, fat: 12,
-    ingredients: ["150g Tavuk Göğsü (Kuşbaşı)", "1 adet Küçük Boy Brokoli", "1 adet Havuç", "1 yemek kaşığı Zeytinyağı", "Kekik, Pulbiber, Tuz"],
-    steps: ["Tavuk göğsünü ve sebzeleri fırın tepsisine dizin.", "Üzerine zeytinyağı ve baharatları ekleyip güzelce harmanlayın.", "Önceden ısıtılmış 200 derece fırında 25 dakika pişirin ve servis edin."],
-    tips: "Tavuk göğsü kas gelişimine yardımcı yüksek kaliteli protein sağlar, brokoli ise vitamin deposudur."
-  },
-  {
-    recipeName: "Yulaflı ve Muzlu Omlet",
-    prepTime: "10 dk",
-    calories: 290, protein: 18, carbs: 22, fat: 9,
-    ingredients: ["2 adet Yumurta", "3 yemek kaşığı Yulaf Ezmesi", "Yarım Muz", "Yarım çay bardağı Yağsız Süt", "Tarçın"],
-    steps: ["Yulaf, yumurta, süt ve muzu bir kapta çatal yardımıyla püre haline getirerek çırpın.", "Yapışmaz tavayı hafifçe yağlayıp karışımı dökün.", "Kısık ateşte arkalı önlü pişirin, üzerine tarçın serperek servis yapın."],
-    tips: "Güne enerjik başlamak için lif, protein ve sağlıklı karbonhidrat kaynağı bir kahvaltı."
-  },
-  {
-    recipeName: "Fesleğenli Yoğurtlu Makarna Salatası",
-    prepTime: "15 dk",
-    calories: 320, protein: 14, carbs: 45, fat: 6,
-    ingredients: ["1 su bardağı Tam Buğday Makarna (Haşlanmış)", "4 yemek kaşığı Süzme Yoğurt", "1 tutam Taze Fesleğen", "Yarım salatalık", "1 diş Sarımsak"],
-    steps: ["Makarnayı haşlayıp süzün ve soğumaya bırakın.", "Yoğurt, ezilmiş sarımsak ve ince kıyılmış fesleğeni karıştırın.", "Tüm malzemeleri makarna ile harmanlayıp salatalık dilimleriyle servis edin."],
-    tips: "Antrenman sonrasında boşalan glikojen depolarını tam buğday karbonhidratıyla sağlıklıca doldurun."
-  }
-];
-
 export const FALLBACK_WORKOUTS: Record<string, any> = {
   karin: {
     workoutName: "Karın Kasları Güçlendirme (Abs Core)", totalDuration: 15, targetRegion: "Karın Bölgesi", difficulty: "Başlangıç/Orta", caloriesBurned: 120,
@@ -68,13 +41,6 @@ export const FALLBACK_WORKOUTS: Record<string, any> = {
       { name: "Arm Circles (Kol Çevirme)", setsReps: "2 set x 45 saniye", instructions: "Kollarınızı yanlara doğru gergin uzatıp küçük ve kontrollü daireler çizecek şekilde çevirin." }
     ]
   }
-};
-
-export const FALLBACK_PHOTO_RECIPE = {
-  recipeName: "Fotoğraftan Sote Edilmiş Fit Tavuk Tabağı", prepTime: "25 dk", calories: 390, protein: 36, carbs: 18, fat: 11,
-  ingredients: ["Fotoğrafta görülen taze tavuk göğsü", "Fotoğraftaki taze biber ve sebzeler", "1 yemek kaşığı Sızma Zeytinyağı", "Bir çimdik tuz, kekik ve kırmızı toz biber"],
-  steps: ["Tavukları ve sebzeleri jülyen şeklinde doğrayın.", "Zeytinyağı ile harlı tavada tavukları soteleyin, ardından sebzeleri ekleyin.", "Baharatları ekleyip servis edin."],
-  tips: "Yüksek proteinli, az yağlı bir alternatif."
 };
 
 export const FALLBACK_FITNESS_PLAN = (level?: string, goal?: string, equipment?: string) => ({

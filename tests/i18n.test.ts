@@ -48,7 +48,7 @@ test('sunucunun yedek içerikleri ve hata iletileri çevrilir', () => {
     else if (Array.isArray(v)) v.forEach(collect);
     else if (v && typeof v === 'object') Object.values(v).forEach(collect);
   };
-  collect([fallbacks.FALLBACK_RECIPES, fallbacks.FALLBACK_WORKOUTS, fallbacks.FALLBACK_PHOTO_RECIPE, fallbacks.FALLBACK_FITNESS_PLAN(), fallbacks.OFFLINE_COACH_REPLY, fallbacks.FALLBACK_WEEKLY_PLAN(null, 4)]);
+  collect([fallbacks.FALLBACK_WORKOUTS, fallbacks.FALLBACK_FITNESS_PLAN(), fallbacks.OFFLINE_COACH_REPLY, fallbacks.FALLBACK_WEEKLY_PLAN(null, 4)]);
   for (const f of ['lib/ai/gateway.ts', 'lib/ai/handlers.ts', 'lib/prices/community.ts', 'lib/push/notify.ts'])
     for (const m of readFileSync(f, 'utf8').matchAll(/(?:error: |bad\(|push\(|summaryText: |headline: |recommendations: )"([^"]+)"/g)) collect(m[1]);
   assert.deepEqual(out, []);

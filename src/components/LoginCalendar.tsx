@@ -6,7 +6,7 @@ export default function LoginCalendar({ theme = 'dark' }: { theme?: 'light' | 'd
   const todayDate = new Date();
   const currentMonth = todayDate.getMonth();
   const currentYear = todayDate.getFullYear();
-  const todayStr = todayDate.toISOString().split('T')[0];
+  const todayStr = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(todayDate.getDate()).padStart(2, '0')}`;
 
   useEffect(() => {
     // Determine login history from local storage
@@ -54,7 +54,7 @@ export default function LoginCalendar({ theme = 'dark' }: { theme?: 'light' | 'd
         <div>
           <p className={`text-sm font-bold ${theme === 'light' ? 'text-zinc-600' : 'text-gray-300'}`}>{monthNames[currentMonth]} {currentYear}</p>
           <p className="text-[10px] text-gray-500 font-mono mt-1 uppercase tracking-widest">
-            {loginDays.length} Gündür Aktif
+            Giriş yapılan gün: {loginDays.length}
           </p>
         </div>
       </div>

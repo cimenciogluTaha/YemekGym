@@ -12,7 +12,7 @@ interface WeightEntry {
 }
 
 interface ProgressChartsProps {
-  currentWeight: number;
+  currentWeight: number | null;
   onWeightUpdated?: (newWeight: number) => void;
   dailyLogCalConsumed?: number;
   dailyLogCalBurned?: number;
@@ -52,7 +52,7 @@ function buildWeekCalories(todayConsumed: number, todayBurned: number) {
 
 
 export default function ProgressCharts({ currentWeight, onWeightUpdated, dailyLogCalConsumed = 0, dailyLogCalBurned = 0 }: ProgressChartsProps) {
-  const [weightInput, setWeightInput] = useState(currentWeight.toString());
+  const [weightInput, setWeightInput] = useState(currentWeight ? String(currentWeight) : '');
   const [weightHistory, setWeightHistory] = useState<WeightEntry[]>([]);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const [calorieData, setCalorieData] = useState(() => buildWeekCalories(dailyLogCalConsumed, dailyLogCalBurned));
@@ -169,7 +169,8 @@ export default function ProgressCharts({ currentWeight, onWeightUpdated, dailyLo
   // Helper values
   const startWeight = shown[0]?.weight || currentWeight;
   const lastWeight = shown[shown.length - 1]?.weight || currentWeight;
-  const overallDiff = Number((lastWeight - startWeight).toFixed(1));
+  // Tek kayıtla değişim hesaplanmaz
+  const overallDiff = shown.length > 1 && lastWeight && startWeight ? Number((lastWeight - startWeight).toFixed(1)) : null;
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -306,19 +307,19 @@ export default function ProgressCharts({ currentWeight, onWeightUpdated, dailyLo
         <div className="grid grid-cols-3 gap-2 mt-4 text-center font-mono">
           <div className="bg-[#0A0C10]/40 p-2.5 rounded-xl border border-white/5">
             <span className="text-[9px] text-gray-500 uppercase font-bold">{LANG === 'tr' ? 'Başlangıç' : 'Start'}</span>
-            <span className="text-xs text-white font-black block mt-1">{startWeight} kg</span>
+            <span className="text-xs text-white font-black block mt-1">{startWeight ? `${startWeight} kg` : '—'}</span>
           </div>
           <div className="bg-[#0A0C10]/40 p-2.5 rounded-xl border border-white/5">
             <span className="text-[9px] text-gray-500 uppercase font-bold">Güncel</span>
-            <span className="text-xs text-white font-black block mt-1">{lastWeight} kg</span>
+            <span className="text-xs text-white font-black block mt-1">{lastWeight ? `${lastWeight} kg` : '—'}</span>
           </div>
           <div className="bg-[#0A0C10]/40 p-2.5 rounded-xl border border-white/5 flex flex-col items-center justify-center">
             <span className="text-[9px] text-gray-500 uppercase font-bold">Toplam Değişim</span>
             <span className={`text-xs font-black block mt-1 flex items-center justify-center gap-0.5 ${
-              overallDiff < 0 ? 'text-emerald-400' : overallDiff > 0 ? 'text-rose-400' : 'text-gray-400'
+              !overallDiff ? 'text-gray-400' : overallDiff < 0 ? 'text-emerald-400' : overallDiff > 0 ? 'text-rose-400' : 'text-gray-400'
             }`}>
-              {overallDiff < 0 ? <TrendingDown className="w-3.5 h-3.5" /> : overallDiff > 0 ? <TrendingUp className="w-3.5 h-3.5" /> : null}
-              {overallDiff > 0 ? `+${overallDiff}` : overallDiff} kg
+              {!overallDiff ? null : overallDiff < 0 ? <TrendingDown className="w-3.5 h-3.5" /> : overallDiff > 0 ? <TrendingUp className="w-3.5 h-3.5" /> : null}
+              {overallDiff === null ? '—' : `${overallDiff > 0 ? '+' : ''}${overallDiff} kg`}
             </span>
           </div>
         </div>

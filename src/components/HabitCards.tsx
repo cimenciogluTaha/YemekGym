@@ -217,7 +217,7 @@ export function QuickAddCard() {
 }
 
 // ─── Haftalık rapor ─────────────────────────────────────────────
-interface Analysis { headline: string; insights: string[]; suggestion: string }
+interface Analysis { headline: string; insights: string[]; suggestion: string; isAI?: boolean }
 const REPORT_KEY = 'vitacore_weekly_report';
 
 export function WeeklyReportCard() {
@@ -236,9 +236,10 @@ export function WeeklyReportCard() {
   const generate = async () => {
     setLoading(true);
     try {
-      const data = await callAI<{ analysis: Analysis }>('analyze-trends', { days: summary.days, period: 'week' });
-      setAnalysis(data.analysis);
-      localStorage.setItem(REPORT_KEY, JSON.stringify({ week: range.key, analysis: data.analysis }));
+      const data = await callAI<{ analysis: Analysis; isAI: boolean }>('analyze-trends', { days: summary.days, period: 'week' });
+      const next = { ...data.analysis, isAI: data.isAI };
+      setAnalysis(next);
+      localStorage.setItem(REPORT_KEY, JSON.stringify({ week: range.key, analysis: next }));
     } catch (e: any) {
       toast.error(e?.message || 'Rapor hazırlanamadı');
     } finally {
@@ -308,6 +309,7 @@ export function WeeklyReportCard() {
           {analysis ? (
             <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-2xl p-4 space-y-2">
               <p className="text-sm font-bold text-white">{analysis.headline}</p>
+              {analysis.isAI === false && <p className="text-[11px] text-amber-400">Yapay zekâ yanıt vermedi; bu özet kayıtlarından basit kurallarla hesaplandı.</p>}
               <ul className="space-y-1">
                 {analysis.insights.map((x, i) => <li key={i} className="text-xs text-gray-300">• {x}</li>)}
               </ul>

@@ -31,7 +31,7 @@ export default function Onboarding({ uid, initialName, onDone, onSkip }: Props) 
     const good = picks.find((n) => n && n !== 'Kullanıcı' && n !== emailPrefix);
     return good || (initialName && initialName !== 'Kullanıcı' ? initialName : '');
   });
-  const [gender, setGender] = useState('Erkek');
+  const [gender, setGender] = useState('');
   const [age, setAge] = useState('');
   const [height, setHeight] = useState('');
   const [weight, setWeight] = useState('');
@@ -43,7 +43,7 @@ export default function Onboarding({ uid, initialName, onDone, onSkip }: Props) 
   const [err, setErr] = useState('');
 
   const n = (v: string) => Number(v.replace(',', '.'));
-  const valid0 = name.trim().length >= 2 && n(age) >= 13 && n(age) <= 100 && n(height) >= 120 && n(height) <= 230 && n(weight) >= 30 && n(weight) <= 300;
+  const valid0 = name.trim().length >= 2 && !!gender && n(age) >= 13 && n(age) <= 100 && n(height) >= 120 && n(height) <= 230 && n(weight) >= 30 && n(weight) <= 300;
   const valid1 = n(targetWeight) >= 30 && n(targetWeight) <= 300;
 
   const t = useMemo(() => (valid0 && valid1 ? computeTargets({

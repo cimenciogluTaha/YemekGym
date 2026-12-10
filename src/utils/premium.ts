@@ -18,7 +18,7 @@ export const PREMIUM_FEATURES = {
   charts: 'Biyometrik grafikler',
   sleep: 'Sirkadyen ritim ve uyku analizi',
   prices: 'Fiş tarama, market fiyat karşılaştırma ve bütçe listesi',
-  report: 'Yapay zekâ sağlık özeti',
+  report: 'Diyetisyen için PDF rapor ve yapay zekâ özeti',
   micros: 'Mikro besin takibi (lif, tuz, vitamin, mineral)',
   projection: 'Hedef tarihi tahmini',
   strength: 'Güç rekorları (1RM)',

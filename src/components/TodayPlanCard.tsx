@@ -6,7 +6,7 @@ import { scalePlan } from '../utils/planAdjust';
 import { usePremium } from '../utils/premium';
 
 /** Özet ekranı için bugünün planı kartı. */
-export default function TodayPlanCard({ onOpen, calorieGoal, currentWeight }: { onOpen: () => void; calorieGoal: number; currentWeight: number }) {
+export default function TodayPlanCard({ onOpen, calorieGoal, currentWeight }: { onOpen: () => void; calorieGoal: number; currentWeight: number | null }) {
   const [saved, setSaved] = useState<SavedPlan | null>(() => getPlanLocal());
   useEffect(() => {
     syncPlan().then(setSaved);

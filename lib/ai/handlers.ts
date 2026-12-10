@@ -7,14 +7,13 @@ import type { CatalogFood } from "../nutrition/catalog.js";
 import { contextBlock, sanitizeContext, computeTargets, type UserContext } from "./context.js";
 import { BY_KEY, catalogForPrompt, parseWithCatalog, reconcileEstimate, resolve, toGrams } from "../nutrition/index.js";
 import {
-  FALLBACK_RECIPES,
   FALLBACK_WORKOUTS,
-  FALLBACK_PHOTO_RECIPE,
   FALLBACK_FITNESS_PLAN,
   OFFLINE_COACH_REPLY,
   FALLBACK_WEEKLY_PLAN,
   pickStockImage,
 } from "./fallbacks.js";
+import { honestScores } from "./reportScores.js";
 
 export interface ActionResult {
   status: number;
@@ -176,10 +175,10 @@ const FOODS_SCHEMA = S.obj({
 });
 
 const REPORT_SCHEMA = S.obj({
-  overallScore: S.int("1-100 genel skor"),
-  metabolismScore: S.int("1-100 beslenme/metabolizma skoru"),
-  sleepScore: S.int("1-100 uyku skoru"),
-  activityScore: S.int("1-100 aktivite skoru"),
+  overallScore: S.int("1-100 (kayıt yoksa 0) genel skor"),
+  metabolismScore: S.int("1-100 (kayıt yoksa 0) beslenme/metabolizma skoru"),
+  sleepScore: S.int("1-100 (kayıt yoksa 0) uyku skoru"),
+  activityScore: S.int("1-100 (kayıt yoksa 0) aktivite skoru"),
   summaryText: S.str("Verilere dayanan kısa özet"),
   strengths: S.arr(S.str(), "Verilerde görülen 3 güçlü yön"),
   weaknesses: S.arr(S.str(), "Verilerde görülen 2 gelişim alanı"),
@@ -256,16 +255,11 @@ const generateRecipe: Handler = async (body, ctx) => {
   const r = await withFallback(
     "tarif",
     () => generateJSON({ system: system("Görevin: makro dengeli, uygulanabilir tarifler üretmek."), prompt, schema: RECIPE_SCHEMA, image }),
-    () => {
-      if (image) return FALLBACK_PHOTO_RECIPE;
-      const lower = ingredients.toLocaleLowerCase("tr-TR");
-      if (lower.includes("yulaf")) return FALLBACK_RECIPES[1];
-      if (lower.includes("makarna") || lower.includes("yoğurt")) return FALLBACK_RECIPES[2];
-      if (ingredients) return ingredientFallbackRecipe(ingredients);
-      return FALLBACK_RECIPES[0];
-    }
+    () => null
   );
-  return ok({ recipe: r.data, isAI: r.isAI, provider: r.provider, error: r.error });
+  // Fotoğrafa ya da malzemelere bakmadan hazır tarif verme: yapay zekâ yoksa açıkça söyle
+  if (!r.isAI || !r.data) return ok({ isAI: false, error: "Tarif şu an hazırlanamadı. Biraz sonra tekrar dene." });
+  return ok({ recipe: r.data, isAI: true, provider: r.provider });
 };
 
 const generateWorkout: Handler = async (body, ctx) => {
@@ -479,23 +473,6 @@ const generateRecipeImage: Handler = async (body) => {
   return ok({ imageUrl: pickStockImage(name), isAI: false });
 };
 
-/** AI yokken kullanıcının yazdığı malzemelerden basit bir tarif kurar. */
-function ingredientFallbackRecipe(ingredients: string) {
-  const items = ingredients.split(",").map((i) => i.trim()).filter(Boolean).slice(0, 10);
-  return {
-    recipeName: `${items[0] ? items[0].charAt(0).toLocaleUpperCase("tr-TR") + items[0].slice(1) : "Pratik"} ve Sebzeli Sağlıklı Tabak`,
-    prepTime: "20 dk",
-    calories: 340, protein: 24, carbs: 32, fat: 10,
-    ingredients: [...items.map((i) => `Dilediğiniz miktarda ${i}`), "1 tatlı kaşığı zeytinyağı", "Kekik, tuz ve karabiber"],
-    steps: [
-      "Malzemeleri yıkayıp küp şeklinde doğrayın.",
-      "Hafif ısıtılmış zeytinyağında, pişme süresi uzun olandan başlayarak soteleyin.",
-      "Baharatları ekleyip sıcak servis edin.",
-    ],
-    tips: "Yapay zekâ çevrimdışı: değerler ortalama tahmindir. Tabağa avuç içi kadar protein eklemeyi unutmayın.",
-  };
-}
-
 /** Gerçek verilerden kural tabanlı rapor (AI yokken uydurma skorlar göstermemek için). */
 function ruleBasedReport(body: any, ctx: UserContext) {
   const foodLogs: any[] = Array.isArray(body.foodLogs) ? body.foodLogs : [];
@@ -504,35 +481,34 @@ function ruleBasedReport(body: any, ctx: UserContext) {
   const eaten = foodLogs.reduce((a, f) => a + (Number(f.calories) || 0), 0);
   const protein = foodLogs.reduce((a, f) => a + (Number(f.protein) || 0), 0);
   const waterRatio = Number(body.waterLimit) > 0 ? Number(body.waterConsumed || 0) / Number(body.waterLimit) : 0;
-  const steps = ctx.today?.steps ?? ctx.wearable?.steps ?? 0;
+  const steps = ctx.today?.steps || ctx.wearable?.steps || 0;
   const exMin = exerciseLogs.reduce((a, e) => a + (Number(e.duration) || 0), 0);
 
   const clamp = (n: number) => Math.max(1, Math.min(100, Math.round(n)));
-  const calGoal = targets?.calories ?? ctx.today?.calorieGoal ?? 2000;
-  const calDev = eaten ? Math.abs(eaten - calGoal) / calGoal : 1;
-  const metabolismScore = clamp(100 - calDev * 100 + (targets && protein >= targets.protein * 0.8 ? 10 : 0));
+  const calGoal = targets?.calories ?? ctx.today?.calorieGoal ?? 0;
+  const calDev = calGoal ? Math.abs(eaten - calGoal) / calGoal : 0;
+  const metabolismScore = !calGoal ? null : clamp(100 - calDev * 100 + (targets && protein >= targets.protein * 0.8 ? 10 : 0));
   const activityScore = clamp((steps / 10000) * 70 + Math.min(exMin, 45) / 45 * 30);
   // Uyku: son 7 kaydın ortalama süresi (8 saate yakınlık) ve kalitesi (1-5)
-  const sleepLogs: any[] = Array.isArray(body.sleepLogs) ? body.sleepLogs.slice(-7) : [];
+  const sleepLogs: any[] = Array.isArray(body.sleepLogs) ? body.sleepLogs.slice(0, 7) : [];
   const avgSleep = sleepLogs.length ? sleepLogs.reduce((a, s) => a + (Number(s.duration) || 0), 0) / sleepLogs.length : 0;
-  const avgQuality = sleepLogs.length ? sleepLogs.reduce((a, s) => a + (Number(s.quality) || 3), 0) / sleepLogs.length : 0;
+  const avgQuality = sleepLogs.length ? sleepLogs.reduce((a, s) => a + (Number(s.quality) || 0), 0) / (sleepLogs.filter((s) => Number(s.quality) > 0).length || 1) : 0;
   const sleepScore = sleepLogs.length
-    ? clamp(((100 - Math.min(Math.abs(avgSleep - 8), 4) * 20) + avgQuality * 20) / 2)
-    : 50;
-  const overallScore = clamp((metabolismScore + activityScore + sleepScore + waterRatio * 100) / 4);
+    ? clamp(avgQuality ? ((100 - Math.min(Math.abs(avgSleep - 8), 4) * 20) + avgQuality * 20) / 2 : 100 - Math.min(Math.abs(avgSleep - 8), 4) * 20)
+    : null;
 
   const strengths: string[] = [];
   const weaknesses: string[] = [];
-  if (waterRatio >= 0.8) strengths.push("Su hedefinin büyük kısmına ulaşılmış."); else weaknesses.push("Su tüketimi hedefin altında.");
-  if (steps >= 8000) strengths.push(`Günlük ${steps} adım ile aktivite iyi.`); else weaknesses.push("Günlük adım sayısı 8.000'in altında.");
-  if (targets && protein >= targets.protein * 0.8) strengths.push("Protein alımı hedefe yakın."); else if (targets) weaknesses.push(`Protein hedefi (${targets.protein} g) karşılanmamış.`);
+  if (waterRatio >= 0.8) strengths.push("Su hedefinin büyük kısmına ulaşılmış."); else if (waterRatio > 0) weaknesses.push("Su tüketimi hedefin altında.");
+  if (steps >= 8000) strengths.push(`Günlük ${steps} adım ile aktivite iyi.`); else if (steps > 0) weaknesses.push("Günlük adım sayısı 8.000'in altında.");
+  if (targets && protein >= targets.protein * 0.8) strengths.push("Protein alımı hedefe yakın."); else if (targets && eaten) weaknesses.push(`Protein hedefi (${targets.protein} g) karşılanmamış.`);
   if (exMin > 0) strengths.push(`${exMin} dk egzersiz kaydedilmiş.`);
   if (!sleepLogs.length) weaknesses.push("Uyku kaydı yok; uyku skoru hesaplanamadı.");
   else if (avgSleep >= 7) strengths.push(`Ortalama ${avgSleep.toFixed(1)} saat uyku iyi seviyede.`);
   else weaknesses.push(`Ortalama uyku ${avgSleep.toFixed(1)} saat; 7-9 saat hedefle.`);
 
   return {
-    overallScore, metabolismScore, sleepScore, activityScore,
+    metabolismScore, sleepScore, activityScore,
     summaryText: "Yapay zekâ şu an kullanılamadığı için bu rapor kayıtlı verilerden kural tabanlı olarak hesaplandı.",
     strengths: strengths.slice(0, 3),
     weaknesses: weaknesses.slice(0, 2),
@@ -545,12 +521,14 @@ function ruleBasedReport(body: any, ctx: UserContext) {
 }
 
 const generateHealthReport: Handler = async (body, ctx) => {
+  const filled = (v: unknown) => Array.isArray(v) && v.length > 0;
+  const has = { food: filled(body.foodLogs), sleep: filled(body.sleepLogs), activity: filled(body.exerciseLogs) || (ctx.today?.steps || ctx.wearable?.steps || 0) > 0 };
+  if (!has.food && !has.sleep && !has.activity) return bad("Özet için önce öğün, uyku ya da hareket kaydı ekle.");
   const compact = (v: unknown, n: number) => JSON.stringify(Array.isArray(v) ? v.slice(-n) : []).slice(0, 4000);
   const prompt =
     `Aşağıdaki verilere göre kişisel bir sağlık karnesi oluştur. Skorları (1-100) YALNIZCA verilere dayanarak hesapla; ` +
-    `veri olmayan alan için orta bir skor ver ve bunu özet metninde belirt.\n` +
+    `kaydı olmayan alana skor VERME (0 yaz) ve özet metninde "kayıt yok" de. Kullanıcının verisinde dayanağı olmayan hiçbir sağlık ifadesi yazma.\n` +
     `Mevcut ağırlık: ${Number(body.currentWeight) || "bilinmiyor"} kg\n` +
-    `Wellness puanı: ${Number(body.wellnessPoints) || 0}\n` +
     `Su: ${Number(body.waterConsumed) || 0} / ${Number(body.waterLimit) || 3000} ml\n` +
     `Bugün yenilenler: ${compact(body.foodLogs, 30)}\n` +
     `Bugünkü egzersizler: ${compact(body.exerciseLogs, 20)}\n` +
@@ -563,7 +541,8 @@ const generateHealthReport: Handler = async (body, ctx) => {
     () => generateJSON({ system: system("Görevin: kullanıcının verilerini analiz edip sağlık karnesi hazırlamak."), prompt, schema: REPORT_SCHEMA, temperature: 0.3 }),
     () => ruleBasedReport(body, ctx)
   );
-  return ok({ report: r.data, isAI: r.isAI, provider: r.provider, error: r.error });
+  const raw = (r.data ?? {}) as Record<string, unknown>;
+  return ok({ report: { ...raw, ...honestScores(raw, has) }, isAI: r.isAI, provider: r.provider, error: r.error });
 };
 
 const voiceCoach: Handler = async (body, ctx) => {
@@ -671,7 +650,9 @@ function ruleBasedTrends(days: TrendDay[]) {
       ? "Her gün 15 dakikalık ek bir yürüyüşle ortalamanı 7.000 adımın üstüne çıkar."
       : sleep !== null && sleep < 420
         ? "Yatış saatini 30 dakika öne çekerek uykunu 7 saate tamamla."
-        : "Mevcut düzenini koru ve haftada en az 3 gün kuvvet antrenmanı yap.",
+        : insights.length
+          ? "Mevcut düzenini koru ve haftada en az 3 gün kuvvet antrenmanı yap."
+          : "Birkaç gün daha kayıt ekleyince buraya öneri gelir.",
   };
 }
 

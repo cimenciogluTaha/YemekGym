@@ -8,6 +8,7 @@ import ThemeSwitch from './micro/ThemeSwitch';
 import AccountPrivacyCard from './AccountPrivacyCard';
 import Badges from './Badges';
 import { PROFILE_STORAGE_KEY } from '../utils/aiClient';
+import { computeTargets } from '../utils/bodyCalc';
 import { LANG, setLang } from '../i18n';
 
 interface ProfileTabProps {
@@ -20,23 +21,22 @@ interface ProfileTabProps {
 }
 
 export default function ProfileTab({ userId, userName, onProfileSynced, triggerNotification, theme = 'dark', onThemeChange }: ProfileTabProps) {
-  const [age, setAge] = useState<number | ''>(25);
-  const [gender, setGender] = useState('Erkek');
-  const [height, setHeight] = useState<number | ''>(175);
-  const [weight, setWeight] = useState<number | ''>(75);
-  const [targetWeight, setTargetWeight] = useState<number | ''>(70);
+  const [age, setAge] = useState<number | ''>('');
+  const [gender, setGender] = useState('');
+  const [height, setHeight] = useState<number | ''>('');
+  const [weight, setWeight] = useState<number | ''>('');
+  const [targetWeight, setTargetWeight] = useState<number | ''>('');
   const [activityLevel, setActivityLevel] = useState('Orta');
   const [name, setName] = useState(userName);
 
-  // Computed results state
-  const [bmi, setBmi] = useState(24.5);
-  const [bmiClass, setBmiClass] = useState('Normal');
-  const [tdee, setTdee] = useState(2450);
-  const [calGoal, setCalGoal] = useState(2000);
-  const [macros, setMacros] = useState({ protein: 150, carbs: 200, fat: 65, fiber: 30 });
-  const [idealWeight, setIdealWeight] = useState(68);
-  const [idealMin, setIdealMin] = useState(57);
-  const [idealMax, setIdealMax] = useState(76);
+  // Sonuçlar yalnızca kullanıcının girdiği değerlerden hesaplanır; eksik varsa hiçbir şey varsayılmaz
+  const ok = (v: number | '', min: number, max: number): v is number => typeof v === 'number' && v >= min && v <= max;
+  const stats = ok(age, 10, 100) && ok(height, 100, 250) && ok(weight, 25, 350) && ok(targetWeight, 25, 350) && gender
+    ? computeTargets({ age, gender, height, weight, targetWeight, activityLevel })
+    : null;
+  // BMI sınıfları ve aralıkları yetişkinler içindir
+  const adult = typeof age === 'number' && age >= 18;
+  const bmiClass = !stats || !adult ? null : stats.bmi < 18.5 ? 'Zayıf' : stats.bmi < 25 ? 'Normal' : stats.bmi < 30 ? 'Fazla Kilolu' : 'Obez';
   const [loadingProfile, setLoadingProfile] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
 
@@ -46,7 +46,6 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
       // Load from local storage fallbacks
       const lName = localStorage.getItem('vitacore_username') || userName;
       setName(lName);
-      recalculateStats();
       return;
     }
 
@@ -57,11 +56,11 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
         if (uDoc.exists()) {
           const data = uDoc.data();
           setName(data.displayName || data.name || userName);
-          setAge(data.age || 25);
-          setGender(data.gender || 'Erkek');
-          setHeight(data.height || 175);
-          setWeight(data.weight || 75);
-          setTargetWeight(data.targetWeight || 70);
+          setAge(data.age || '');
+          setGender(data.gender || '');
+          setHeight(data.height || '');
+          setWeight(data.weight || '');
+          setTargetWeight(data.targetWeight || '');
           setActivityLevel(data.activityLevel || 'Orta');
           // Yapay zekâ isteklerine bağlam olarak eklenir (src/utils/aiClient.ts)
           localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify({
@@ -80,114 +79,22 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
     fetchProfile();
   }, [userId]);
 
-  // Recalculate computed factors locally when primary inputs change
-  useEffect(() => {
-    recalculateStats();
-  }, [age, gender, height, weight, targetWeight, activityLevel]);
-
-  const recalculateStats = () => {
-    const aNum = typeof age === 'number' ? age : 25;
-    const hNum = typeof height === 'number' ? height : 175;
-    const wNum = typeof weight === 'number' ? weight : 75;
-    const twNum = typeof targetWeight === 'number' ? targetWeight : 70;
-
-    // 1. BMI (Kilo / BoyM2)
-    const heightM = hNum / 100;
-    const computedBmi = Number((wNum / (heightM * heightM)).toFixed(1));
-    setBmi(computedBmi);
-
-    let bClass = 'Normal';
-    if (computedBmi < 18.5) {
-      bClass = 'Zayıf';
-    } else if (computedBmi >= 18.5 && computedBmi < 25) {
-      bClass = 'Normal';
-    } else if (computedBmi >= 25 && computedBmi < 30) {
-      bClass = 'Fazla Kilolu';
-    } else {
-      bClass = 'Obez';
-    }
-    setBmiClass(bClass);
-
-    // Calculate Ideal / Healthy weight bounds and average (BMI 18.5 - 24.9, with 21.7 as centroid ideal)
-    const idealWMin = Number((18.5 * (heightM * heightM)).toFixed(1));
-    const idealWMax = Number((24.9 * (heightM * heightM)).toFixed(1));
-    const baseIdeal = Number((21.7 * (heightM * heightM)).toFixed(1));
-
-    setIdealMin(idealWMin);
-    setIdealMax(idealWMax);
-    setIdealWeight(baseIdeal);
-
-    // 2. BMR (Mifflin-Jeor)
-    let bmr = 10 * wNum + 6.25 * hNum - 5 * aNum;
-    if (gender === 'Erkek') {
-      bmr += 5;
-    } else {
-      bmr -= 161;
-    }
-
-    // 3. TDEE
-    let actMultiplier = 1.375;
-    if (activityLevel === 'Düşük') actMultiplier = 1.2; // Sedentary
-    else if (activityLevel === 'Az') actMultiplier = 1.375; // Light
-    else if (activityLevel === 'Orta') actMultiplier = 1.55; // Moderate
-    else if (activityLevel === 'Yüksek') actMultiplier = 1.725; // Very Active
-    else if (activityLevel === 'Sporcu') actMultiplier = 1.9; // Professional
-
-    const computedTdee = Math.round(bmr * actMultiplier);
-    setTdee(computedTdee);
-
-    // 4. Macro & Calorie Goals Allocation
-    let dailyCal = computedTdee;
-    let protGram = 130;
-    let fatGram = 65;
-    let fiberGram = 30;
-
-    if (twNum < wNum) {
-      // Cutting / Kilo Verme deficit
-      dailyCal = Math.max(computedTdee - 500, 1200);
-      protGram = Math.round(wNum * 2.0); // 2g per Kg
-      fatGram = Math.round((dailyCal * 0.25) / 9); // 25% fats
-      fiberGram = 28;
-    } else if (twNum > wNum) {
-      // Bulking / Kilo Alma surplus
-      dailyCal = computedTdee + 400;
-      protGram = Math.round(wNum * 1.8);
-      fatGram = Math.round((dailyCal * 0.28) / 9); // 28% fats
-      fiberGram = 35;
-    } else {
-      // Maintaining weight
-      dailyCal = computedTdee;
-      protGram = Math.round(wNum * 1.6);
-      fatGram = Math.round((dailyCal * 0.25) / 9);
-      fiberGram = 30;
-    }
-
-    // Carbs is remainder
-    const proteinCal = protGram * 4;
-    const fatCal = fatGram * 9;
-    const carbCal = Math.max(dailyCal - (proteinCal + fatCal), 400);
-    const carbGram = Math.round(carbCal / 4);
-
-    setCalGoal(dailyCal);
-    setMacros({
-      protein: protGram,
-      carbs: carbGram,
-      fat: fatGram,
-      fiber: fiberGram
-    });
-  };
-
   const saveProfileData = async () => {
+    if (!stats) {
+      triggerNotification('Önce cinsiyet, yaş, boy, kilo ve hedef kilonu gir.');
+      return;
+    }
+    const { bmi, tdee, calGoal, macros, idealWeight, idealMin, idealMax } = stats;
     setSavingProfile(true);
     const profileObject = {
       uid: userId || 'local_user',
       email: auth.currentUser?.email || '',
       displayName: name.trim() || auth.currentUser?.displayName || 'Kullanıcı',
-      age: typeof age === 'number' ? age : 25,
+      age: Number(age),
       gender,
-      height: typeof height === 'number' ? height : 175,
-      weight: typeof weight === 'number' ? weight : 75,
-      targetWeight: typeof targetWeight === 'number' ? targetWeight : 70,
+      height: Number(height),
+      weight: Number(weight),
+      targetWeight: Number(targetWeight),
       activityLevel,
       bmi,
       tdee,
@@ -226,32 +133,12 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
     setSavingProfile(false);
   };
 
-  // Humanly, friendly health alerts depending on calculated BMI
-  const getBmiHealthAdvice = () => {
-    if (bmiClass === 'Zayıf') {
-      return {
-        color: 'border-blue-500/10 text-blue-400 bg-blue-500/5',
-        tip: 'Zayıf: Yağsız kas inşasını arttırmak için protein oranınızı koruyarak kompleks karbonhidrat (basmati pirinç, yulaf, tatlı patates) ve çerez tüketiminizi arttırın.'
-      };
-    } else if (bmiClass === 'Normal') {
-      return {
-        color: 'border-emerald-500/10 text-emerald-400 bg-emerald-500/5',
-        tip: 'Normal: Vücut dengeniz şahane! Kaslarınızı sıkılaştırmak ve form korumak adına günlük proteine ağırlık veren dengeli beslenme planına devam edin.'
-      };
-    } else if (bmiClass === 'Fazla Kilolu') {
-      return {
-        color: 'border-orange-500/10 text-orange-400 bg-orange-500/5',
-        tip: 'Fazla Kilolu: Yağ yakımı ve metabolizmayı hızlandırmak için kalori açığı (Deficit) uygulayıp HIIT/Kardiyo antrenmanlarına ağırlık verin.'
-      };
-    } else {
-      return {
-        color: 'border-rose-500/10 text-rose-400 bg-rose-500/5',
-        tip: 'Obezite Eğilimi: Eklem sağlığınızı korumak için hafif direnç sporları ve adımlama yapın. Beslenmede rafine şekerleri sıfırlayıp lif deryasını arttırın.'
-      };
-    }
-  };
-
-  const advice = getBmiHealthAdvice();
+  const advice = bmiClass === null ? null : {
+    'Zayıf': { color: 'border-blue-500/10 text-blue-400 bg-blue-500/5', tip: 'Kilon boyuna göre düşük. Protein ve tam tahılları artırmak yardımcı olabilir. İstemeden kilo verdiysen doktora danış.' },
+    'Normal': { color: 'border-emerald-500/10 text-emerald-400 bg-emerald-500/5', tip: 'Kilon boyuna göre önerilen aralıkta. BMI kas ve yağ oranını ayırmaz; tek başına sağlıklı olduğunu göstermez.' },
+    'Fazla Kilolu': { color: 'border-orange-500/10 text-orange-400 bg-orange-500/5', tip: 'Kilon boyuna göre önerilen aralığın üstünde. BMI kas ve yağı ayırmaz; kaslıysan yanıltıcı olabilir. Küçük bir kalori açığı ve düzenli hareket iyi bir başlangıçtır.' },
+    'Obez': { color: 'border-rose-500/10 text-rose-400 bg-rose-500/5', tip: 'Kilon boyuna göre önerilen aralığın belirgin üstünde. Sana özel bir plan için doktora ya da diyetisyene danış.' },
+  }[bmiClass];
   const isLight = theme === 'light';
 
   // Dynamic Theme Styling Helpers
@@ -264,10 +151,7 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
   const resultPanelBg = isLight ? 'bg-zinc-50 border-zinc-200' : 'bg-[#0E1116] border-white/5';
   const resultCardBg = isLight ? 'bg-white border-zinc-200 shadow-sm' : 'bg-[#15181F] border-white/5';
 
-  // Ideal weight analysis
-  const currentW = typeof weight === 'number' ? weight : 75;
-  const targetW = typeof targetWeight === 'number' ? targetWeight : 70;
-  const weightDiff = Number((currentW - idealWeight).toFixed(1));
+  const n = (v: number | undefined, unit = '') => (v === undefined ? '—' : `${v}${unit}`);
 
   return (
     <div id="profile-panel" className={`rounded-3xl border p-6 lg:p-8 relative overflow-hidden animate-fade-in ${panelBg}`}>
@@ -318,6 +202,7 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
                 onChange={(e) => setGender(e.target.value)}
                 className={`w-full rounded-xl p-3 text-sm focus:outline-none cursor-pointer ${inputBg}`}
               >
+                {!gender && <option value="">Seç</option>}
                 <option value="Erkek">Erkek</option>
                 <option value="Kadın">Kadın</option>
               </select>
@@ -350,7 +235,7 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
               <input id="prof-f5"
                 type="number"
                 value={weight}
-                onChange={(e) => setWeight(e.target.value === '' ? '' : parseInt(e.target.value))}
+                onChange={(e) => setWeight(e.target.value === '' ? '' : Number(e.target.value))}
                 className={`w-full rounded-xl p-3 text-sm focus:outline-none ${inputBg}`}
               />
             </div>
@@ -362,7 +247,7 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
               <input id="prof-f6"
                 type="number"
                 value={targetWeight}
-                onChange={(e) => setTargetWeight(e.target.value === '' ? '' : parseInt(e.target.value))}
+                onChange={(e) => setTargetWeight(e.target.value === '' ? '' : Number(e.target.value))}
                 className={`w-full rounded-xl p-3 text-sm focus:outline-none ${inputBg}`}
               />
             </div>
@@ -426,13 +311,13 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
             <div className={`p-4 rounded-xl border text-center flex flex-col justify-between ${resultCardBg}`}>
               <div>
                 <span className="text-[10px] text-gray-500 uppercase font-bold tracking-widest">Vücut Kitle (BMI)</span>
-                <span className={`text-2xl sm:text-3xl font-black block mt-2 ${isLight ? 'text-zinc-900' : 'text-white'}`}>{bmi}</span>
+                <span className={`text-2xl sm:text-3xl font-black block mt-2 ${isLight ? 'text-zinc-900' : 'text-white'}`}>{n(stats?.bmi)}</span>
               </div>
               <div>
                 <span className={`text-[10px] font-bold px-2 py-0.5 rounded mt-3 inline-block ${
                   bmiClass === 'Normal' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-amber-500/10 text-amber-500'
                 }`}>
-                  {bmiClass}
+                  {bmiClass ?? (stats ? '18 yaş altı' : 'Bilgi eksik')}
                 </span>
               </div>
             </div>
@@ -441,14 +326,11 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
             <div className={`p-4 rounded-xl border text-center flex flex-col justify-between relative overflow-hidden group ${resultCardBg}`}>
               <div className="absolute top-0 right-0 w-16 h-16 bg-amber-500/5 blur-xl"></div>
               <div>
-                <span className="text-[10px] text-gray-500 uppercase font-bold tracking-widest">Ortalama İdeal Kilo</span>
-                <span className="text-2xl sm:text-3xl font-black text-amber-500 block mt-2">{idealWeight} kg</span>
+                <span className="text-[10px] text-gray-500 uppercase font-bold tracking-widest">Önerilen Kilo Aralığı</span>
+                <span className="text-2xl sm:text-3xl font-black text-amber-500 block mt-2">{stats && adult ? `${stats.idealMin}–${stats.idealMax}` : '—'}</span>
               </div>
               <div className="mt-3">
-                <span className="text-[9px] bg-amber-500/10 text-amber-500 font-mono font-bold px-1.5 py-0.5 rounded">
-                  {idealMin} - {idealMax} kg
-                </span>
-                <p className="text-[8px] text-gray-500 mt-2 block font-medium leading-none">Sağlıklı Kilo Aralığı</p>
+                <span className="text-[9px] text-gray-400 block font-medium">kg · yetişkinler için BMI 18,5–24,9</span>
               </div>
             </div>
 
@@ -456,10 +338,10 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
             <div className={`p-4 rounded-xl border text-center flex flex-col justify-between ${resultCardBg}`}>
               <div>
                 <span className="text-[10px] text-gray-500 uppercase font-bold tracking-widest">Günlük Kalori (TDEE)</span>
-                <span className="text-2xl sm:text-3xl font-black text-sky-500 block mt-2">{tdee}</span>
+                <span className="text-2xl sm:text-3xl font-black text-sky-500 block mt-2">{n(stats?.tdee)}</span>
               </div>
               <div>
-                <span className="text-[9px] text-gray-400 mt-3 block font-medium">Korumak için gereken enerji</span>
+                <span className="text-[9px] text-gray-400 mt-3 block font-medium">Kilonu korumak için tahmini enerji</span>
               </div>
             </div>
 
@@ -467,11 +349,11 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
             <div className={`p-4 rounded-xl border text-center flex flex-col justify-between ${resultCardBg}`}>
               <div>
                 <span className="text-[10px] text-gray-500 uppercase font-bold tracking-widest">Önerilen Hedef</span>
-                <span className="text-2xl sm:text-3xl font-black text-emerald-500 block mt-2">{calGoal} kCal</span>
+                <span className="text-2xl sm:text-3xl font-black text-emerald-500 block mt-2">{n(stats?.calGoal, ' kCal')}</span>
               </div>
               <div>
                 <span className="text-[9px] text-gray-500 mt-3 block font-bold uppercase tracking-wider scale-[0.9] origin-center leading-tight">
-                  {targetW < currentW ? '📉 Kilo Verme' : targetW > currentW ? '📈 Kas Kazanımı' : '💎 Kilo Koruma'}
+                  {!stats ? 'Bilgi eksik' : Number(targetWeight) < Number(weight) ? '📉 Kilo Verme' : Number(targetWeight) > Number(weight) ? '📈 Kas Kazanımı' : '💎 Kilo Koruma'}
                 </span>
               </div>
             </div>
@@ -484,34 +366,31 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
             <div className="flex items-center gap-2">
               <Scale className="w-5 h-5 text-amber-500 shrink-0" />
               <span className={`text-xs font-extrabold uppercase tracking-wider ${isLight ? 'text-amber-800' : 'text-amber-400'}`}>
-                Boyünüze Göre Ortalama Olması Gereken Kilo Analizi
+                Boyuna göre kilo aralığı
               </span>
             </div>
             <div className={`text-xs leading-relaxed ${isLight ? 'text-zinc-800' : 'text-gray-300'}`}>
-              Boyunuz (<span className="font-bold">{height} cm</span>) için ideal ortalama kilonuz <span className="font-bold text-amber-500">{idealWeight} kg</span> olarak hesaplanmıştır. 
-              {weightDiff > 0 ? (
-                <p className="mt-1">
-                  Şu anki kilonuz ideal ortalamanın <span className="font-bold text-rose-500">{weightDiff} kg</span> üzerindedir. Sağlıklı bir kütleye ulaşmak için <span className="font-bold text-emerald-500">{weightDiff} kg</span> vermeniz önerilir.
-                </p>
-              ) : weightDiff < 0 ? (
-                <p className="mt-1">
-                  Şu anki kilonuz ideal ortalamanın <span className="font-bold text-sky-500">{Math.abs(weightDiff)} kg</span> altındadır. Sağlıklı bir kütleye ulaşmak için <span className="font-bold text-emerald-500">{Math.abs(weightDiff)} kg</span> almanız önerilir.
-                </p>
+              {!stats ? (
+                <p>Cinsiyet, yaş, boy, kilo ve hedef kilonu girince burada hesaplanır.</p>
+              ) : !adult ? (
+                <p>Bu aralıklar yetişkinler içindir. 18 yaşından küçükler için doktor ya da diyetisyen değerlendirmesi gerekir.</p>
+              ) : Number(weight) > stats.idealMax ? (
+                <p>{`Boyun için önerilen aralık ${stats.idealMin}–${stats.idealMax} kg. Kilon bu aralığın ${(Number(weight) - stats.idealMax).toFixed(1)} kg üstünde.`}</p>
+              ) : Number(weight) < stats.idealMin ? (
+                <p>{`Boyun için önerilen aralık ${stats.idealMin}–${stats.idealMax} kg. Kilon bu aralığın ${(stats.idealMin - Number(weight)).toFixed(1)} kg altında.`}</p>
               ) : (
-                <p className="mt-1 text-emerald-500 font-extrabold">
-                  Tebrikler! Tam olarak ideal olan ortalama kilonuzdasınız! Formunuzu harika koruyorsunuz.
-                </p>
+                <p>{`Boyun için önerilen aralık ${stats.idealMin}–${stats.idealMax} kg. Kilon bu aralıkta.`}</p>
               )}
             </div>
           </div>
 
-            <div className={`p-4 rounded-xl border ${advice.color} flex items-start gap-3 text-xs leading-relaxed`}>
+            {advice && <div className={`p-4 rounded-xl border ${advice.color} flex items-start gap-3 text-xs leading-relaxed`}>
               <AlertTriangle className="w-5 h-5 shrink-0" />
               <div>
-                <p className="font-extrabold mb-1">Vücut Analiz Profil Raporu</p>
+                <p className="font-extrabold mb-1">BMI ne söylüyor?</p>
                 <p className="opacity-90">{advice.tip}</p>
               </div>
-            </div>
+            </div>}
 
             {/* Calendars & Badges Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -532,32 +411,32 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
                 isLight ? 'bg-emerald-50/50 border-emerald-200' : 'bg-gradient-to-br from-[#1c2230]/50 to-[#121620]/50 border-emerald-500/10'
               }`}>
                 <span className="text-[9px] text-gray-500 uppercase font-bold">Protein (g)</span>
-                <span className="text-lg font-black text-emerald-500 block mt-1">{macros.protein}g</span>
-                <span className="text-[8px] text-gray-400 block">{macros.protein * 4} kcal</span>
+                <span className="text-lg font-black text-emerald-500 block mt-1">{n(stats?.macros.protein, 'g')}</span>
+                <span className="text-[8px] text-gray-400 block">{stats ? stats.macros.protein * 4 : '—'} kcal</span>
               </div>
 
               <div className={`p-3 rounded-xl border ${
                 isLight ? 'bg-amber-50/50 border-amber-200' : 'bg-gradient-to-br from-[#1c2230]/50 to-[#121620]/50 border-amber-500/10'
               }`}>
                 <span className="text-[9px] text-gray-500 uppercase font-bold">Karb. (g)</span>
-                <span className="text-lg font-black text-amber-500 block mt-1">{macros.carbs}g</span>
-                <span className="text-[8px] text-gray-400 block">{macros.carbs * 4} kcal</span>
+                <span className="text-lg font-black text-amber-500 block mt-1">{n(stats?.macros.carbs, 'g')}</span>
+                <span className="text-[8px] text-gray-400 block">{stats ? stats.macros.carbs * 4 : '—'} kcal</span>
               </div>
 
               <div className={`p-3 rounded-xl border ${
                 isLight ? 'bg-rose-50/50 border-rose-200' : 'bg-gradient-to-br from-[#1c2230]/50 to-[#121620]/50 border-rose-500/10'
               }`}>
                 <span className="text-[9px] text-gray-500 uppercase font-bold">Yağ (g)</span>
-                <span className="text-lg font-black text-rose-500 block mt-1">{macros.fat}g</span>
-                <span className="text-[8px] text-gray-400 block">{macros.fat * 9} kcal</span>
+                <span className="text-lg font-black text-rose-500 block mt-1">{n(stats?.macros.fat, 'g')}</span>
+                <span className="text-[8px] text-gray-400 block">{stats ? stats.macros.fat * 9 : '—'} kcal</span>
               </div>
 
               <div className={`p-3 rounded-xl border ${
                 isLight ? 'bg-blue-50/50 border-blue-200' : 'bg-gradient-to-br from-[#1c2230]/50 to-[#121620]/50 border-blue-500/10'
               }`}>
                 <span className="text-[9px] text-gray-500 uppercase font-bold">Lif (g)</span>
-                <span className="text-lg font-black text-blue-500 block mt-1">{macros.fiber}g</span>
-                <span className="text-[8px] text-gray-400 block">Sıfır kcal</span>
+                <span className="text-lg font-black text-blue-500 block mt-1">{n(stats?.macros.fiber, 'g')}</span>
+                <span className="text-[8px] text-gray-400 block">Günlük hedef</span>
               </div>
             </div>
           </div>

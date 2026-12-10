@@ -17,7 +17,7 @@ import type { Micros } from '../utils/micros';
 import { FoodLogItem, ExerciseLogItem } from '../types';
 
 interface PremiumHubProps {
-  currentWeight: number;
+  currentWeight: number | null;
   onWeightUpdated: (w: number) => void;
   foodLogs: FoodLogItem[];
   exerciseLogs: ExerciseLogItem[];
@@ -56,8 +56,8 @@ export default function PremiumHub({
     { id: 'sleep', label: 'Sirkadyen Saat & Uyku', desc: 'Biyolojik Uyum Raporu', icon: Moon, color: 'text-indigo-400 border-indigo-500/10' },
     { id: 'barcode', label: 'Barkod Tarayıcı', desc: 'Canlı Kamera Gıda Analizi', icon: Scan, color: 'text-violet-400 border-violet-500/10' },
     { id: 'shopping', label: 'Alışveriş & Kiler', desc: 'Liste, Menü, Fiyat', icon: ShoppingBag, color: 'text-teal-400 border-teal-500/10' },
-    { id: 'report', label: 'Sağlık Özeti', desc: 'Yapay zekâ ile haftalık özet', icon: FileText, color: 'text-purple-400 border-purple-500/10' },
-    { id: 'cycle', label: 'Regl Düngü Takibi', desc: 'Kadın Sağlığı & Diyet', icon: Heart, color: 'text-rose-400 border-rose-500/10' }
+    { id: 'report', label: 'Sağlık Özeti', desc: 'Diyetisyen PDF raporu ve özet', icon: FileText, color: 'text-purple-400 border-purple-500/10' },
+    { id: 'cycle', label: 'Regl Döngüsü Takibi', desc: 'Kadın Sağlığı & Diyet', icon: Heart, color: 'text-rose-400 border-rose-500/10' }
   ];
 
   const totalCaloriesConsumed = foodLogs.reduce((acc, curr) => acc + curr.calories, 0);
@@ -160,7 +160,6 @@ export default function PremiumHub({
               exerciseLogs={exerciseLogs}
               waterConsumed={waterConsumed}
               waterLimit={waterLimit}
-              calorieGoal={calorieGoal}
             />
           </PremiumGate>
         )}

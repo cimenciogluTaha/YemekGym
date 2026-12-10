@@ -17,15 +17,15 @@ function recentIntakes(n = 28): number[] {
   return out;
 }
 
-export default function GoalProjection({ currentWeight, calorieGoal, onApplyGoal }: { currentWeight: number; calorieGoal?: number; onApplyGoal?: (kcal: number) => void }) {
+export default function GoalProjection({ currentWeight, calorieGoal, onApplyGoal }: { currentWeight: number | null; calorieGoal?: number; onApplyGoal?: (kcal: number) => void }) {
   const { target, history } = useMemo(() => ({
     target: Number(readJson<any>(PROFILE_STORAGE_KEY, {})?.targetWeight) || 0,
     history: readJson<WeightPoint[]>('vitacore_weight_history', []),
   }), [currentWeight]);
 
   const trend = useMemo(() => weightTrend(history), [history]);
-  const p = target ? projectGoal(currentWeight, target, trend) : null;
-  const direction: -1 | 0 | 1 = !target || Math.abs(target - currentWeight) < 0.5 ? 0 : target < currentWeight ? -1 : 1;
+  const p = target && currentWeight ? projectGoal(currentWeight, target, trend) : null;
+  const direction: -1 | 0 | 1 = !target || !currentWeight || Math.abs(target - currentWeight) < 0.5 ? 0 : target < currentWeight ? -1 : 1;
   // Kalori kayıtları son 28 günden geldiği için tartı eğilimi de aynı dönemden alınır
   const adapt = useMemo(() => {
     const from = Date.now() - 29 * 86_400_000;
@@ -47,7 +47,7 @@ export default function GoalProjection({ currentWeight, calorieGoal, onApplyGoal
       </div>
 
       <div className="grid grid-cols-3 gap-3 text-center">
-        <Stat label="Şu an" value={`${currentWeight} kg`} />
+        <Stat label="Şu an" value={currentWeight ? `${currentWeight} kg` : '—'} />
         <Stat label="Hedef" value={target ? `${target} kg` : '—'} />
         <Stat
           label="Haftalık"
@@ -55,6 +55,10 @@ export default function GoalProjection({ currentWeight, calorieGoal, onApplyGoal
           icon={<TrendIcon className="w-3.5 h-3.5 text-gray-400" aria-hidden />}
         />
       </div>
+
+      {!!target && !currentWeight && (
+        <Note>Henüz tartı kaydın yok. Kilonu girince tahmin burada görünür.</Note>
+      )}
 
       {!target && (
         <Note>Profilinde hedef kilo yok. Profil sekmesinden hedef kilonu girince tahmin burada görünür.</Note>

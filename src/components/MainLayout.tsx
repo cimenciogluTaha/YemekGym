@@ -153,11 +153,11 @@ export default function MainLayout() {
   const { recipesList, setRecipesList } = useRecipes();
 
   // --- LOCAL PERSISTENCE STATE ---
-  const [currentWeight, setCurrentWeight] = useState<number>(() => {
+  const [currentWeight, setCurrentWeight] = useState<number | null>(() => {
     // Hiç tartı kaydı yoksa profilde girilen kilo kullanılır
     let profileWeight = 0;
     try { profileWeight = Number(JSON.parse(localStorage.getItem('vitacore_user_profile') || '{}').weight) || 0; } catch { /* yok say */ }
-    return Number(localStorage.getItem('vitacore_current_weight')) || profileWeight || 72.5;
+    return Number(localStorage.getItem('vitacore_current_weight')) || profileWeight || null;
   });
 
   const handleWeightUpdated = (newW: number) => {
@@ -690,56 +690,10 @@ export default function MainLayout() {
         setRecipeImageBase64(null);
         triggerNotification(`🍽️ Özel "${recipe.recipeName}" tarifin hazır!`);
       } else {
-        setAiRecipeError('Tarif türetilemedi. Lütfen daha belirgin malzemeler yazıp veya başka bir görsel yükleyip tekrar deneyiniz.');
+        setAiRecipeError(data.error || 'Tarif şu an hazırlanamadı. Biraz sonra tekrar dene.');
       }
     } catch (e: any) {
-      setAiRecipeError(`${e?.message || 'Yapay zekâya ulaşılamadı.'} Yerine hazır bir şablon gösteriliyor.`);
-      
-      // Fallback manual trigger depending on whether they uploaded an image or typed text
-      if (recipeImageBase64) {
-        const fallbackRecipe: Recipe = {
-          recipeName: `Fotoğraftan Sote Edilmiş Fit Tavuk Tabağı (Çevrimdışı)`,
-          prepTime: "25 dk",
-          calories: 390,
-          protein: 36,
-          carbs: 18,
-          fat: 11,
-          ingredients: [
-            "Fotoğrafta görülen taze tavuk göğsü",
-            "Fotoğraftaki taze biber ve sebzeler",
-            "1 yemek kaşığı Hakiki Sızma Zeytinyağı",
-            "Kaya tuzu, taze kekik ve pul biber"
-          ],
-          steps: [
-            "Fotoğraftaki tavukları ve taze sebzeleri jülyen şeklinde doğrayın.",
-            "Zeytinyağı ile harlı bir tavada tavukları soteleyin, ortasında sebzeleri ekleyip çevirin.",
-            "Baharatları ekleyerek servis tabağına alın. Yanına süzme yoğurt ekleyebilirsiniz."
-          ],
-          tips: "Fotoğraftaki malzemeler kas inşası için harika ve yüksek proteinli, az yağlı bir alternatif sunuyor."
-        };
-        setRecipesList(prev => [fallbackRecipe, ...prev]);
-        setSelectedRecipe(fallbackRecipe);
-        setRecipeImageBase64(null);
-      } else {
-        const mockName = `${aiRecipeIngredients.split(',')[0] || 'Pratik'} Sebze Sote`;
-        const fallbackRecipe: Recipe = {
-          recipeName: `${mockName} (Akıllı Alternatif)`,
-          prepTime: "15 dk",
-          calories: 310,
-          protein: 16,
-          carbs: 22,
-          fat: 8,
-          ingredients: aiRecipeIngredients ? aiRecipeIngredients.split(',').map(i => `1 porsiyon ${i.trim()}`) : ["Mevsim sebzeleri", "Zeytinyağı"],
-          steps: [
-            "Tüm malzemeleri dilimleyin.",
-            "Yapışmaz teflon tavada zeytinyağı ile hafifçe soteleyin.",
-            "Renklendirmek için taze baharat ve limon suyu sıkın."
-          ],
-          tips: "İnternet bağlantısı varken sana çok daha özel tarifler oluşturulur."
-        };
-        setRecipesList(prev => [fallbackRecipe, ...prev]);
-        setSelectedRecipe(fallbackRecipe);
-      }
+      setAiRecipeError(e?.message || 'Yapay zekâya ulaşılamadı. Biraz sonra tekrar dene.');
     } finally {
       setIsGeneratingRecipe(false);
     }
@@ -759,33 +713,12 @@ export default function MainLayout() {
         const workout: Workout = data.workout;
         setCustomWorkouts(prev => [workout, ...prev]);
         setSelectedWorkout(workout);
-        triggerNotification(`💪 "${workout.workoutName}" antrenmanın hazır!`);
+        triggerNotification(data.isAI === false ? 'Yapay zekâ yanıt vermedi. Sana özel değil, hazır bir program gösteriliyor.' : `💪 "${workout.workoutName}" antrenmanın hazır!`);
       } else {
         setAiWorkoutError('Egzersiz programı oluşturulamadı.');
       }
     } catch (e: any) {
-      setAiWorkoutError(`${e?.message || 'Yapay zekâya ulaşılamadı.'} Yerine hazır bir program gösteriliyor.`);
-      // pick randomized default
-      const musclesNameTurkishMap: Record<string, string> = {
-        karin: 'Karın Bölgesi Core Devre',
-        bacak: 'Güçlü Bacak ve Kalça Sıkılaştırma',
-        gogus: 'Etkili İtiş ve Göğüs Presi',
-        sirt: 'Sağlıklı Dik Duruş & Sırt postürü',
-        omuz: 'Omuz Başları ve Güçlü Kollar'
-      };
-      const fallbackWorkout: Workout = {
-        workoutName: `Ev Yapımı ${musclesNameTurkishMap[aiWorkoutRegion] || 'Tüm Vücut Formu'}`,
-        totalDuration: Number(aiWorkoutDuration) || 20,
-        targetRegion: aiWorkoutRegion,
-        difficulty: aiWorkoutLevel,
-        caloriesBurned: Math.round((Number(aiWorkoutDuration) || 20) * 7.5),
-        exercises: [
-          { name: "Sırtüstü Kısa Mekik", setsReps: "3 Set x 15 Tekrar", instructions: "Nefes vererek karın kaslarını sıkıştırın." },
-          { name: "Statik Plank Duruşu", setsReps: "3 Set x 45 Saniye", instructions: "Vücudu çökertmeden düz çizgi halinde sabitleyin." }
-        ]
-      };
-      setCustomWorkouts(prev => [fallbackWorkout, ...prev]);
-      setSelectedWorkout(fallbackWorkout);
+      setAiWorkoutError(e?.message || 'Yapay zekâya ulaşılamadı. Biraz sonra tekrar dene.');
     } finally {
       setIsGeneratingWorkout(false);
     }
@@ -1330,7 +1263,7 @@ export default function MainLayout() {
                             </div>
                           </div>
                           <div className="flex items-center gap-3">
-                            <span className="text-sm font-bold text-orange-400">-{item.caloriesBurned} Kcal</span>
+                            <span className="text-sm font-bold text-orange-400">~{item.caloriesBurned} Kcal</span>
                             <HoldToDelete onDelete={() => handleDeleteExerciseLog(item.id)} />
                           </div>
                         </div>
@@ -1511,6 +1444,7 @@ export default function MainLayout() {
                         {selectedRecipe.imageUrl && (
                           <div className="w-full h-48 rounded-2xl overflow-hidden my-5 border border-white/5 relative shadow-inner">
                             <img src={selectedRecipe.imageUrl} alt={selectedRecipe.recipeName} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                            <span className="absolute bottom-2 right-2 rounded-md bg-black/70 px-2 py-0.5 text-[10px] text-white">Temsili görsel</span>
                           </div>
                         )}
 
@@ -1886,7 +1820,7 @@ export default function MainLayout() {
                     </div>
                     <div>
                       <span className="text-[10px] text-gray-500 uppercase font-bold block">Tahmini Yakım</span>
-                      <span className="text-base font-extrabold text-orange-400">{selectedWorkout.caloriesBurned} Kcal</span>
+                      <span className="text-base font-extrabold text-orange-400">~{selectedWorkout.caloriesBurned} Kcal</span>
                     </div>
                   </div>
 
@@ -1944,7 +1878,7 @@ export default function MainLayout() {
                     <p className="text-xs text-gray-500 mt-1">{workout.targetRegion} • {workout.exercises.length} Hareket</p>
 
                     <div className="mt-3 pt-3 border-t border-white/5 flex justify-between items-center">
-                      <span className="text-xs font-bold text-orange-400">🔥 {workout.caloriesBurned} Kcal</span>
+                      <span className="text-xs font-bold text-orange-400">🔥 ~{workout.caloriesBurned} Kcal</span>
                       <span className="text-xs text-yellow-400 hover:underline">Görüntüle →</span>
                     </div>
                   </div>
@@ -1989,7 +1923,7 @@ export default function MainLayout() {
                       <p className="text-xs text-gray-500 mt-1">{workout.targetRegion} • {workout.exercises.length} Hareket</p>
 
                       <div className="mt-3 pt-3 border-t border-white/5 flex justify-between items-center">
-                        <span className="text-xs font-bold text-emerald-400">🔥 {workout.caloriesBurned} Kcal</span>
+                        <span className="text-xs font-bold text-emerald-400">🔥 ~{workout.caloriesBurned} Kcal</span>
                         <span className="text-xs text-gray-400 group-hover:text-white flex items-center gap-1">Göster <ChevronRight className="w-3.5 h-3.5" /></span>
                       </div>
                     </div>

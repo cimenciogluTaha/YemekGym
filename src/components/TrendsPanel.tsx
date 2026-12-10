@@ -23,7 +23,7 @@ const short = (date: string) => {
   return `${Number(d)}.${Number(m)}`;
 };
 
-interface Analysis { headline: string; insights: string[]; suggestion: string }
+interface Analysis { headline: string; insights: string[]; suggestion: string; isAI?: boolean }
 
 function TrendsPanel() {
   const [range, setRange] = useState<7 | 30>(7);
@@ -68,8 +68,9 @@ function TrendsPanel() {
     setAnalyzing(true);
     try {
       const data = await callAI<{ analysis: Analysis; isAI: boolean }>('analyze-trends', { days: list });
-      setAnalysis(data.analysis);
-      localStorage.setItem(ANALYSIS_KEY, JSON.stringify(data.analysis));
+      const next = { ...data.analysis, isAI: data.isAI };
+      setAnalysis(next);
+      localStorage.setItem(ANALYSIS_KEY, JSON.stringify(next));
     } catch (e: any) {
       toast.error(e?.message || 'Yorum alınamadı');
     } finally {
@@ -163,6 +164,7 @@ function TrendsPanel() {
         {analysis && (
           <div className="bg-black/20 border border-white/5 rounded-2xl p-3 space-y-2">
             <p className="text-sm text-white font-bold">{analysis.headline}</p>
+            {analysis.isAI === false && <p className="text-[11px] text-amber-400">Yapay zekâ yanıt vermedi; bu özet kayıtlarından basit kurallarla hesaplandı.</p>}
             <ul className="space-y-1">
               {analysis.insights.map((s, i) => <li key={i} className="text-xs text-gray-300">• {s}</li>)}
             </ul>

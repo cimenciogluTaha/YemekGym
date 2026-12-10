@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Calendar, Heart, Activity, Flame, Plus, Trash2, Droplets, Smile, Brain, Zap, Clock, AlertCircle, HeartPulse } from 'lucide-react';
 import { LOCALE, LANG } from '../i18n';
+import { cycleState, type CyclePhase } from '../utils/cycle';
 
 interface PeriodLog {
   id: string;
@@ -15,9 +16,36 @@ interface PeriodLog {
   };
 }
 
+const PHASES: Record<CyclePhase, { name: string; desc: string; food: string; move: string; color: string }> = {
+  menstrual: {
+    name: 'Regl dönemi', color: 'text-rose-400 border-rose-500/10 bg-rose-500/5',
+    desc: 'Regl günleri. Yorgunluk ve kramp olabilir; kendini nasıl hissettiğine göre hareket et.',
+    food: 'Demir içeren besinler (kırmızı et, mercimek, koyu yeşil yapraklılar) iyi bir seçimdir. C vitamini demirin emilimini artırır.',
+    move: 'Ağrın varsa hafif yürüyüş ve esneme yeterli. İyi hissediyorsan antrenmanına devam edebilirsin.',
+  },
+  follicular: {
+    name: 'Foliküler dönem', color: 'text-emerald-400 border-emerald-500/10 bg-emerald-500/5',
+    desc: 'Regl sonrası, yumurtlama öncesi dönem. Bazı kişiler bu günlerde daha enerjik hisseder.',
+    food: 'Yeterli protein ve tam tahıllarla dengeli beslen.',
+    move: 'Antrenmanına normal temponda devam edebilirsin.',
+  },
+  ovulation: {
+    name: 'Tahmini yumurtlama dönemi', color: 'text-amber-400 border-amber-500/10 bg-amber-500/5',
+    desc: 'Takvime göre tahmini yumurtlama günleri. Kesin gün kişiden kişiye ve aydan aya değişir.',
+    food: 'Sebze, meyve, protein ve sağlıklı yağları dengede tut.',
+    move: 'İyi hissediyorsan planladığın antrenmanı yap.',
+  },
+  luteal: {
+    name: 'Luteal dönem', color: 'text-purple-400 border-purple-500/10 bg-purple-500/5',
+    desc: 'Yumurtlama sonrası dönem. Su tutma, iştah artışı ya da ruh hali değişimi görülebilir.',
+    food: 'Tuzu azaltmak şişkinliği hafifletebilir; lifli besinler tok tutar.',
+    move: 'Yorgun hissedersen yoğunluğu azalt; hafif tempolu hareket iyi gelebilir.',
+  },
+};
+
 export default function PeriodCycleTracker() {
   const [logs, setLogs] = useState<PeriodLog[]>([]);
-  const [lastPeriodDate, setLastPeriodDate] = useState<string>('2026-05-10');
+  const [lastPeriodDate, setLastPeriodDate] = useState<string>('');
   const [cycleLength, setCycleLength] = useState<number>(28);
   const [periodLength, setPeriodLength] = useState<number>(5);
   
@@ -76,52 +104,9 @@ export default function PeriodCycleTracker() {
     localStorage.setItem('vitacore_period_logs', JSON.stringify(updated));
   };
 
-  // Calculations for current cycle status
-  const today = new Date();
-  today.setHours(0,0,0,0);
-  const startDate = new Date(lastPeriodDate);
-  startDate.setHours(0,0,0,0);
-
-  const diffTime = Math.abs(today.getTime() - startDate.getTime());
-  const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-  const cycleDay = (diffDays % cycleLength) + 1;
-
-  // Cycle Phase Calculations
-  let currentPhase = 'Foliküler Evre';
-  let phaseDesc = '';
-  let macroTip = '';
-  let exerciseTip = '';
-  let phaseColor = 'text-indigo-400 border-indigo-500/10 bg-indigo-500/5';
-
-  if (cycleDay <= periodLength) {
-    currentPhase = 'Menstruel Evre (Regl)';
-    phaseColor = 'text-rose-400 border-rose-500/10 bg-rose-500/5';
-    phaseDesc = 'Vücut östrojen ve progesteron seviyelerinin en dipte olduğu arınma aşamasındadır. Demir depoları ve magnezyum yenileme önceliklidir.';
-    macroTip = 'Demir ve magnezyum zengini kabak çekirdeği, koyu yeşil sebzeler ve yağsız kırmızı et tercih edin. Bitki çayları (papatya, rezene) krampları azaltır.';
-    exerciseTip = 'Ağır antrenmanlar yerine dinlendirici yin yoga, hafif yürüyüşler ve esneme hareketleri yapın.';
-  } else if (cycleDay <= 12) {
-    currentPhase = 'Foliküler Evre';
-    phaseColor = 'text-emerald-400 border-emerald-500/10 bg-emerald-500/5';
-    phaseDesc = 'Östrojen yavaşça yükselir, enerji ve zihinsel odaklanma tavan yapar. Hücre yenilenmesi ve kas inşası için en verimli dönemdir.';
-    macroTip = 'Dengeli protein ve kompleks karbonhidratlar (yulaf ezmesi, kinoa). Bağısıklık ve karaciğer desteği için brokoli ve karnabahar.';
-    exerciseTip = 'Kas gelişimini destekleyen direnç / ağırlık antrenmanları ve HIIT temposuna geçiş için ideal zamandır.';
-  } else if (cycleDay <= 16) {
-    currentPhase = 'Ovulasyon Evresi (Yumurtlama)';
-    phaseColor = 'text-amber-400 border-amber-500/10 bg-amber-500/5';
-    phaseDesc = 'Lüteinizan hormon (LH) zirvededir ve vücut sıcaklığı hafifçe yükselir. En yüksek kardiyovasküler kapasitede ve güçte olduğunuz evredir.';
-    macroTip = 'Anti-inflamatuar beslenme! Bol omega-3 (somon, ceviz), kırmızı orman meyveleri ve çiğ badem.';
-    exerciseTip = 'Yüksek yoğunluklu interval egzersizleri (HIIT), koşu ve rekor ağırlık denemeleri bu dönemde mükemmel sonuç verir.';
-  } else {
-    currentPhase = 'Luteal Evre (PMS Öncesi)';
-    phaseColor = 'text-purple-400 border-purple-500/10 bg-purple-500/5';
-    phaseDesc = 'Progesteron hormonu baskındır. Vücut su tutmaya ve metabolizma hızı hafif artışla kalori yakmaya meyillidir.';
-    macroTip = 'Basit şeker krizlerini önlemek için glisemik indeksi düşük tatlı patates, muz ve bitter çikolata tüketin. Tuzu azaltarak ödemi hafifletin.';
-    exerciseTip = 'Orta şiddette kardiyovasküler egzersizler, mat pilatesi ve sirkadyen yürüyüşleri gerginliği alır.';
-  }
-
-  // Next predicted period date calculation
-  const nextPeriodDate = new Date(startDate);
-  nextPeriodDate.setDate(startDate.getDate() + cycleLength);
+  const cycle = cycleState(lastPeriodDate, cycleLength, periodLength);
+  const phase = cycle.status === 'ok' ? PHASES[cycle.phase] : null;
+  const fmtDay = (d: Date) => d.toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' });
 
   return (
     <div id="period-cycle-panel" className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -135,7 +120,7 @@ export default function PeriodCycleTracker() {
             <Heart className="w-5 h-5 text-rose-450 text-rose-400 animate-pulse" />
             <div>
               <h3 className="font-extrabold text-white text-sm uppercase tracking-wider">Regl & Döngü Takip Sistemi</h3>
-              <p className="text-[10px] text-gray-400">Kadın Sağlığı, Semptom Günlüğü ve Faz Odaklı Sağlıklı Diyet Entegrasyonu</p>
+              <p className="text-[10px] text-gray-400">Regl takvimi ve belirti günlüğü</p>
             </div>
           </div>
 
@@ -165,19 +150,30 @@ export default function PeriodCycleTracker() {
           </div>
         </div>
 
+        {cycle.status === 'unset' && (
+          <p className="rounded-2xl border border-white/5 bg-[#0A0C10]/40 p-5 text-sm text-gray-300">Son regl başlangıç tarihini yukarıdan gir. Tarih girilmeden tahmin gösterilmez.</p>
+        )}
+        {cycle.status === 'late' && (
+          <p className="rounded-2xl border border-white/5 bg-[#0A0C10]/40 p-5 text-sm text-gray-300">
+            {cycle.daysLate === 0 ? 'Takvime göre yeni regl bugün bekleniyor.' : `Beklenen tarihin üstünden ${cycle.daysLate} gün geçti.`}{' '}
+            <span>Başladıysa tarihi yukarıdan güncelle. Beklenmedik bir gecikmede doktora danış.</span>
+          </p>
+        )}
+
         {/* BIO-GAUGE: DYNAMIC PHASE & PROGRESS BAR */}
+        {cycle.status === 'ok' && phase && (<>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
           
           {/* Phase circle indicator */}
           <div className="bg-[#0A0C10]/40 border border-white/5 rounded-2xl p-4 flex flex-col items-center justify-center text-center space-y-2 select-none">
             <div className="relative w-24 h-24 rounded-full border-4 border-rose-500/10 flex flex-col items-center justify-center bg-rose-500/5">
               <Droplets className="w-6 h-6 text-rose-400 animate-bounce" />
-              <span className="text-xl font-black text-rose-300 font-mono mt-0.5">{LANG === 'tr' ? `${cycleDay}. Gün` : `Day ${cycleDay}`}</span>
+              <span className="text-xl font-black text-rose-300 font-mono mt-0.5">{LANG === 'tr' ? `${cycle.day}. Gün` : `Day ${cycle.day}`}</span>
               <span className="text-[8px] text-gray-500 font-bold uppercase">Döngü Günü</span>
             </div>
             <div>
-              <span className={`text-xs px-2.5 py-1 rounded-full font-black uppercase text-[9px] ${phaseColor}`}>
-                {currentPhase}
+              <span className={`text-xs px-2.5 py-1 rounded-full font-black uppercase text-[9px] ${phase.color}`}>
+                {phase.name}
               </span>
             </div>
           </div>
@@ -186,23 +182,23 @@ export default function PeriodCycleTracker() {
           <div className="md:col-span-2 space-y-3">
             <div className="bg-white/[0.02] border border-white/5 p-4 rounded-2xl space-y-2">
               <h4 className="text-[11px] font-black font-mono text-rose-400 uppercase tracking-widest flex items-center gap-1.5">
-                <HeartPulse className="w-3.5 h-3.5" /> Biyolojik Faz Değerlendirmesi
+                <HeartPulse className="w-3.5 h-3.5" /> Bu dönem hakkında
               </h4>
-              <p className="text-xs text-gray-300 leading-relaxed font-sans">{phaseDesc}</p>
+              <p className="text-xs text-gray-300 leading-relaxed font-sans">{phase.desc}</p>
             </div>
 
             {/* Calculations metrics */}
             <div className="grid grid-cols-2 gap-3 text-xs font-mono">
               <div className="bg-[#0A0C10]/45 p-3 rounded-xl border border-white/5">
-                <span className="text-[9px] text-gray-500 block">GELECEK REGL TARİHİ</span>
+                <span className="text-[9px] text-gray-500 block">Tahmini sonraki regl</span>
                 <span className="text-[11px] font-black text-white mt-1 block">
-                  {nextPeriodDate.toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' })}
+                  {fmtDay(cycle.next)}
                 </span>
               </div>
               <div className="bg-[#0A0C10]/45 p-3 rounded-xl border border-white/5">
-                <span className="text-[9px] text-gray-500 block">YUMURTLAMA DOYUMU</span>
+                <span className="text-[9px] text-gray-500 block">Tahmini yumurtlama</span>
                 <span className="text-[11px] font-black text-white mt-1 block">
-                  {cycleDay > 11 && cycleDay < 18 ? '🔥 Aktif Pencere' : '❄️ Düşük Risk'}
+                  {fmtDay(cycle.ovulation)}
                 </span>
               </div>
             </div>
@@ -217,21 +213,23 @@ export default function PeriodCycleTracker() {
           <div className="bg-[#0A0C10]/25 border border-white/5 p-4 rounded-2xl space-y-2.5">
             <div className="flex items-center gap-2 border-b border-white/5 pb-2">
               <Activity className="w-4 h-4 text-emerald-400" />
-              <span className="text-xs font-extrabold text-white uppercase tracking-wider label-font">Kozmetik ve Diyetik Tavsiye</span>
+              <span className="text-xs font-extrabold text-white uppercase tracking-wider label-font">Beslenme önerisi</span>
             </div>
-            <p className="text-xs text-gray-300 leading-relaxed font-sans">{macroTip}</p>
+            <p className="text-xs text-gray-300 leading-relaxed font-sans">{phase.food}</p>
           </div>
 
           {/* Workout / fitness guide card */}
           <div className="bg-[#0A0C10]/25 border border-white/5 p-4 rounded-2xl space-y-2.5">
             <div className="flex items-center gap-2 border-b border-white/5 pb-2">
               <Flame className="w-4 h-4 text-rose-450 text-rose-400" />
-              <span className="text-xs font-extrabold text-white uppercase tracking-wider label-font">Faz Bazlı Egzersiz Ritmi</span>
+              <span className="text-xs font-extrabold text-white uppercase tracking-wider label-font">Hareket önerisi</span>
             </div>
-            <p className="text-xs text-gray-300 leading-relaxed font-sans">{exerciseTip}</p>
+            <p className="text-xs text-gray-300 leading-relaxed font-sans">{phase.move}</p>
           </div>
 
         </div>
+        <p className="text-xs text-gray-400">Bunlar yalnızca girdiğin tarihe göre takvim tahminidir. Gebelikten korunmak ya da gebelik planlamak için kullanma.</p>
+        </>)}
 
       </div>
 

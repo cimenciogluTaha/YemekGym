@@ -37,7 +37,7 @@ export default function SleepCircadianTracker() {
   // Sleep Logger state
   const [bedTime, setBedTime] = useState('23:00');
   const [wakeTime, setWakeTime] = useState('07:00');
-  const [sleepQuality, setSleepQuality] = useState(4);
+  const [sleepQuality, setSleepQuality] = useState(0); // 0: puanlanmadı
   const [hoveredQuality, setHoveredQuality] = useState<number | null>(null);
   const [sleepLogs, setSleepLogs] = useState<SleepLog[]>([]);
 
@@ -212,7 +212,7 @@ export default function SleepCircadianTracker() {
             <h3 className="font-extrabold text-white text-sm uppercase tracking-wider flex items-center gap-1.5">
               <Moon className="w-5 h-5 text-indigo-400" /> Sirkadyen Uyku Ritmi
             </h3>
-            <p className="text-[10px] text-gray-400">24 Saatlik Biyolojik Saat & Hormon Dengesi</p>
+            <p className="text-[10px] text-gray-400">Genel biyolojik saat eğrisi; senin hormon ölçümün değildir</p>
           </div>
 
           <div className="flex bg-[#0A0C10] p-1.5 rounded-xl border border-white/5">
@@ -348,13 +348,13 @@ export default function SleepCircadianTracker() {
               {/* Dynamic stats & biological biorhythm advice */}
               <div className="grid grid-cols-2 gap-4 border-t border-white/5 pt-3">
                 <div className="space-y-1">
-                  <span className="text-[9px] text-gray-500 uppercase block font-bold font-mono">Melatonin Seviyesi</span>
+                  <span className="text-[9px] text-gray-500 uppercase block font-bold font-mono">Melatonin (genel eğri)</span>
                   <span className="text-xs text-indigo-400 font-black flex items-center gap-1.5 font-mono">
                     🧠 {MELATONIN_CURVE[selectedHour]}%
                   </span>
                 </div>
                 <div className="space-y-1">
-                  <span className="text-[9px] text-gray-500 uppercase block font-bold font-mono">Kortizol (Stres/Uyanıklık)</span>
+                  <span className="text-[9px] text-gray-500 uppercase block font-bold font-mono">Kortizol (genel eğri)</span>
                   <span className="text-xs text-amber-500 font-black flex items-center gap-1.5 font-mono">
                     ⚡ {CORTISOL_CURVE[selectedHour]}%
                   </span>
@@ -380,11 +380,11 @@ export default function SleepCircadianTracker() {
           </div>
           <div className="bg-[#0A0C10]/40 p-2.5 rounded-xl border border-white/5">
             <span className="text-[9px] text-gray-500 uppercase font-bold text-indigo-400">Ort. Uykum</span>
-            <span className="text-xs text-indigo-400 font-black block mt-1">{avgDuration} saat</span>
+            <span className="text-xs text-indigo-400 font-black block mt-1">{totalLogs ? avgDuration : '—'} saat</span>
           </div>
           <div className="bg-[#0A0C10]/40 p-2.5 rounded-xl border border-white/5">
             <span className="text-[9px] text-gray-500 uppercase font-bold text-amber-500">Kalite Skoru</span>
-            <span className="text-xs text-amber-400 font-black block mt-1">⭐️ {avgQuality}/5</span>
+            <span className="text-xs text-amber-400 font-black block mt-1">⭐️ {rated.length ? avgQuality : '—'}/5</span>
           </div>
         </div>
       </div>

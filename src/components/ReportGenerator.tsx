@@ -1,15 +1,21 @@
 import { useState, useEffect } from 'react';
-import { Award, CheckCircle2, AlertTriangle, Lightbulb, FileText, Printer, RefreshCw, Send, ShieldCheck, HeartPulse } from 'lucide-react';
+import { CheckCircle2, FileText, RefreshCw, HeartPulse } from 'lucide-react';
 import { FoodLogItem, ExerciseLogItem } from '../types';
 import toast from 'react-hot-toast';
 import { callAI } from '../utils/aiClient';
-import { LOCALE } from '../i18n';
+import MonthlyReport from './MonthlyReport';
+
+/** Önceki sürümler kaydı olmayan alana da puan yazıyordu; o kayıtlar gösterilmez */
+const REPORT_KEY = 'vitacore_ai_health_report';
+const VERSION = 2;
 
 interface HealthReport {
-  overallScore: number;
-  metabolismScore: number;
-  sleepScore: number;
-  activityScore: number;
+  version?: number;
+  isAI?: boolean;
+  overallScore: number | null;
+  metabolismScore: number | null;
+  sleepScore: number | null;
+  activityScore: number | null;
   summaryText: string;
   strengths: string[];
   weaknesses: string[];
@@ -17,12 +23,11 @@ interface HealthReport {
 }
 
 interface ReportGeneratorProps {
-  currentWeight: number;
+  currentWeight: number | null;
   foodLogs?: FoodLogItem[];
   exerciseLogs?: ExerciseLogItem[];
   waterLimit?: number;
   waterConsumed?: number;
-  calorieGoal?: number;
 }
 
 export default function ReportGenerator({ 
@@ -31,52 +36,33 @@ export default function ReportGenerator({
   exerciseLogs = [], 
   waterLimit = 3000, 
   waterConsumed = 0,
-  calorieGoal = 2000 
 }: ReportGeneratorProps) {
   const [loading, setLoading] = useState(false);
   const [report, setReport] = useState<HealthReport | null>(null);
-  const [doctorNotes, setDoctorNotes] = useState("Vücut kitle indeksiniz sağlıklı aralıkta görünmektedir. Protein alımını makro hedefleriniz doğrultusunda dengede tutmalı ve sirkadyen uyku ritminizi korumalısınız.");
 
-  // Profile data from local storage
-  const [username, setUsername] = useState("Kullanıcı");
   const [weightHist, setWeightHist] = useState<any[]>([]);
   const [sleepLogs, setSleepLogs] = useState<any[]>([]);
-  const [wellnessPts, setWellnessPts] = useState(0);
 
   useEffect(() => {
     // Load local stats and histories
-    const storedUsername = localStorage.getItem('vitacore_username') || "Kullanıcı";
-    setUsername(storedUsername);
-
     const storedWeight = localStorage.getItem('vitacore_weight_history');
     if (storedWeight) setWeightHist(JSON.parse(storedWeight));
 
     const storedSleep = localStorage.getItem('vitacore_sleep_logs');
     if (storedSleep) setSleepLogs(JSON.parse(storedSleep));
 
-    const storedPts = localStorage.getItem('vitacore_wellness_points');
-    if (storedPts) setWellnessPts(Number(storedPts));
-
     // Try loading last saved AI report
-    const storedReport = localStorage.getItem('vitacore_ai_health_report');
+    const storedReport = localStorage.getItem(REPORT_KEY);
     if (storedReport) {
       try {
         const parsedReport = JSON.parse(storedReport);
-        setReport(parsedReport);
-        if (parsedReport.summaryText) {
-          setDoctorNotes(parsedReport.summaryText);
-        }
+        if (parsedReport?.version === VERSION) setReport(parsedReport);
+        else localStorage.removeItem(REPORT_KEY);
       } catch (e) {
         console.warn(e);
       }
     }
   }, []);
-
-  const totalCaloriesConsumed = foodLogs.reduce((acc, curr) => acc + curr.calories, 0);
-  const totalCaloriesBurned = exerciseLogs.reduce((acc, curr) => acc + curr.caloriesBurned, 0);
-  const totalProtein = foodLogs.reduce((acc, curr) => acc + curr.protein, 0);
-  const totalCarbs = foodLogs.reduce((acc, curr) => acc + curr.carbs, 0);
-  const totalFat = foodLogs.reduce((acc, curr) => acc + curr.fat, 0);
 
   // Generate Report via Express Backend API
   const generateAIReport = async () => {
@@ -89,14 +75,13 @@ export default function ReportGenerator({
         waterConsumed,
         waterLimit,
         weightHistory: weightHist,
-        sleepLogs,
-        wellnessPoints: wellnessPts
+        sleepLogs
       });
 
       if (data.report) {
-        setReport(data.report);
-        setDoctorNotes(data.report.summaryText || "");
-        localStorage.setItem('vitacore_ai_health_report', JSON.stringify(data.report));
+        const next: HealthReport = { ...data.report, version: VERSION, isAI: data.isAI };
+        setReport(next);
+        localStorage.setItem(REPORT_KEY, JSON.stringify(next));
       }
     } catch (e: any) {
       console.error(e);
@@ -106,23 +91,20 @@ export default function ReportGenerator({
     }
   };
 
-  const triggerPrint = () => {
-    window.print();
-  };
-
   // Circular progress stroke sizing configs
   const strokeDash = 2 * Math.PI * 40; // radius is 40
-  const scorePct = report ? (report.overallScore / 100) : 0.8;
+  const scorePct = (report?.overallScore ?? 0) / 100;
   const strokeOffset = strokeDash - scorePct * strokeDash;
 
   return (
     <div className="space-y-6">
       
-      {/* QUICK ACTIONS SUMMARY CARDS */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start no-print">
+      <MonthlyReport />
+
+      <div>
         
         {/* COMPREHENSIVE AI ASSESSMENTS RADAR */}
-        <div className="lg:col-span-7 bg-[#121620] border border-white/5 rounded-3xl p-6 relative overflow-hidden shadow-xl space-y-5">
+        <div className="bg-[#121620] border border-white/5 rounded-3xl p-6 relative overflow-hidden shadow-xl space-y-5">
           <div className="absolute right-0 top-0 w-32 h-32 bg-purple-500/5 blur-3xl rounded-full pointer-events-none" />
 
           <div className="flex items-center justify-between border-b border-white/5 pb-4">
@@ -171,16 +153,16 @@ export default function ReportGenerator({
                     />
                   </svg>
                   <div className="absolute flex flex-col items-center">
-                    <span className="text-2xl font-black text-white">{report.overallScore}</span>
+                    <span className="text-2xl font-black text-white">{report.overallScore ?? '—'}</span>
                     <span className="text-[8px] text-gray-500 font-mono font-bold uppercase">Genel Skor</span>
                   </div>
                 </div>
 
                 {/* Secondary breakdown wheels */}
-                <div className="flex gap-2 text-[9px] font-mono font-black py-1">
-                  <span className="text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">Met: {report.metabolismScore}p</span>
-                  <span className="text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded-full">Uy: {report.sleepScore}p</span>
-                  <span className="text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded-full">Akt: {report.activityScore}p</span>
+                <div className="flex flex-wrap justify-center gap-2 text-[10px] font-mono font-black py-1">
+                  <span className="text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">Beslenme: {report.metabolismScore ?? '—'}</span>
+                  <span className="text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded-full">Uyku: {report.sleepScore ?? '—'}</span>
+                  <span className="text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded-full">Hareket: {report.activityScore ?? '—'}</span>
                 </div>
               </div>
 
@@ -189,6 +171,7 @@ export default function ReportGenerator({
                 <div className="bg-purple-950/10 border border-purple-500/10 p-4 rounded-2xl text-xs text-purple-200 leading-relaxed font-sans">
                   <strong className="font-black text-purple-400 uppercase tracking-wide block mb-1">Değerlendirme Özeti</strong>
                   {report.summaryText}
+                  {report.isAI === false && <p className="mt-2 text-[11px] text-amber-400">Yapay zekâ yanıt vermedi; bu özet kayıtlarından basit kurallarla hesaplandı.</p>}
                 </div>
 
                 {/* Grid items */}
@@ -213,187 +196,13 @@ export default function ReportGenerator({
               </div>
               <h4 className="font-bold text-white text-sm label-font">Özet Henüz Hazırlanmadı</h4>
               <p className="text-xs text-gray-450 max-w-[280px] leading-relaxed">
-                Tüm kilo geçmişinizi, uyku kayıtlarınızı, günlük su ve kalori bütçe verilerinizi analiz eden AI Diyetisyen Raporunu oluşturmak için üstteki butona tıklayın!
+                Öğün, su, uyku ve hareket kayıtlarından yapay zekâ özeti hazırlanır. Kaydın olmayan alana puan verilmez.
               </p>
             </div>
           )}
         </div>
 
-        {/* CLINICAL NOTEBOOK EDIT BOARD RIGHT */}
-        <div className="lg:col-span-5 bg-[#121620] border border-white/5 rounded-3xl p-6 relative overflow-hidden shadow-xl flex flex-col justify-between min-h-[380px]">
-          <div className="absolute right-0 top-0 w-32 h-32 bg-purple-500/5 blur-3xl rounded-full pointer-events-none" />
-
-          <div className="border-b border-white/5 pb-4 mb-4">
-            <h3 className="font-extrabold text-white text-sm uppercase tracking-wider flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-purple-400" /> Diyetisyen Notları
-            </h3>
-            <p className="text-[10px] text-gray-400">Yazdırılacak Rapor İçin Düzenlenebilir Panel</p>
-          </div>
-
-          <div className="flex-1 space-y-4">
-            <textarea
-              className="w-full h-40 bg-[#0F1117] border border-white/10 rounded-2xl p-4 text-xs text-white focus:outline-none focus:border-purple-500 font-sans leading-relaxed tracking-wide shadow-inner resize-none mb-3"
-              value={doctorNotes}
-              onChange={e => setDoctorNotes(e.target.value)}
-              placeholder="Yazdırılacak rapora eklemek istediğiniz sağlık ve beslenme notlarını buraya yazın..."
-            />
-
-            <button
-              onClick={triggerPrint}
-              disabled={!report}
-              className="w-full py-3.5 bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-450 hover:to-indigo-550 text-white font-extrabold text-xs uppercase tracking-wider rounded-xl shadow-md cursor-pointer transition-all flex items-center justify-center gap-1.5 disabled:opacity-40"
-            >
-              <Printer className="w-4 h-4" /> Raporu PDF / Yazıcıya Gönder
-            </button>
-          </div>
-        </div>
       </div>
-
-      {/* PRINT-READY MASTER DOCUMENT WRAPPER */}
-      <div id="print-document-area" className="bg-[#121620] border border-white/5 rounded-3xl p-8 shadow-2xl relative overflow-hidden max-w-4xl mx-auto space-y-8 print:p-0 print:border-none print:shadow-none print:text-black">
-        {/* Document Header */}
-        <div className="border-b-2 border-emerald-500/10 pb-6 flex flex-col sm:flex-row justify-between items-start gap-4">
-          <div>
-            <span className="text-[9px] bg-emerald-500/10 text-emerald-400 px-2.5 py-1 rounded-full font-mono font-bold uppercase tracking-wider print:text-xs">
-              YEMEKGYM SAĞLIK ÖZETİ
-            </span>
-            <h2 className="text-2xl font-black text-white mt-1 leading-tight uppercase font-sans tracking-wide print:text-black">
-              Beslenme ve Aktivite Özeti
-            </h2>
-            <p className="text-xs text-gray-450 mt-1 font-mono">Veri Kayıt Tarihi: {new Date().toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' })}</p>
-          </div>
-
-          <div className="text-left sm:text-right font-mono text-[10px] text-gray-400 space-y-1">
-            <strong>Hazırlayan:</strong>
-            <p className="print:text-black">YemekGym yapay zekâ</p>
-          </div>
-        </div>
-
-        {/* User Stats Grid Info */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pb-4">
-          <div className="bg-[#0A0C10]/45 p-4 rounded-xl border border-white/5 print:border-black/10 print:bg-transparent">
-            <span className="text-[9px] text-gray-500 uppercase font-mono font-extrabold block">Biyometrik Sahip</span>
-            <span className="text-sm font-black text-white block mt-1 print:text-black">{username}</span>
-          </div>
-          <div className="bg-[#0A0C10]/45 p-4 rounded-xl border border-white/5 print:border-black/10 print:bg-transparent">
-            <span className="text-[9px] text-gray-500 uppercase font-mono font-extrabold block">Mevcut Ağırlık</span>
-            <span className="text-sm font-black text-white block mt-1 print:text-black">{currentWeight} kg</span>
-          </div>
-          <div className="bg-[#0A0C10]/45 p-4 rounded-xl border border-white/5 print:border-black/10 print:bg-transparent">
-            <span className="text-[9px] text-gray-500 uppercase font-mono font-extrabold block">Öğün Kalori Hedefi</span>
-            <span className="text-sm font-black text-white block mt-1 print:text-black">{calorieGoal} kcal</span>
-          </div>
-          <div className="bg-[#0A0C10]/45 p-4 rounded-xl border border-white/5 print:border-black/10 print:bg-transparent">
-            <span className="text-[9px] text-gray-500 uppercase font-mono font-extrabold block">Genel Durum</span>
-            <span className="text-sm font-black text-emerald-400 block mt-1 print:text-black">Aktif Analiz</span>
-          </div>
-        </div>
-
-        {/* Caloric Intake and Nutrients Flow Tables */}
-        <div className="space-y-4">
-          <h3 className="text-xs font-black text-white uppercase tracking-wider font-mono border-b border-white/5 pb-2 print:text-black print:border-black/10">
-            📊 Bugün Alınan / Yakılan Öğün Listesi
-          </h3>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Foods table */}
-            <div className="space-y-2">
-              <span className="text-[10px] text-gray-500 font-bold uppercase tracking-widest font-mono">Yemek Tüketimleri</span>
-              {foodLogs.length > 0 ? (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs text-gray-300 font-mono print:text-black">
-                    <thead>
-                      <tr className="border-b border-white/5 print:border-black/10 text-[9px] text-gray-500 uppercase">
-                        <th className="py-2">Öğe Adı</th>
-                        <th className="py-2 text-right">Miktar / Kcal</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {foodLogs.map(item => (
-                        <tr key={item.id} className="border-b border-white/5 print:border-black/10">
-                          <td className="py-2 font-sans">{item.name}</td>
-                          <td className="py-2 text-right text-emerald-400 print:text-black font-extrabold">{item.calories} kcal</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <p className="text-xs text-gray-500 italic pb-5">Bugün henüz bir yemek kaydı eklenmedi.</p>
-              )}
-            </div>
-
-            {/* Exercises table */}
-            <div className="space-y-2">
-              <span className="text-[10px] text-gray-500 font-bold uppercase tracking-widest font-mono">Yapılan Antrenmanlar</span>
-              {exerciseLogs.length > 0 ? (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs text-gray-300 font-mono print:text-black">
-                    <thead>
-                      <tr className="border-b border-white/5 print:border-black/10 text-[9px] text-gray-500 uppercase">
-                        <th className="py-2">Egzersiz / Süre</th>
-                        <th className="py-2 text-right">Yakılan</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {exerciseLogs.map(item => (
-                        <tr key={item.id} className="border-b border-white/5 print:border-black/10">
-                          <td className="py-2 font-sans">{item.name} ({item.duration} dk)</td>
-                          <td className="py-2 text-right text-rose-450 text-rose-400 print:text-black font-extrabold">{item.caloriesBurned} kcal</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <p className="text-xs text-gray-500 italic pb-5">Bugün henüz bir egzersiz kaydı eklenmedi.</p>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Doctor clinical comments */}
-        <div className="bg-[#0A0C10]/45 p-6 rounded-2xl border border-white/5 space-y-3 print:bg-transparent print:border-black/10">
-          <h3 className="text-xs font-black text-white uppercase tracking-wider font-mono flex items-center gap-1.5 print:text-black">
-            📋 Değerlendirme ve Notlar
-          </h3>
-          <p className="text-xs text-gray-300 leading-relaxed font-sans whitespace-pre-line print:text-black">
-            {doctorNotes}
-          </p>
-        </div>
-
-        {/* Clinical signature field */}
-        <div className="flex justify-end pt-10">
-          <div className="w-64 text-center text-xs text-gray-500 font-mono">
-            <div className="border-t border-dashed border-white/10 pt-4 print:border-black/20" />
-            <span className="font-extrabold block text-white print:text-black">Diyetisyen / Hekim Notu</span>
-            <span className="text-[10px] text-gray-500 block mt-0.5">Bu özet yapay zekâ ile hazırlanır; tıbbi teşhis değildir.</span>
-          </div>
-        </div>
-
-      </div>
-
-      <style>{`
-        @media print {
-          /* Print Styling Overrides */
-          body {
-            background-color: #ffffff !important;
-            color: #000000 !important;
-          }
-          .no-print {
-            display: none !important;
-          }
-          #print-document-area {
-            background-color: #ffffff !important;
-            color: #000000 !important;
-            border: none !important;
-            max-width: 100% !important;
-            padding: 0 !important;
-            box-shadow: none !important;
-          }
-        }
-      `}</style>
-
     </div>
   );
 }

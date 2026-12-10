@@ -103,10 +103,10 @@ export default function SmartFridgePlanner({ onAddRecipeToSuggested }: SmartFrid
         const generatedRecipe: Recipe = {
           recipeName: data.recipe.recipeName || 'AI Sağlıklı Yemek',
           prepTime: data.recipe.prepTime || '20 Dakika',
-          calories: Number(data.recipe.calories) || 350,
-          protein: Number(data.recipe.protein) || 20,
-          carbs: Number(data.recipe.carbs) || 30,
-          fat: Number(data.recipe.fat) || 12,
+          calories: Number(data.recipe.calories) || 0,
+          protein: Number(data.recipe.protein) || 0,
+          carbs: Number(data.recipe.carbs) || 0,
+          fat: Number(data.recipe.fat) || 0,
           ingredients: data.recipe.ingredients || selectedIngredients,
           steps: data.recipe.steps || ['Malzemeleri karıştırın ve pişirin.'],
           tips: data.recipe.tips || 'Yavaş yiyerek sindirimi kolaylaştırın.'
@@ -125,6 +125,8 @@ export default function SmartFridgePlanner({ onAddRecipeToSuggested }: SmartFrid
         setRecipeResult(generatedRecipe);
         setNutritionTip(data.recipe.tips || 'Öğününüzün yanında bir bardak su içmeyi unutmayın.');
         onAddRecipeToSuggested(generatedRecipe);
+      } else {
+        toast.error(data.error || 'Tarif şu an hazırlanamadı. Biraz sonra tekrar dene.');
       }
     } catch (e: any) {
       console.error(e);
@@ -452,6 +454,7 @@ export default function SmartFridgePlanner({ onAddRecipeToSuggested }: SmartFrid
                       referrerPolicy="no-referrer"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#121620] via-transparent to-transparent opacity-80" />
+                    <span className="absolute bottom-2 right-2 rounded-md bg-black/70 px-2 py-0.5 text-[10px] text-white">Temsili görsel</span>
                   </div>
                 )}
 

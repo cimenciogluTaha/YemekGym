@@ -45,7 +45,7 @@ export default function FitnessTab({ onLogWorkout, onStartWorkout, triggerNotifi
       });
       if (data.workout) {
         setPlan(data.workout);
-        triggerNotification('⚡ Sana özel antrenman programın hazır!');
+        triggerNotification(data.isAI === false ? 'Yapay zekâ yanıt vermedi. Sana özel değil, hazır bir program gösteriliyor.' : '⚡ Sana özel antrenman programın hazır!');
       } else {
         setError(data.error || 'Plan türetilemedi. Lütfen daha sonra tekrar deneyiniz.');
       }
