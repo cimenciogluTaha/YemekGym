@@ -6,12 +6,12 @@
   --a: calc(90deg + var(--p) * 135deg);
   position: relative; flex-shrink: 0; display: block; cursor: pointer; touch-action: none; user-select: none;
   width: calc(var(--k) + var(--travel) + var(--gap) * 2); height: calc(var(--k) + var(--gap) * 2);
-  border-radius: 1.125rem; -webkit-tap-highlight-color: transparent; view-transition-name: theme-switch;
+  border-radius: 1.125rem; -webkit-tap-highlight-color: transparent;
 }
 .tsw--sm {
   --k: 2rem; --gap: .1875rem; --travel: 2rem; --lx: 0px; --ly: calc(var(--x) * var(--travel)); --a: calc(var(--p) * 180deg);
   width: calc(var(--k) + var(--gap) * 2); height: calc(var(--k) + var(--travel) + var(--gap) * 2);
-  border-radius: .875rem; view-transition-name: theme-switch-sm;
+  border-radius: .875rem;
 }
 .tsw:focus-visible { outline: 2px solid #7C8CFF; outline-offset: 3px; }
 .tsw span, .tsw canvas { position: absolute; pointer-events: none; }
@@ -39,6 +39,6 @@
 
 /* Tema değişince sayfa yumuşak geçer; düğme kendi hareketini sürdürür */
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .38s; animation-timing-function: ease-in-out; }
-::view-transition-old(theme-switch), ::view-transition-old(theme-switch-sm) { display: none; }
-::view-transition-new(theme-switch), ::view-transition-new(theme-switch-sm) { animation: none; }
+::view-transition-old(theme-switch) { display: none; }
+::view-transition-new(theme-switch) { animation: none; }
 @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }

@@ -87,6 +87,12 @@ export default function ThemeSwitch({
     ro.observe(el);
     const v = s.current, vertical = size === 'sm';
     let id = -1, from = 0, start = 0, travel = 1, moved = false, dragEnd = 0;
+    const change = (next: boolean) => {
+      // Aynı anda birden çok düğme görünebilir; geçiş adı tekil olmalı, yoksa tarayıcı geçişi atlar
+      document.querySelectorAll<HTMLElement>('.tsw').forEach((b) => b.style.setProperty('view-transition-name', b === el ? 'theme-switch' : 'none'));
+      tap('medium');
+      latest.current.onChange(next ? 'dark' : 'light');
+    };
     const at = (e: PointerEvent) => (vertical ? e.clientY : e.clientX);
     const down = (e: PointerEvent) => {
       // Alttaki sayfanın sürüklenmesi başlamasın
@@ -115,13 +121,12 @@ export default function ThemeSwitch({
       const next = e.type === 'pointerup' ? v.pos > 0.5 : latest.current.dark;
       v.target = next ? 1 : 0;
       run();
-      if (next !== latest.current.dark) { tap('medium'); latest.current.onChange(next ? 'dark' : 'light'); }
+      if (next !== latest.current.dark) change(next);
     };
     const click = () => {
       // Sürükleme bitince tarayıcının gönderdiği tıklama temayı geri çevirmesin (klavye ve ekran okuyucu etkilenmez)
       if (dragEnd && performance.now() - dragEnd < 300) { dragEnd = 0; return; }
-      tap('medium');
-      latest.current.onChange(latest.current.dark ? 'light' : 'dark');
+      change(!latest.current.dark);
     };
     el.addEventListener('pointerdown', down);
     el.addEventListener('pointermove', move);
