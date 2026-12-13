@@ -27,6 +27,8 @@ import toast from 'react-hot-toast';
 import LiquidNav from './LiquidNav';
 import ThemeSwitch from './micro/ThemeSwitch';
 import HoldToDelete from './micro/HoldToDelete';
+import PastDayLog from './PastDayLog';
+import DrinksCard from './DrinksCard';
 import { hasValidConsent } from '../utils/account';
 
 // Modular Healthy living child tabs
@@ -443,22 +445,32 @@ export default function MainLayout() {
   };
 
   // Delete log items
+  // Silinen kayıt 5 sn boyunca "Geri al" ile eski yerine döner
+  const undoToast = (msg: string, restore: () => void) => toast((tt) => (
+    <span className="flex items-center gap-3 text-sm">
+      <span className="min-w-0">{msg}</span>
+      <button type="button" className="shrink-0 font-bold text-emerald-500 cursor-pointer" onClick={() => { restore(); tap('light'); toast.dismiss(tt.id); }}>Geri al</button>
+    </span>
+  ), { duration: 5000, id: 'undo-delete' });
+
   const handleDeleteFoodLog = (id: string) => {
-    const deleted = dailyLog.foodLogs.find(f => f.id === id);
+    const idx = dailyLog.foodLogs.findIndex(f => f.id === id);
+    const deleted = dailyLog.foodLogs[idx];
     setDailyLog(prev => ({
       ...prev,
       foodLogs: prev.foodLogs.filter(item => item.id !== id)
     }));
-    if (deleted) triggerNotification(`🗑️ "${deleted.name}" besin kaydı silindi.`);
+    if (deleted) undoToast(t('"{name}" silindi.', { name: deleted.name }), () => setDailyLog(prev => prev.foodLogs.some(f => f.id === id) ? prev : { ...prev, foodLogs: [...prev.foodLogs.slice(0, idx), deleted, ...prev.foodLogs.slice(idx)] }));
   };
 
   const handleDeleteExerciseLog = (id: string) => {
-    const deleted = dailyLog.exerciseLogs.find(e => e.id === id);
+    const idx = dailyLog.exerciseLogs.findIndex(e => e.id === id);
+    const deleted = dailyLog.exerciseLogs[idx];
     setDailyLog(prev => ({
       ...prev,
       exerciseLogs: prev.exerciseLogs.filter(item => item.id !== id)
     }));
-    if (deleted) triggerNotification(`🗑️ "${deleted.name}" egzersiz kaydı silindi.`);
+    if (deleted) undoToast(t('"{name}" silindi.', { name: deleted.name }), () => setDailyLog(prev => prev.exerciseLogs.some(e => e.id === id) ? prev : { ...prev, exerciseLogs: [...prev.exerciseLogs.slice(0, idx), deleted, ...prev.exerciseLogs.slice(idx)] }));
   };
 
   // Kalori hedefi değişince buluttaki profile de yaz: profili onaylı hesaplarda açılışta
@@ -1247,26 +1259,23 @@ export default function MainLayout() {
                       {/* Food logs list */}
                       <AnimatePresence initial={false}>
                       {dailyLog.foodLogs.map((item) => (
-                        <motion.div key={item.id} layout initial={{ opacity: 0, y: -10, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, x: 48, transition: { duration: 0.2 } }} transition={{ type: 'spring', stiffness: 420, damping: 34 }} className="bg-[#1A1D25] p-3 rounded-xl border border-white/5 flex items-center justify-between hover:border-emerald-500/20 transition-colors">
-                          <div className="flex items-center gap-3">
+                        <motion.div key={item.id} layout drag="x" dragDirectionLock dragConstraints={{ left: 0, right: 0 }} dragElastic={{ left: 0.5, right: 0 }} dragSnapToOrigin onDragEnd={(_, i) => { if (i.offset.x < -110 || i.velocity.x < -700) { tap('medium'); handleDeleteFoodLog(item.id); } }} data-no-swipe style={{ touchAction: 'pan-y' }} initial={{ opacity: 0, y: -10, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, x: -64, transition: { duration: 0.2 } }} transition={{ type: 'spring', stiffness: 420, damping: 34 }} className="bg-[#1A1D25] p-3 rounded-xl border border-white/5 flex items-center justify-between hover:border-emerald-500/20 transition-colors">
+                          <div className="flex items-center gap-3 min-w-0">
                             <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400 shrink-0">
                               <Apple className="w-4 h-4" />
                             </div>
-                            <div>
-                              <p className="text-sm font-semibold text-white">{item.name}</p>
-                              <div className="flex gap-2 text-[10px] text-gray-500">
+                            <div className="min-w-0">
+                              <p className="text-sm font-semibold text-white truncate">{item.name}</p>
+                              <div className="flex flex-wrap gap-x-1.5 text-[10px] text-gray-500 whitespace-nowrap">
                                 <span>{item.time}</span>
-                                <span>•</span>
-                                <span>P: {item.protein}g</span>
-                                <span>•</span>
-                                <span>K: {item.carbs}g</span>
-                                <span>•</span>
-                                <span>Y: {item.fat}g</span>
+                                <span>· P {item.protein}g</span>
+                                <span>· K {item.carbs}g</span>
+                                <span>· Y {item.fat}g</span>
                               </div>
                             </div>
                           </div>
-                          <div className="flex items-center gap-3">
-                            <span className="text-sm font-bold text-emerald-400">+{item.calories} Kcal</span>
+                          <div className="flex items-center gap-3 shrink-0 pl-2">
+                            <span className="text-sm font-bold text-emerald-400 whitespace-nowrap">+{item.calories} kcal</span>
                             <HoldToDelete onDelete={() => handleDeleteFoodLog(item.id)} />
                           </div>
                         </motion.div>
@@ -1274,9 +1283,10 @@ export default function MainLayout() {
                       </AnimatePresence>
 
                       {/* Exercise logs list */}
+                      <AnimatePresence initial={false}>
                       {dailyLog.exerciseLogs.map((item) => (
-                        <div key={item.id} className="bg-[#1A1D25] p-3 rounded-xl border border-white/5 flex items-center justify-between hover:border-orange-500/20 transition-all">
-                          <div className="flex items-center gap-3">
+                        <motion.div key={item.id} layout drag="x" dragDirectionLock dragConstraints={{ left: 0, right: 0 }} dragElastic={{ left: 0.5, right: 0 }} dragSnapToOrigin onDragEnd={(_, i) => { if (i.offset.x < -110 || i.velocity.x < -700) { tap('medium'); handleDeleteExerciseLog(item.id); } }} data-no-swipe style={{ touchAction: 'pan-y' }} initial={{ opacity: 0, y: -10, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, x: -64, transition: { duration: 0.2 } }} transition={{ type: 'spring', stiffness: 420, damping: 34 }} className="bg-[#1A1D25] p-3 rounded-xl border border-white/5 flex items-center justify-between hover:border-orange-500/20 transition-colors">
+                          <div className="flex items-center gap-3 min-w-0">
                             <div className="w-8 h-8 rounded-lg bg-orange-500/10 flex items-center justify-center text-orange-400 shrink-0">
                               <Dumbbell className="w-4 h-4" />
                             </div>
@@ -1290,19 +1300,23 @@ export default function MainLayout() {
                             </div>
                           </div>
                           <div className="flex items-center gap-3">
-                            <span className="text-sm font-bold text-orange-400">~{item.caloriesBurned} Kcal</span>
+                            <span className="text-sm font-bold text-orange-400 whitespace-nowrap">~{item.caloriesBurned} kcal</span>
                             <HoldToDelete onDelete={() => handleDeleteExerciseLog(item.id)} />
                           </div>
-                        </div>
+                        </motion.div>
                       ))}
+                      </AnimatePresence>
                     </div>
                   )}
                 </div>
 
+                <DrinksCard foods={dailyLog.foodLogs} />
+                <PastDayLog />
+
                 <div className="mt-6 flex flex-wrap gap-3 items-center justify-between bg-emerald-500/5 p-4 rounded-2xl border border-emerald-500/10">
                   <div className="flex items-center gap-2">
                     <Info className="w-4 h-4 text-emerald-400 shrink-0" />
-                    <p className="text-xs text-gray-300">Net Kalori Dengesi: <b className="text-white">{(totalCaloriesEarned - totalCaloriesBurned)} Kcal</b></p>
+                    <p className="text-xs text-gray-300">Net Kalori Dengesi: <b className="text-white">{(totalCaloriesEarned - totalCaloriesBurned)} kcal</b>{' · '}{caloriesRemaining > 0 ? t('hedefe {n} kcal kaldı', { n: caloriesRemaining }) : t('hedefe ulaştın')}</p>
                   </div>
                   <button 
                     type="button"
@@ -1311,7 +1325,7 @@ export default function MainLayout() {
                     }}
                     className="text-xs bg-emerald-500 hover:bg-emerald-600 text-black px-4 py-3 rounded-xl font-bold transition-all cursor-pointer"
                   >
-                    + Log Yemek / Egzersiz
+                    + Yemek / Egzersiz ekle
                   </button>
                 </div>
 

@@ -11,7 +11,7 @@ import { tap } from '../utils/native';
 import { shareCard } from '../utils/shareCard';
 const RecipeBuilder = lazy(() => import('./RecipeBuilder'));
 import { getTemplates, saveTemplate, deleteTemplate, templateKcal, type MealTemplate } from '../utils/mealTemplates';
-import { LOCALE } from '../i18n';
+import { LOCALE, t } from '../i18n';
 import Skeleton from './micro/Skeleton';
 import { useCountUp } from './Liquid';
 
@@ -64,6 +64,7 @@ export function StreaksCard() {
             <div>
               <p className="text-2xl font-extrabold text-white leading-none"><CountUp value={it.s.count} /><span className="text-xs font-semibold text-gray-500 ml-1">gün</span></p>
               <p className="text-[11px] text-gray-400 mt-1">{it.label}{it.s.today ? ' · bugün ✓' : ''}</p>
+              {it.s.protected > 0 && <p className="text-[10px] text-sky-400 mt-0.5" title="7 günde 1 kaçırılan gün seriyi bozmaz">🛡️ {t('{n} koruma kullanıldı', { n: it.s.protected })}</p>}
             </div>
           </div>
         ))}

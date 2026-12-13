@@ -4,7 +4,8 @@
  * Kayıtlar önce cihazda (localStorage) tutulur; internet yokken de çalışır,
  * bağlantı gelince buluta yazılır.
  */
-import { doc, getDocs, setDoc, collection, query, where, documentId } from 'firebase/firestore';
+import { doc, getDoc, getDocs, setDoc, collection, query, where, documentId } from 'firebase/firestore';
+import { chain } from './streakCore';
 import { db } from '../firebase';
 import { loadHistory } from './health';
 import type { DailyLog, FoodLogItem } from '../types';
@@ -84,15 +85,16 @@ export function factsFor(date: string): DayFacts {
 
 export type StreakKind = 'logged' | 'waterGoalMet' | 'proteinGoalMet' | 'stepsGoalMet';
 
-/** Bugünden geriye kesintisiz gün sayısı. Bugün henüz tamamlanmadıysa dünden başlar. */
-export function streak(kind: StreakKind, max = 365): { count: number; today: boolean } {
-  const today = factsFor(daysAgo(0))[kind];
-  let count = today ? 1 : 0;
-  for (let i = 1; i < max; i++) {
-    if (!factsFor(daysAgo(i))[kind]) break;
-    count++;
-  }
-  return { count, today };
+/**
+ * Bugünden geriye kesintisiz gün sayısı. Bugün henüz tamamlanmadıysa dünden başlar.
+ * Kayıt serisinde 7 günde 1 kaçırılan gün seriyi bozmaz (sayıya eklenmez; `protected` kaç kez kullanıldığını söyler).
+ */
+export function streak(kind: StreakKind, max = 365): { count: number; today: boolean; protected: number } {
+  const memo = new Map<number, boolean>();
+  const met = (i: number) => { if (!memo.has(i)) memo.set(i, !!factsFor(daysAgo(i))[kind]); return memo.get(i)!; };
+  const today = met(0);
+  const r = chain(met, today ? 0 : 1, max, kind === 'logged');
+  return { count: r.count, today, protected: r.protected };
 }
 
 export function bestLoggedDays(window = 60): number {
@@ -246,6 +248,33 @@ function cleanLog(log: DailyLog): DailyLog {
 export async function pushLog(uid: string, log: DailyLog): Promise<void> {
   if (!uid || !/^\d{4}-\d{2}-\d{2}$/.test(log.date)) return;
   await setDoc(doc(db, 'users', uid, 'logs', log.date), { ...cleanLog(log), updatedAt: Date.now() });
+}
+
+const byId = <T extends { id: string }>(a: T[] = [], b: T[] = []) => {
+  const seen = new Set(a.map((x) => x.id));
+  return [...a, ...b.filter((x) => !seen.has(x.id))];
+};
+
+/**
+ * Geçmiş bir günün kaydını değiştirir (son 7 gün). Başka cihazda girilmiş kayıtlar ezilmesin diye
+ * önce buluttaki sürüm okunup cihazdakiyle birleştirilir; internet yoksa cihazdaki kullanılır.
+ */
+export async function editPastDay(uid: string | null, date: string, change: (log: DailyLog) => DailyLog): Promise<DailyLog> {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date >= daysAgo(0) || date < daysAgo(7)) throw new Error('Yalnızca son 7 güne eklenebilir.');
+  let base: DailyLog = readLog(date) ?? { date, waterLimit: 2500, waterConsumed: 0, calorieGoal: 2000, stepsGoal: 10000, stepsCount: 0, foodLogs: [], exerciseLogs: [] };
+  if (uid) {
+    try {
+      const snap = await getDoc(doc(db, 'users', uid, 'logs', date));
+      if (snap.exists()) {
+        const { updatedAt, ...r } = snap.data() as any;
+        base = { ...r, ...base, foodLogs: byId(base.foodLogs, r.foodLogs), exerciseLogs: byId(base.exerciseLogs, r.exerciseLogs), waterConsumed: Math.max(base.waterConsumed || 0, r.waterConsumed || 0) };
+      }
+    } catch { /* çevrimdışı: cihazdaki kayıtla devam */ }
+  }
+  const next = { ...change({ ...base, date }), date };
+  localStorage.setItem(`vitacore_log_${date}`, JSON.stringify(next));
+  if (uid) pushLog(uid, next).catch(() => { /* bağlantı gelince Firestore gönderir */ });
+  return next;
 }
 
 const itemCount = (l: DailyLog | null) => (l?.foodLogs?.length || 0) + (l?.exerciseLogs?.length || 0) + (l?.waterConsumed ? 1 : 0);

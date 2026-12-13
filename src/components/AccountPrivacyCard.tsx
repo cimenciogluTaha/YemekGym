@@ -1,14 +1,36 @@
 // Profil > Hesap ve gizlilik: metinler ve hesabın kalıcı silinmesi (KVKK m.7, Google Play şartı)
 import { t } from '../i18n';
 import { useState } from 'react';
-import { ShieldCheck, Trash2, FileText } from 'lucide-react';
+import { ShieldCheck, Trash2, FileText, Download } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { KVKK_URL, PRIVACY_URL, deleteAccountAndData } from '../utils/account';
+import { auth } from '../firebase';
+import { pullLogs } from '../utils/logStore';
+import { readWeights } from '../utils/weightLog';
+import { CSV_HEADER, allLogs, buildCsv } from '../utils/exportData';
+import { isShareCancel, shareFile } from '../utils/shareFile';
 
 export default function AccountPrivacyCard() {
   const [step, setStep] = useState<0 | 1>(0);
   const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState(false);
+  const [exporting, setExporting] = useState(false);
+
+  // Kayıtların tablo dosyası: önce hesaptaki son 1 yıl cihaza alınır, dosya telefonda hazırlanır
+  const exportCsv = async () => {
+    setExporting(true);
+    try {
+      const uid = auth.currentUser?.uid;
+      if (uid) await pullLogs(uid, 365).catch(() => { /* çevrimdışı: cihazdakiler */ });
+      const weights = readWeights().filter((w) => w.iso && Number.isFinite(w.weight)).map((w) => ({ iso: w.iso!, kg: w.weight }));
+      const csv = buildCsv(allLogs(), weights, CSV_HEADER.map((h) => t(h)), { food: t('Öğün'), exercise: t('Egzersiz'), day: t('Gün'), weight: t('Tartı') });
+      const d = new Date();
+      const name = `yemekgym-kayitlar-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.csv`;
+      await shareFile(name, new TextEncoder().encode(csv), 'text/csv', t('YemekGym kayıtlarım'));
+    } catch (e: any) {
+      if (!isShareCancel(e)) toast.error('Dosya hazırlanamadı. Tekrar dene.');
+    } finally { setExporting(false); }
+  };
 
   const remove = async () => {
     setBusy(true);
@@ -35,6 +57,16 @@ export default function AccountPrivacyCard() {
           <FileText className="w-3.5 h-3.5" /> Gizlilik Politikası
         </a>
       </div>
+
+      <button
+        type="button"
+        onClick={exportCsv}
+        disabled={exporting}
+        className="w-full py-3 rounded-xl bg-white/5 text-gray-200 font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+      >
+        <Download className="w-4 h-4" /> {exporting ? 'Hazırlanıyor…' : 'Kayıtlarımı indir (tablo)'}
+      </button>
+      <p className="text-[11px] text-gray-500 -mt-2">Öğün, egzersiz, su, adım ve tartı kayıtların (hesabındaki son 1 yıl). Excel ve Google E-Tablolar açar.</p>
 
       {step === 0 ? (
         <button

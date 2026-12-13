@@ -56,43 +56,6 @@ Bir güvenlik açığı bulursan lütfen herkese açık bir issue açmak yerine 
 
 ---
 
-## Teknolojiler
-
-| Katman | Kullanılan |
-|---|---|
-| Arayüz | React 19, TypeScript, Vite, Tailwind CSS, Motion |
-| Mobil | Capacitor (Android), PWA |
-| Veri ve kimlik | Firebase Authentication, Cloud Firestore, Cloud Messaging |
-| Sunucu | Vercel sunucusuz fonksiyonlar |
-| Yapay zekâ | Google Gemini, Groq (yedek sağlayıcı) |
-| Besin verisi | USDA FoodData Central, Open Food Facts |
-
----
-
-## Yerelde çalıştırma
-
-Gereksinimler: Node.js 20+, bir Firebase projesi (Authentication + Firestore) ve en az bir yapay zekâ anahtarı (Gemini ya da Groq, ikisinin de ücretsiz katmanı var).
-
-```bash
-git clone https://github.com/cimenciogluTaha/YemekGym.git
-cd YemekGym
-npm install
-cp .env.example .env   # değerleri kendi anahtarlarınla doldur
-npm run dev            # http://localhost:3000
-```
-
-> `.env` dosyası Git'e eklenmez; anahtarlarını asla commit etme. Değişkenlerin açıklamaları `.env.example` içindedir.
-
-| Komut | Ne yapar |
-|---|---|
-| `npm run dev` | Geliştirme sunucusu |
-| `npm run build` | Üretim derlemesi |
-| `npm run lint` | TypeScript tip kontrolü |
-| `npm test` | Birim testleri |
-| `npm run test:rules` | Firestore güvenlik kuralı testleri (Firebase emülatörü gerekir) |
-
----
-
 ## Lisans
 
 [MIT](LICENSE) © Taha Çimencioğlu
