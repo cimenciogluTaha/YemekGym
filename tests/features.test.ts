@@ -54,3 +54,12 @@ test('tablo dosyası: başlık, ayraç, tırnak ve sıralama', () => {
   assert.match(bad, /;"'=HYPERLINK\(""http:\/\/x""\)";/);
   assert.match(bad, /^\uFEFF[^\n]*\r\n2026-12-03;'-1;/);
 });
+
+import { compareWeeks } from '../src/utils/streakCore';
+test('haftalık karşılaştırma yalnızca gerçek kayıtlardan', () => {
+  const d = (logged: boolean, kcal = 0) => ({ logged, kcal });
+  const a = compareWeeks([d(true, 2000), d(true, 1800), d(false), d(true, 2200), d(false), d(true, 2000), d(true, 2000), d(true, 1500), d(false), d(true, 2500), d(false), d(false), d(false), d(false)]);
+  assert.deepEqual(a, { now: { days: 5, avgKcal: 2000 }, prev: { days: 2, avgKcal: 2000 }, diffDays: 3 });
+  const b = compareWeeks([d(true, 1000), ...Array(13).fill(d(false))]);
+  assert.deepEqual(b, { now: { days: 1, avgKcal: 1000 }, prev: null, diffDays: null });
+});

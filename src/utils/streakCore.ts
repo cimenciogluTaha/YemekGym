@@ -12,3 +12,13 @@ export function chain(met: (i: number) => boolean, start: number, max: number, p
   }
   return { count, protected: used };
 }
+
+/** Son 7 gün ile önceki 7 günü karşılaştırır. Yalnızca kayıtlı günler sayılır; önceki haftada hiç kayıt yoksa karşılaştırma yapılmaz. */
+export function compareWeeks(days: { logged: boolean; kcal: number }[]) {
+  const sum = (a: { logged: boolean; kcal: number }[]) => {
+    const l = a.filter((d) => d.logged);
+    return { days: l.length, avgKcal: l.length ? Math.round(l.reduce((s, d) => s + d.kcal, 0) / l.length) : null };
+  };
+  const now = sum(days.slice(0, 7)), prev = sum(days.slice(7, 14));
+  return { now, prev: prev.days ? prev : null, diffDays: prev.days ? now.days - prev.days : null };
+}

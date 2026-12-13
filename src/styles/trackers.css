@@ -89,7 +89,7 @@ html.theme-sage .macro-fat { --w-accent: #A23446; --w-top: #EE97A0; --w-deep: #C
   35% { filter: drop-shadow(0 0 14px var(--w-accent, #4FD09B)); transform: scale(1.06); }
   100% { filter: drop-shadow(0 0 0 transparent); transform: scale(1); }
 }
-.vessel--hit { animation: goal-hit .9s cubic-bezier(.3, .7, .4, 1); }
+.vessel--hit, .ring-hit { animation: goal-hit .9s cubic-bezier(.3, .7, .4, 1); }
 
 /* Grafikler ilk açılışta çizilerek gelir */
 @keyframes bar-grow { from { transform: scaleY(0); } }
@@ -105,6 +105,6 @@ html.theme-sage .macro-fat { --w-accent: #A23446; --w-top: #EE97A0; --w-deep: #C
 html:not(.dark) .skel-bar { background-image: linear-gradient(90deg, rgb(0 0 0 / .05) 25%, rgb(0 0 0 / .1) 50%, rgb(0 0 0 / .05) 75%); }
 
 @media (prefers-reduced-motion: reduce) {
-  .vessel--hit, .bar-grow, .line-reveal, .dot-in { animation: none; }
+  .vessel--hit, .ring-hit, .bar-grow, .line-reveal, .dot-in { animation: none; }
   .skel-bar { animation: none; }
 }

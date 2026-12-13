@@ -776,6 +776,19 @@ export default function MainLayout() {
     return () => window.removeEventListener(RAMADAN_EVENT, on);
   }, []);
   const caloriesRemaining = Math.max(0, effectiveCalorieGoal - totalCaloriesEarned);
+  // Kalori hedefine bu eklemeyle ulaşıldıysa (hedefin %95–110'u) halka bir kez parlar
+  const ringRef = useRef<SVGSVGElement>(null);
+  const prevEaten = useRef(totalCaloriesEarned);
+  useEffect(() => {
+    const before = prevEaten.current; prevEaten.current = totalCaloriesEarned;
+    const lo = effectiveCalorieGoal * 0.95, hi = effectiveCalorieGoal * 1.1;
+    if (effectiveCalorieGoal > 0 && before < lo && totalCaloriesEarned >= lo && totalCaloriesEarned <= hi && ringRef.current) {
+      const el = ringRef.current;
+      el.classList.remove('ring-hit'); void el.getBoundingClientRect(); el.classList.add('ring-hit');
+      tap('success');
+      toast.success(t('Günlük kalori hedefine ulaştın.'), { id: 'kcal-goal' });
+    }
+  }, [totalCaloriesEarned, effectiveCalorieGoal]);
   const calorieProgressPercentage = Math.min(100, Math.round((totalCaloriesEarned / effectiveCalorieGoal) * 100));
 
   // Akıllı hatırlatmalar: protein açığı ve adım durumuna göre akşam bildirimlerini güncelle
@@ -1164,7 +1177,7 @@ export default function MainLayout() {
                 </h3>
 
                 <div className="relative flex items-center justify-center">
-                  <svg className="w-40 h-40 transform -rotate-90">
+                  <svg ref={ringRef} onAnimationEnd={(e) => e.currentTarget.classList.remove('ring-hit')} className="w-40 h-40 transform -rotate-90">
                     <circle cx="80" cy="80" r="74" stroke="currentColor" strokeWidth="6" fill="transparent" className="text-gray-800" />
                     <circle cx="80" cy="80" r="74" stroke="currentColor" strokeWidth="8" fill="transparent" strokeDasharray={circumference * 1.3} strokeDashoffset={strokeDashoffset * 1.3} className="text-emerald-500 transition-all duration-700" />
                   </svg>

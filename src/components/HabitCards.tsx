@@ -3,11 +3,12 @@ import { Flame, Droplets, Beef, Footprints, NotebookPen, Zap, RotateCcw, Plus, C
 import toast from 'react-hot-toast';
 import { useNutrition } from '../contexts/NutritionContext';
 import {
-  streak, computeBadges, takeNewBadges, frequentFoods, yesterdayFoods, lastWeekRange, weekSummary,
+  streak, readLog, daysAgo, factsFor, computeBadges, takeNewBadges, frequentFoods, yesterdayFoods, lastWeekRange, weekSummary,
   type FrequentFood,
 } from '../utils/logStore';
 import { callAI } from '../utils/aiClient';
 import { tap } from '../utils/native';
+import { compareWeeks } from '../utils/streakCore';
 import { shareCard } from '../utils/shareCard';
 const RecipeBuilder = lazy(() => import('./RecipeBuilder'));
 import { getTemplates, saveTemplate, deleteTemplate, templateKcal, type MealTemplate } from '../utils/mealTemplates';
@@ -47,6 +48,10 @@ export function StreaksCard() {
     { label: 'Adım', icon: Footprints, s: data.steps, tint: 'bg-[#E7E1F5] text-[#6D4FC2]' },
   ];
   const unlocked = data.badges.filter(b => b.unlocked).length;
+  const wk = useMemo(() => compareWeeks(Array.from({ length: 14 }, (_, i) => {
+    const l = readLog(daysAgo(i));
+    return { logged: factsFor(daysAgo(i)).logged, kcal: (l?.foodLogs ?? []).reduce((s, f) => s + (Number(f.calories) || 0), 0) };
+  })), [tick]);
 
   return (
     <div className="bg-[#15181F] p-6 rounded-3xl border border-white/5 flex flex-col gap-5">
@@ -69,6 +74,14 @@ export function StreaksCard() {
           </div>
         ))}
       </div>
+
+      {wk.now.days > 0 && (
+        <div className="rounded-2xl bg-black/20 border border-white/5 p-3 text-xs text-gray-300 space-y-1">
+          <p className="font-bold text-white">Son 7 gün</p>
+          <p>{t('{n} gün kayıt', { n: wk.now.days })}{wk.prev ? <> · {wk.diffDays! > 0 ? t('önceki haftadan {n} gün fazla', { n: wk.diffDays! }) : wk.diffDays! < 0 ? t('önceki haftadan {n} gün az', { n: -wk.diffDays! }) : t('önceki haftayla aynı')}</> : null}</p>
+          {wk.now.avgKcal != null && <p>{t('Kayıtlı günlerde ortalama {n} kcal', { n: wk.now.avgKcal.toLocaleString(LOCALE) })}{wk.prev?.avgKcal != null ? ` (${t('önceki hafta {n}', { n: wk.prev.avgKcal.toLocaleString(LOCALE) })})` : ''}</p>}
+        </div>
+      )}
 
       <div className="flex gap-2 overflow-x-auto scrollbar-hidden -mx-1 px-1 pb-1">
         {data.badges.map(b => (
