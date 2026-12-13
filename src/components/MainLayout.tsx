@@ -1245,8 +1245,9 @@ export default function MainLayout() {
                   ) : (
                     <div className="space-y-3 max-h-[250px] overflow-y-auto pr-1">
                       {/* Food logs list */}
+                      <AnimatePresence initial={false}>
                       {dailyLog.foodLogs.map((item) => (
-                        <div key={item.id} className="bg-[#1A1D25] p-3 rounded-xl border border-white/5 flex items-center justify-between hover:border-emerald-500/20 transition-all">
+                        <motion.div key={item.id} layout initial={{ opacity: 0, y: -10, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, x: 48, transition: { duration: 0.2 } }} transition={{ type: 'spring', stiffness: 420, damping: 34 }} className="bg-[#1A1D25] p-3 rounded-xl border border-white/5 flex items-center justify-between hover:border-emerald-500/20 transition-colors">
                           <div className="flex items-center gap-3">
                             <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400 shrink-0">
                               <Apple className="w-4 h-4" />
@@ -1268,8 +1269,9 @@ export default function MainLayout() {
                             <span className="text-sm font-bold text-emerald-400">+{item.calories} Kcal</span>
                             <HoldToDelete onDelete={() => handleDeleteFoodLog(item.id)} />
                           </div>
-                        </div>
+                        </motion.div>
                       ))}
+                      </AnimatePresence>
 
                       {/* Exercise logs list */}
                       {dailyLog.exerciseLogs.map((item) => (

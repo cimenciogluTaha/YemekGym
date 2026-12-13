@@ -52,3 +52,12 @@ test('eski formun hazır değerleri tanınır, gerçek profil karışmaz', async
   assert.equal(looksLikeOldDefaults({ age: 25, gender: 'Erkek', height: 175, weight: 76, targetWeight: 70 }), false);
   assert.equal(looksLikeOldDefaults(null), false);
 });
+
+test('öğün hatırlatması alışkanlığa göre, kayıt azsa sabit saat', async () => {
+  const { mealReminderAt } = await import('../src/utils/mealTiming');
+  const lunch = { from: 11, to: 16, fallback: [13, 30] as [number, number] };
+  assert.deepEqual(mealReminderAt([['12:10'], ['12:20'], ['08:00']], lunch), [13, 30]);
+  assert.deepEqual(mealReminderAt([['08:00', '12:00'], ['12:10'], ['12:20', '19:00'], ['12:40'], []], lunch), [13, 0]);
+  assert.deepEqual(mealReminderAt([['15:40'], ['15:50'], ['15:45'], ['15:30']], lunch), [15, 45]);
+  assert.deepEqual(mealReminderAt([['11:00'], ['11:05'], ['11:00'], ['11:10']], lunch), [12, 0]);
+});

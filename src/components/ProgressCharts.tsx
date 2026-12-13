@@ -211,7 +211,7 @@ export default function ProgressCharts({ currentWeight, onWeightUpdated, dailyLo
         {/* SVG Bezier Line */}
         <div className="relative w-full h-[180px] bg-[#0A0C10]/40 rounded-2xl border border-white/5 p-1 flex items-center justify-center">
           {shown.length >= 2 ? (
-            <svg viewBox="0 0 500 180" className="w-full h-full">
+            <svg viewBox="0 0 500 180" className="w-full h-full line-reveal">
               <defs>
                 {/* Emerald Gradient */}
                 <linearGradient id="emeraldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -356,13 +356,13 @@ export default function ProgressCharts({ currentWeight, onWeightUpdated, dailyLo
                 <div className="flex gap-1 h-full items-end justify-center w-full">
                   {/* Calorie Consumed bar (Green) */}
                   <div 
-                    className="w-2 bg-emerald-500 rounded-t-sm transition-all duration-700 ease-out"
-                    style={{ height: `${consumedHeight}%` }}
+                    className="w-2 bg-emerald-500 rounded-t-sm transition-all duration-700 ease-out bar-grow"
+                    style={{ animationDelay: `${i * 40}ms`, height: `${consumedHeight}%` }}
                   />
                   {/* Calorie Burned bar (Orange) */}
                   <div 
-                    className="w-2 bg-orange-500 rounded-t-sm transition-all duration-700 ease-out"
-                    style={{ height: `${burnedHeight}%` }}
+                    className="w-2 bg-orange-500 rounded-t-sm transition-all duration-700 ease-out bar-grow"
+                    style={{ animationDelay: `${i * 40 + 20}ms`, height: `${burnedHeight}%` }}
                   />
                 </div>
 

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { LiquidSim } from '../utils/liquidSim';
+import { tap } from '../utils/native';
 
 export const reducedMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -116,6 +117,14 @@ export function LiquidVessel({ shape, value, goal, pourUnits = 1, label }: Vesse
     const s = sim.current, p = prev.current;
     prev.current = { value, goal };
     if (!s || (p.value === value && p.goal === goal)) return;
+    // Hedef bu eklemeyle doldu: kap bir kez parlar, telefon titrer
+    if (goal > 0 && p.goal === goal && p.value < goal && value >= goal && ref.current) {
+      const el = ref.current;
+      el.classList.remove('vessel--hit');
+      void el.offsetWidth;
+      el.classList.add('vessel--hit');
+      tap('success');
+    }
     const to = ratio(value, goal);
     if (reducedMotion()) { s.jump(to); if (ref.current) draw(ref.current, s, shape); return; }
     if (value > p.value && p.goal === goal) s.pour(to, (value - p.value) * pourUnits);
@@ -127,6 +136,7 @@ export function LiquidVessel({ shape, value, goal, pourUnits = 1, label }: Vesse
     <canvas
       ref={ref}
       className="vessel"
+      onAnimationEnd={(e) => e.currentTarget.classList.remove('vessel--hit')}
       style={{ width: shape.w, aspectRatio: `${shape.w} / ${shape.h}` }}
       role="img"
       aria-label={label}

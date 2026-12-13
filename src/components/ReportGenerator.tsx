@@ -4,6 +4,7 @@ import { FoodLogItem, ExerciseLogItem } from '../types';
 import toast from 'react-hot-toast';
 import { callAI } from '../utils/aiClient';
 import MonthlyReport from './MonthlyReport';
+import Skeleton from './micro/Skeleton';
 
 /** Önceki sürümler kaydı olmayan alana da puan yazıyordu; o kayıtlar gösterilmez */
 const REPORT_KEY = 'vitacore_ai_health_report';
@@ -126,7 +127,9 @@ export default function ReportGenerator({
             </button>
           </div>
 
-          {report ? (
+          {loading ? (
+            <div className="py-6"><Skeleton lines={4} /></div>
+          ) : report ? (
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-6 items-center">
               
               {/* Dynamic overall Score gauge wheel */}

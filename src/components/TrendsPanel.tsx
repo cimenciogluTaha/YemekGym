@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, memo } from 'react';
 import { BarChartLite, LineChartLite } from './MiniCharts';
+import Skeleton from './micro/Skeleton';
 import { TrendingUp, RefreshCw, Info } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { callAI } from '../utils/aiClient';
@@ -162,7 +163,8 @@ function TrendsPanel() {
           {analyzing ? <RefreshCw className="w-4 h-4 animate-spin" /> : <TrendingUp className="w-4 h-4" />}
           {analyzing ? 'Yorumlanıyor…' : `Son ${range} günü yorumla`}
         </button>
-        {analysis && (
+        {analyzing && <div className="bg-black/20 border border-white/5 rounded-2xl p-3"><Skeleton /></div>}
+        {analysis && !analyzing && (
           <div className="bg-black/20 border border-white/5 rounded-2xl p-3 space-y-2">
             <p className="text-sm text-white font-bold">{analysis.headline}</p>
             {analysis.isAI === false && <p className="text-[11px] text-amber-400">Yapay zekâ yanıt vermedi; bu özet kayıtlarından basit kurallarla hesaplandı.</p>}

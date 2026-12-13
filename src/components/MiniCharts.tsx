@@ -69,8 +69,8 @@ export function BarChartLite({ labels, values, series, height = 180, labelEvery 
                 return (
                   <span
                     key={s.name}
-                    className="block rounded-t-md transition-[height] duration-300"
-                    style={{ height: `${pct}%`, minHeight: v > 0 ? 2 : 0, background: s.color, width: `${Math.min(70 / series.length, 22)}%`, maxWidth: 18, opacity: i === at ? 1 : 0.8 }}
+                    className="block rounded-t-md transition-[height] duration-300 bar-grow"
+                    style={{ animationDelay: `${Math.min(i * 25, 500)}ms`, height: `${pct}%`, minHeight: v > 0 ? 2 : 0, background: s.color, width: `${Math.min(70 / series.length, 22)}%`, maxWidth: 18, opacity: i === at ? 1 : 0.8 }}
                   />
                 );
               })}
@@ -117,7 +117,7 @@ export function LineChartLite({ labels, values, color, name, format = fmtDefault
       <div className="relative" style={{ height }} role="img" data-no-swipe aria-label={ariaLabel}>
         <div className="absolute inset-x-0 top-0 text-[10px] text-gray-500" aria-hidden>{format(domain[1])}</div>
         <div className="absolute inset-x-0 bottom-0 text-[10px] text-gray-500" aria-hidden>{format(domain[0])}</div>
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 w-full h-full overflow-visible" aria-hidden>
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 w-full h-full overflow-visible line-reveal" aria-hidden>
           {[25, 50, 75].map((y) => <line key={y} x1="0" x2="100" y1={y} y2={y} stroke="rgba(255,255,255,0.05)" strokeDasharray="2 2" vectorEffect="non-scaling-stroke" />)}
           <path d={d} fill="none" stroke={color} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
         </svg>
@@ -125,8 +125,8 @@ export function LineChartLite({ labels, values, color, name, format = fmtDefault
         {points.map((p) => (
           <span
             key={p.i}
-            className="absolute rounded-full -translate-x-1/2 -translate-y-1/2 pointer-events-none"
-            style={{ left: `${p.x}%`, top: `${p.y}%`, width: p.i === at ? 10 : 6, height: p.i === at ? 10 : 6, background: color, boxShadow: p.i === at ? '0 0 0 3px rgba(255,255,255,0.15)' : undefined }}
+            className="absolute rounded-full -translate-x-1/2 -translate-y-1/2 pointer-events-none dot-in"
+            style={{ animationDelay: `${Math.round(p.x * 8)}ms`, left: `${p.x}%`, top: `${p.y}%`, width: p.i === at ? 10 : 6, height: p.i === at ? 10 : 6, background: color, boxShadow: p.i === at ? '0 0 0 3px rgba(255,255,255,0.15)' : undefined }}
             aria-hidden
           />
         ))}

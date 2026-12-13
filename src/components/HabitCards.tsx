@@ -12,6 +12,8 @@ import { shareCard } from '../utils/shareCard';
 const RecipeBuilder = lazy(() => import('./RecipeBuilder'));
 import { getTemplates, saveTemplate, deleteTemplate, templateKcal, type MealTemplate } from '../utils/mealTemplates';
 import { LOCALE } from '../i18n';
+import Skeleton from './micro/Skeleton';
+import { useCountUp } from './Liquid';
 
 const nowTime = () => new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
 
@@ -60,7 +62,7 @@ export function StreaksCard() {
           <div key={it.label} className="bg-[#0E1116] border border-white/5 rounded-2xl p-3 flex flex-col gap-2">
             <span className={`w-8 h-8 rounded-full flex items-center justify-center ${it.tint}`}><it.icon className="w-4 h-4" /></span>
             <div>
-              <p className="text-2xl font-extrabold text-white leading-none">{it.s.count}<span className="text-xs font-semibold text-gray-500 ml-1">gün</span></p>
+              <p className="text-2xl font-extrabold text-white leading-none"><CountUp value={it.s.count} /><span className="text-xs font-semibold text-gray-500 ml-1">gün</span></p>
               <p className="text-[11px] text-gray-400 mt-1">{it.label}{it.s.today ? ' · bugün ✓' : ''}</p>
             </div>
           </div>
@@ -84,6 +86,11 @@ export function StreaksCard() {
       </div>
     </div>
   );
+}
+
+/** Sayı ilk görünüşte 0'dan yükselir */
+function CountUp({ value }: { value: number }) {
+  return <>{useCountUp(value)}</>;
 }
 
 // ─── Hızlı ekleme: sık yenenler ve dünkü öğünler ─────────────────
@@ -306,7 +313,9 @@ export function WeeklyReportCard() {
             Hedef tutturulan gün: su {summary.waterDays}, protein {summary.proteinDays}, adım {summary.stepsDays}
           </p>
 
-          {analysis ? (
+          {loading ? (
+            <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-2xl p-4"><Skeleton /></div>
+          ) : analysis ? (
             <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-2xl p-4 space-y-2">
               <p className="text-sm font-bold text-white">{analysis.headline}</p>
               {analysis.isAI === false && <p className="text-[11px] text-amber-400">Yapay zekâ yanıt vermedi; bu özet kayıtlarından basit kurallarla hesaplandı.</p>}

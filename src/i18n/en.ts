@@ -2040,6 +2040,7 @@ export const EN: Record<string, string> = {
   "Bu bilgiler uygulamanın eski sürümünün hazır değerleriyle aynı (25 yaş, Erkek, 175 cm, 75 kg, hedef 70 kg). Sen girmediysen düzelt; doğruysa olduğu gibi kaydet.": "These details match the old version's preset values (age 25, male, 175 cm, 75 kg, target 70 kg). If you didn't enter them, correct them; if they're right, save as they are.",
   "Önce cinsiyet, yaş, boy, kilo, hedef kilo ve hareketliliğini gir.": "First enter your sex, age, height, weight, target weight and activity level.",
   "Cinsiyet, yaş, boy, kilo, hedef kilo ve hareketliliğini girince burada hesaplanır.": "Calculated here once you enter your sex, age, height, weight, target weight and activity level.",
+  "Hazırlanıyor": "Preparing",
   "Öğün kaydı": "Meals logged",
   "İlk ve son öğün saati": "First and last meal time",
   "Özet için önce öğün, uyku ya da hareket kaydı ekle.": "Add a meal, sleep or activity record first to get a summary.",

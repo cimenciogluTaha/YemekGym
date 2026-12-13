@@ -5,6 +5,7 @@ import { Capacitor } from '@capacitor/core';
 import { getRamadanSettings, isFastingAt, ramadanPlan, ramadanWindowActive, ramadanFastPlanActive, ID_RAMADAN_BASE, ID_RAMADAN_END } from './ramadan';
 import { LocalNotifications, type ScheduleOptions } from '@capacitor/local-notifications';
 import { cookReminderPlan } from './pantry';
+import { mealReminderAt } from './mealTiming';
 import { LOCALE, RESCHEDULE_KEY, t } from '../i18n';
 
 export interface ReminderSettings {
@@ -31,9 +32,26 @@ const MOVE_HOUR = 16;
 const MOVE_MIN_STEPS = 4000;
 // Öğün hatırlatması: o öğünün saat aralığında hiç kayıt yoksa
 const MEALS = [
-  { id: 2101, key: 'lunch', at: [13, 30], from: 11, title: 'Öğle yemeği 🍽️', body: 'Öğle yemeğini henüz kaydetmedin. Yazarak ya da sesle 10 saniyede ekleyebilirsin.' },
-  { id: 2102, key: 'dinner', at: [20, 30], from: 17, title: 'Akşam yemeği 🍲', body: 'Akşam yemeğini kaydetmeyi unutma; günün özetin eksik kalmasın.' },
+  { id: 2101, key: 'lunch', at: [13, 30], from: 11, to: 16, title: 'Öğle yemeği 🍽️', body: 'Öğle yemeğini henüz kaydetmedin. Yazarak ya da sesle 10 saniyede ekleyebilirsin.' },
+  { id: 2102, key: 'dinner', at: [20, 30], from: 17, to: 23, title: 'Akşam yemeği 🍲', body: 'Akşam yemeğini kaydetmeyi unutma; günün özetin eksik kalmasın.' },
 ] as const;
+
+/** Son 14 günün kayıt saatleri (bugün hariç): öğün hatırlatmasının saati bunlardan bulunur */
+function recentMealTimes(): string[][] {
+  const out: string[][] = [];
+  for (let i = 1; i <= 14; i++) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    try {
+      const log = JSON.parse(localStorage.getItem(`vitacore_log_${key}`) || 'null');
+      out.push(Array.isArray(log?.foodLogs) ? log.foodLogs.map((f: any) => String(f?.time ?? '')) : []);
+    } catch { out.push([]); }
+  }
+  return out;
+}
+
+/** Öğün hatırlatmasının saati: alışkanlık varsa ona göre, yoksa sabit saat */
+const mealAt = (m: (typeof MEALS)[number], days: string[][]) => mealReminderAt(days, { from: m.from, to: m.to, fallback: [m.at[0], m.at[1]] });
 
 export function getReminderSettings(): ReminderSettings {
   try {
@@ -204,8 +222,10 @@ export async function updateSmartReminders(state: DayState) {
     const LN = plugin();
     await LN.cancel({ notifications: [{ id: ID_PROTEIN }, { id: ID_MOVE }, { id: ID_STREAK }, ...MEALS.map((m) => ({ id: m.id }))] }).catch(() => {});
     const list: any[] = [];
+    const past = recentMealTimes();
     for (const m of missingMeals) {
-      const at = todayAt(m.at[0], m.at[1]);
+      const [h, min] = mealAt(m, past);
+      const at = todayAt(h, min);
       if (at) list.push({ id: m.id, title: m.title, body: m.body, extra: { action: 'log' }, schedule: { at, allowWhileIdle: true }, isExactNotification: false });
     }
     const pAt = todayAt(PROTEIN_HOUR);
@@ -238,7 +258,8 @@ export async function updateSmartReminders(state: DayState) {
   if (streakMsg && nowMin() >= STREAK_AT[0] * 60 + STREAK_AT[1]) show('streak', 'Serin tehlikede 🔥', streakMsg);
   if (moveMsg && hour >= MOVE_HOUR) show('move', 'Biraz hareket 🚶', moveMsg);
   const nowH = new Date().getHours() + new Date().getMinutes() / 60;
-  for (const m of missingMeals) if (nowH >= m.at[0] + m.at[1] / 60 && nowH < m.at[0] + 2) show(m.key, m.title, m.body);
+  const pastWeb = missingMeals.length ? recentMealTimes() : [];
+  for (const m of missingMeals) { const [h, min] = mealAt(m, pastWeb); if (nowH >= h + min / 60 && nowH < h + 2) show(m.key, m.title, m.body); }
   if (s.water && WATER_HOURS.includes(hour)) show(`water${hour}`, 'Su zamanı 💧', 'Bir bardak su iç ve uygulamadan kaydet.');
 }
 
