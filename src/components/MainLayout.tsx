@@ -451,7 +451,7 @@ export default function MainLayout() {
       <span className="min-w-0">{msg}</span>
       <button type="button" className="shrink-0 font-bold text-emerald-500 cursor-pointer" onClick={() => { restore(); tap('light'); toast.dismiss(tt.id); }}>Geri al</button>
     </span>
-  ), { duration: 5000, id: 'undo-delete' });
+  ), { duration: 5000 });
 
   const handleDeleteFoodLog = (id: string) => {
     const idx = dailyLog.foodLogs.findIndex(f => f.id === id);

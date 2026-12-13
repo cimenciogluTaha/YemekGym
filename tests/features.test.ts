@@ -29,6 +29,7 @@ test('kafein ve alkol adlardan tahmin edilir', () => {
   assert.equal(caffeineOf('Çikolata'), 0);
   assert.equal(caffeineOf('Chocolate cake'), 0);
   assert.equal(caffeineOf('Kahverengi pirinç'), 0);
+  assert.equal(caffeineOf('Kahveli kek'), 0);
   assert.equal(caffeineOf('Filtre kahve'), 90);
   assert.equal(isAlcohol('Cin tonik'), true);
   assert.equal(isAlcohol('Cinnamon roll'), false);

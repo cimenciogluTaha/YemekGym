@@ -261,7 +261,10 @@ const byId = <T extends { id: string }>(a: T[] = [], b: T[] = []) => {
  */
 export async function editPastDay(uid: string | null, date: string, change: (log: DailyLog) => DailyLog): Promise<DailyLog> {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date >= daysAgo(0) || date < daysAgo(7)) throw new Error('Yalnızca son 7 güne eklenebilir.');
-  let base: DailyLog = readLog(date) ?? { date, waterLimit: 2500, waterConsumed: 0, calorieGoal: 2000, stepsGoal: 10000, stepsCount: 0, foodLogs: [], exerciseLogs: [] };
+  // O gün hiç kayıt yoksa hedefler uydurulmaz: bugünkü (yoksa en yakın günün) hedefleri kullanılır
+  let goals: DailyLog | null = null;
+  for (let i = 0; i <= 30 && !goals; i++) goals = readLog(daysAgo(i));
+  let base: DailyLog = readLog(date) ?? { date, waterLimit: goals?.waterLimit ?? 3000, waterConsumed: 0, calorieGoal: goals?.calorieGoal ?? 2500, stepsGoal: goals?.stepsGoal ?? 10000, stepsCount: 0, foodLogs: [], exerciseLogs: [] };
   if (uid) {
     try {
       const snap = await getDoc(doc(db, 'users', uid, 'logs', date));

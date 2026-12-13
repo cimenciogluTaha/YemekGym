@@ -11,7 +11,7 @@ const CAFFEINE: [RegExp, number][] = [
   [/(?<!\p{L})espresso/iu, 63],
   [/(?<!\p{L})(yeşil çay|green tea)(?!\p{L})/iu, 30],
   [/(?<!\p{L})(kola|cola|pepsi)(?!\p{L})/iu, 34],
-  [/(?<!\p{L})(kahve(?!rengi)|coffee|latte|cappuccino|americano|mocha|nescafe|filtre kahve)/iu, 90],
+  [/(?<!\p{L})(kahve(?!rengi|li|lı)|coffee|latte|cappuccino|americano|mocha|nescafe|filtre kahve)/iu, 90],
   [/(?<!\p{L})(çay|tea)(?!\p{L})/iu, 35],
 ];
 const ALCOHOL = /(?<!\p{L})(bira|şarap|rakı|viski|votka|cin|likör|kokteyl|tekila|beer|wine|whisky|whiskey|vodka|gin|cocktail|tequila|raki)(?!\p{L})/iu;
