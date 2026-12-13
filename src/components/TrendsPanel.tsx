@@ -35,7 +35,8 @@ function TrendsPanel() {
   });
   const [loading, setLoading] = useState(false);
   const [analysis, setAnalysis] = useState<Analysis | null>(() => {
-    try { return JSON.parse(localStorage.getItem(ANALYSIS_KEY) || 'null'); } catch { return null; }
+    // Eski kayıtlarda kaynağı (yapay zekâ mı, kural mı) bilinmiyor: gösterilmez, yeniden istenebilir
+    try { const a = JSON.parse(localStorage.getItem(ANALYSIS_KEY) || 'null'); return typeof a?.isAI === 'boolean' ? a : null; } catch { return null; }
   });
   const [analyzing, setAnalyzing] = useState(false);
 

@@ -33,19 +33,20 @@ function buildWeekCalories(todayConsumed: number, todayBurned: number) {
     const d = new Date();
     d.setDate(d.getDate() - i);
     const key = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-    let consumed = 0, burned = 0;
+    // Kayıt yoksa null: grafikte "kayıt yok" yazılır, 0 kcal yenmiş gibi gösterilmez
+    let consumed: number | null = null, burned: number | null = null;
     if (i === 0) {
-      consumed = todayConsumed;
-      burned = todayBurned;
+      consumed = todayConsumed || null;
+      burned = todayBurned || null;
     } else {
       try {
         const log = JSON.parse(localStorage.getItem(`vitacore_log_${key}`) || 'null');
-        consumed = (log?.foodLogs ?? []).reduce((a: number, f: any) => a + (Number(f?.calories) || 0), 0);
-        burned = (log?.exerciseLogs ?? []).reduce((a: number, e: any) => a + (Number(e?.caloriesBurned) || 0), 0);
+        if (log?.foodLogs?.length) consumed = log.foodLogs.reduce((a: number, f: any) => a + (Number(f?.calories) || 0), 0);
+        if (log?.exerciseLogs?.length) burned = log.exerciseLogs.reduce((a: number, e: any) => a + (Number(e?.caloriesBurned) || 0), 0);
       } catch { /* yok say */ }
     }
-    burned = Math.max(burned, watch[key] || 0);
-    out.push({ day: i === 0 ? 'Bugün' : DAY_SHORT[d.getDay()], consumed: Math.round(consumed), burned: Math.round(burned) });
+    if (watch[key]) burned = Math.max(burned ?? 0, watch[key]);
+    out.push({ day: i === 0 ? 'Bugün' : DAY_SHORT[d.getDay()], consumed: consumed === null ? null : Math.round(consumed), burned: burned === null ? null : Math.round(burned) });
   }
   return out;
 }
@@ -339,15 +340,17 @@ export default function ProgressCharts({ currentWeight, onWeightUpdated, dailyLo
         {/* Double Bar Chart */}
         <div className="flex items-end justify-between h-[150px] gap-2 px-1 relative">
           {calorieData.map((item, i) => {
-            const consumedHeight = Math.min((item.consumed / 3200) * 100, 100);
-            const burnedHeight = Math.min((item.burned / 1600) * 100, 100);
+            const consumedHeight = Math.min(((item.consumed ?? 0) / 3200) * 100, 100);
+            const burnedHeight = Math.min(((item.burned ?? 0) / 1600) * 100, 100);
 
             return (
               <div key={item.day} className="flex flex-col items-center flex-1 h-full justify-end group relative cursor-pointer">
                 {/* Hidden interactive tooltip showing kcal */}
                 <div className="absolute top-[-32px] scale-0 group-hover:scale-100 bg-[#1A1E29] border border-orange-500/10 px-2 py-1.5 rounded-xl shadow-xl text-[9px] font-bold text-gray-200 font-mono flex flex-col items-center gap-0.5 pointer-events-none transition-all duration-200 z-10 w-24 text-center">
-                  <span>🟢 Alınan: {item.consumed}</span>
-                  <span>🔥 Yakılan: {item.burned}</span>
+                  {item.consumed === null && item.burned === null ? <span>Kayıt yok</span> : <>
+                  <span>🟢 Alınan: {item.consumed ?? '—'}</span>
+                  <span>🔥 Yakılan: {item.burned ?? '—'}</span>
+                  </>}
                 </div>
 
                 <div className="flex gap-1 h-full items-end justify-center w-full">

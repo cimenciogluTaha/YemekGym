@@ -45,3 +45,10 @@ test('kaldırılan uydurma içerikler geri gelmesin', () => {
   assert.doesNotMatch(read('src/components/MainLayout.tsx'), /72\.5|Fotoğraftan Sote/);
   assert.doesNotMatch(read('lib/ai/fallbacks.ts'), /Fotoğrafta görülen/);
 });
+
+test('eski formun hazır değerleri tanınır, gerçek profil karışmaz', async () => {
+  const { looksLikeOldDefaults } = await import('../src/utils/profileDefaults');
+  assert.equal(looksLikeOldDefaults({ age: 25, gender: 'Erkek', height: 175, weight: 75, targetWeight: 70 }), true);
+  assert.equal(looksLikeOldDefaults({ age: 25, gender: 'Erkek', height: 175, weight: 76, targetWeight: 70 }), false);
+  assert.equal(looksLikeOldDefaults(null), false);
+});

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Calendar, Heart, Activity, Flame, Plus, Trash2, Droplets, Smile, Brain, Zap, Clock, AlertCircle, HeartPulse } from 'lucide-react';
 import { LOCALE, LANG } from '../i18n';
 import { cycleState, type CyclePhase } from '../utils/cycle';
+import toast from 'react-hot-toast';
 
 interface PeriodLog {
   id: string;
@@ -10,8 +11,8 @@ interface PeriodLog {
   periodLength: number;
   symptoms: {
     mood: string;       // e.g. "Mutlu", "Hassas", "Yorgun", "Gergin"
-    pain: number;       // 1-5 scale
-    energy: number;     // 1-5 scale
+    pain: number | null;   // 1-5; null: seçilmedi
+    energy: number | null; // 1-5; null: seçilmedi
     notes: string;
   };
 }
@@ -50,10 +51,10 @@ export default function PeriodCycleTracker() {
   const [periodLength, setPeriodLength] = useState<number>(5);
   
   // Symptom Logging Form
-  const [logDate, setLogDate] = useState<string>(new Date().toISOString().split('T')[0]);
-  const [currentMood, setCurrentMood] = useState<string>('Dengeli');
-  const [painLevel, setPainLevel] = useState<number>(2);
-  const [energyLevel, setEnergyLevel] = useState<number>(4);
+  const [logDate, setLogDate] = useState<string>(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
+  const [currentMood, setCurrentMood] = useState<string>('');
+  const [painLevel, setPainLevel] = useState<number | null>(null);
+  const [energyLevel, setEnergyLevel] = useState<number | null>(null);
   const [userNotes, setUserNotes] = useState<string>('');
 
   useEffect(() => {
@@ -79,6 +80,11 @@ export default function PeriodCycleTracker() {
 
   const handleAddSymptomLog = (e: React.FormEvent) => {
     e.preventDefault();
+    // Yalnızca kullanıcının seçtikleri kaydedilir
+    if (!currentMood && painLevel === null && energyLevel === null && !userNotes.trim()) {
+      toast.error('Önce en az bir belirti seç ya da not yaz.');
+      return;
+    }
     const newLog: PeriodLog = {
       id: Date.now().toString(),
       date: logDate,
@@ -95,7 +101,10 @@ export default function PeriodCycleTracker() {
     setLogs(updated);
     localStorage.setItem('vitacore_period_logs', JSON.stringify(updated));
     setUserNotes('');
-    alert("Günlük belirtileriniz kaydedildi!");
+    setCurrentMood('');
+    setPainLevel(null);
+    setEnergyLevel(null);
+    toast.success('Belirtilerin kaydedildi.');
   };
 
   const handleDeleteLog = (id: string) => {
@@ -263,6 +272,7 @@ export default function PeriodCycleTracker() {
                 onChange={e => setCurrentMood(e.target.value)}
                 className="w-full bg-[#0F1117] border border-white/10 rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none font-bold"
               >
+                <option value="">Seçilmedi</option>
                 <option value="Dengeli">😊 Dengeli</option>
                 <option value="Hassas">🥺 Hassas</option>
                 <option value="Yorgun">😴 Yorgun</option>
@@ -277,32 +287,30 @@ export default function PeriodCycleTracker() {
             <div className="space-y-1">
               <div className="flex justify-between font-mono">
                 <span className="text-gray-400">Kramp / Ağrı Şiddeti</span>
-                <span className="text-rose-400 font-bold">{painLevel} / 5</span>
+                <span className="text-rose-400 font-bold">{painLevel === null ? 'Seçilmedi' : `${painLevel} / 5`}</span>
               </div>
-              <input
-                type="range"
-                min="1"
-                max="5"
-                value={painLevel}
-                onChange={e => setPainLevel(Number(e.target.value))}
-                className="w-full accent-rose-500 cursor-pointer text-rose-500 focus:outline-none"
-              />
-            </div>
+<div role="group" aria-label="Kramp / Ağrı Şiddeti" className="grid grid-cols-5 gap-1">
+                {[1, 2, 3, 4, 5].map((v) => (
+                  <button key={v} type="button" aria-pressed={painLevel === v} onClick={() => setPainLevel(painLevel === v ? null : v)}
+                    className={`min-h-10 rounded-lg text-xs font-bold cursor-pointer ${painLevel === v ? 'bg-rose-500 text-black' : 'bg-white/5 text-gray-400'}`}>
+                    {v}
+                  </button>
+                ))}
+              </div>            </div>
 
             <div className="space-y-1">
               <div className="flex justify-between font-mono">
                 <span className="text-gray-400">Vücut Enerji Skoru</span>
-                <span className="text-emerald-400 font-bold">{energyLevel} / 5</span>
+                <span className="text-emerald-400 font-bold">{energyLevel === null ? 'Seçilmedi' : `${energyLevel} / 5`}</span>
               </div>
-              <input
-                type="range"
-                min="1"
-                max="5"
-                value={energyLevel}
-                onChange={e => setEnergyLevel(Number(e.target.value))}
-                className="w-full accent-emerald-500 cursor-pointer focus:outline-none"
-              />
-            </div>
+<div role="group" aria-label="Vücut Enerji Skoru" className="grid grid-cols-5 gap-1">
+                {[1, 2, 3, 4, 5].map((v) => (
+                  <button key={v} type="button" aria-pressed={energyLevel === v} onClick={() => setEnergyLevel(energyLevel === v ? null : v)}
+                    className={`min-h-10 rounded-lg text-xs font-bold cursor-pointer ${energyLevel === v ? 'bg-emerald-500 text-black' : 'bg-white/5 text-gray-400'}`}>
+                    {v}
+                  </button>
+                ))}
+              </div>            </div>
           </div>
 
           <div>
@@ -334,11 +342,17 @@ export default function PeriodCycleTracker() {
                   <div className="space-y-1 leading-tight">
                     <div className="flex items-center gap-1.5">
                       <Clock className="w-3 h-3 text-rose-400" />
-                      <strong className="text-gray-300 font-mono">{new Date(log.date).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' })}</strong>
-                      <span className="text-gray-450 bg-white/5 px-1.5 py-0.5 rounded text-[9px] font-mono leading-none">{log.symptoms.mood}</span>
+                      <strong className="text-gray-300 font-mono">{new Date(`${log.date}T12:00:00`).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' })}</strong>
+                      {log.symptoms.mood && <span className="text-gray-450 bg-white/5 px-1.5 py-0.5 rounded text-[9px] font-mono leading-none">{log.symptoms.mood}</span>}
                     </div>
                     {log.symptoms.notes && <p className="text-gray-400 italic">"{log.symptoms.notes}"</p>}
-                    <p className="text-gray-500 text-[10px]">Ağrı: {log.symptoms.pain}/5 • Enerji: {log.symptoms.energy}/5</p>
+                    {(log.symptoms.pain != null || log.symptoms.energy != null) && (
+                      <p className="text-gray-500 text-[10px]">
+                        {log.symptoms.pain != null && <span>{`Ağrı: ${log.symptoms.pain}/5`}</span>}
+                        {log.symptoms.pain != null && log.symptoms.energy != null && ' • '}
+                        {log.symptoms.energy != null && <span>{`Enerji: ${log.symptoms.energy}/5`}</span>}
+                      </p>
+                    )}
                   </div>
 
                   <button aria-label="Kaydı sil"

@@ -9,6 +9,7 @@ import AccountPrivacyCard from './AccountPrivacyCard';
 import Badges from './Badges';
 import { PROFILE_STORAGE_KEY } from '../utils/aiClient';
 import { computeTargets } from '../utils/bodyCalc';
+import { looksLikeOldDefaults } from '../utils/profileDefaults';
 import { LANG, setLang } from '../i18n';
 
 interface ProfileTabProps {
@@ -26,12 +27,13 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
   const [height, setHeight] = useState<number | ''>('');
   const [weight, setWeight] = useState<number | ''>('');
   const [targetWeight, setTargetWeight] = useState<number | ''>('');
-  const [activityLevel, setActivityLevel] = useState('Orta');
+  const [activityLevel, setActivityLevel] = useState('');
+  const [oldDefaults, setOldDefaults] = useState(false);
   const [name, setName] = useState(userName);
 
   // Sonuçlar yalnızca kullanıcının girdiği değerlerden hesaplanır; eksik varsa hiçbir şey varsayılmaz
   const ok = (v: number | '', min: number, max: number): v is number => typeof v === 'number' && v >= min && v <= max;
-  const stats = ok(age, 10, 100) && ok(height, 100, 250) && ok(weight, 25, 350) && ok(targetWeight, 25, 350) && gender
+  const stats = ok(age, 10, 100) && ok(height, 100, 250) && ok(weight, 25, 350) && ok(targetWeight, 25, 350) && gender && activityLevel
     ? computeTargets({ age, gender, height, weight, targetWeight, activityLevel })
     : null;
   // BMI sınıfları ve aralıkları yetişkinler içindir
@@ -61,7 +63,8 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
           setHeight(data.height || '');
           setWeight(data.weight || '');
           setTargetWeight(data.targetWeight || '');
-          setActivityLevel(data.activityLevel || 'Orta');
+          setActivityLevel(data.activityLevel || '');
+          setOldDefaults(looksLikeOldDefaults(data));
           // Yapay zekâ isteklerine bağlam olarak eklenir (src/utils/aiClient.ts)
           localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify({
             uid: userId,
@@ -81,10 +84,11 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
 
   const saveProfileData = async () => {
     if (!stats) {
-      triggerNotification('Önce cinsiyet, yaş, boy, kilo ve hedef kilonu gir.');
+      triggerNotification('Önce cinsiyet, yaş, boy, kilo, hedef kilo ve hareketliliğini gir.');
       return;
     }
     const { bmi, tdee, calGoal, macros, idealWeight, idealMin, idealMax } = stats;
+    setOldDefaults(false);
     setSavingProfile(true);
     const profileObject = {
       uid: userId || 'local_user',
@@ -163,6 +167,11 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
             <Calculator className="w-6 h-6 text-emerald-400" /> Makro Hesaplayıcı & Kişisellik
           </h2>
           <p className={`${paragraphText} text-xs mt-1`}>BMI ve TDEE bazlı karbonhidrat, protein, yağ dağılımınızı çıkartın</p>
+          {oldDefaults && (
+            <p role="status" className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-500">
+              Bu bilgiler uygulamanın eski sürümünün hazır değerleriyle aynı (25 yaş, Erkek, 175 cm, 75 kg, hedef 70 kg). Sen girmediysen düzelt; doğruysa olduğu gibi kaydet.
+            </p>
+          )}
         </div>
 
         <button
@@ -259,6 +268,7 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
                 onChange={(e) => setActivityLevel(e.target.value)}
                 className={`w-full rounded-xl p-3 text-sm focus:outline-none cursor-pointer ${inputBg}`}
               >
+                {!activityLevel && <option value="">Seç</option>}
                 <option value="Düşük">Masa Başı İş (Sedanter)</option>
                 <option value="Az">Az Hareketli (Hafif antrenman)</option>
                 <option value="Orta">Orta Derece (Haftada 3-4 gün spor)</option>
@@ -371,7 +381,7 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
             </div>
             <div className={`text-xs leading-relaxed ${isLight ? 'text-zinc-800' : 'text-gray-300'}`}>
               {!stats ? (
-                <p>Cinsiyet, yaş, boy, kilo ve hedef kilonu girince burada hesaplanır.</p>
+                <p>Cinsiyet, yaş, boy, kilo, hedef kilo ve hareketliliğini girince burada hesaplanır.</p>
               ) : !adult ? (
                 <p>Bu aralıklar yetişkinler içindir. 18 yaşından küçükler için doktor ya da diyetisyen değerlendirmesi gerekir.</p>
               ) : Number(weight) > stats.idealMax ? (

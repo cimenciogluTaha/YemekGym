@@ -226,7 +226,7 @@ export function WeeklyReportCard() {
   const [analysis, setAnalysis] = useState<Analysis | null>(() => {
     try {
       const r = JSON.parse(localStorage.getItem(REPORT_KEY) || 'null');
-      return r?.week === range.key ? r.analysis : null;
+      return r?.week === range.key && typeof r.analysis?.isAI === 'boolean' ? r.analysis : null;
     } catch { return null; }
   });
   const [loading, setLoading] = useState(false);

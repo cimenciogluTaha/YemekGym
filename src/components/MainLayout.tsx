@@ -5,6 +5,7 @@ import { useNotification } from '../contexts/NotificationContext';
 import { useNutrition } from '../contexts/NutritionContext';
 import { useRecipes } from '../contexts/RecipeContext';
 import { useState, useEffect, useMemo, useRef, useCallback, FormEvent, lazy, Suspense, type ReactNode } from 'react';
+import { looksLikeOldDefaults } from '../utils/profileDefaults';
 import { Shield, Flame, Droplet, Dumbbell, Apple, Crown, Plus, Trash2, ChevronRight, Check, UtensilsCrossed, Footprints, Scale, TrendingUp, Zap, User, Clock, Settings, ChevronDown, Info, Clipboard, Mic, Camera, LogOut, Sun, Moon, LayoutGrid, CalendarDays, ChefHat, Trophy, Bell, MessageCircle, Search, MoreHorizontal, RotateCw, X, Target } from 'lucide-react';
 import { m as motion, AnimatePresence } from 'motion/react';
 import { tap, listenShortcuts, updateWidget, takeWidgetWater } from '../utils/native';
@@ -471,8 +472,9 @@ export default function MainLayout() {
 
   // Haftalık program tartıya göre güncellendi: günlük kalori ve makro hedefleri de değişir
   const applyPlanCalories = (kcal: number) => {
-    let prev: MacroGoals = macroGoal;
-    try { prev = { ...macroGoal, ...JSON.parse(localStorage.getItem('vitacore_profile_macros') || '{}') }; } catch { /* yok say */ }
+    const { general: _g, ...base } = macroGoal;
+    let prev: MacroGoals = base;
+    try { prev = { ...base, ...JSON.parse(localStorage.getItem('vitacore_profile_macros') || '{}') }; } catch { /* yok say */ }
     const macros = macrosFor(kcal, prev);
     localStorage.setItem('vitacore_profile_macros', JSON.stringify(macros));
     setDailyLog(d => ({ ...d, calorieGoal: kcal }));
@@ -501,6 +503,7 @@ export default function MainLayout() {
 
   const handleProfileSynced = (name: string, calLimit: number, waterGoal: number) => {
     setUserName(name);
+    setOldDefaults(false);
     setGoalUnset(false);
     setDailyLog(prev => ({
       ...prev,
@@ -521,6 +524,7 @@ export default function MainLayout() {
     return TAB_ORDER.indexOf(activeTab) >= TAB_ORDER.indexOf(prev) ? 1 : -1;
   }, [activeTab]);
   const [goalUnset, setGoalUnset] = useState(false);
+  const [oldDefaults, setOldDefaults] = useState(false);
   useEffect(() => {
     const uid = currentUser?.uid;
     if (!uid) { setShowOnboarding(false); setNeedsConsent(false); return; }
@@ -535,6 +539,7 @@ export default function MainLayout() {
         const justSignedUp = !!sessionStorage.getItem('vitacore_pending_consent');
         setNeedsConsent(!hasValidConsent(data) && !justSignedUp);
         setGoalUnset(!data?.profileConfirmed);
+        setOldDefaults(!!data?.profileConfirmed && looksLikeOldDefaults(data));
         if (data?.profileConfirmed) {
           localStorage.setItem(onboardedKey(uid), '1');
           // Kayıtlı kalori hedefini ve makroları bu cihaza uygula
@@ -739,9 +744,10 @@ export default function MainLayout() {
   const macroGoal = useMemo(() => {
     try {
       const m = JSON.parse(localStorage.getItem('vitacore_profile_macros') || 'null');
-      if (m && Number(m.protein) > 0) return { protein: Number(m.protein), carbs: Number(m.carbs) || 250, fat: Number(m.fat) || 70 };
+      if (m && Number(m.protein) > 0) return { protein: Number(m.protein), carbs: Number(m.carbs) || 250, fat: Number(m.fat) || 70, general: false };
     } catch { /* yok say */ }
-    return { protein: 140, carbs: 280, fat: 80 };
+    // Profil yokken genel yetişkin hedefi; ekranda "genel hedef" diye yazılır
+    return { protein: 140, carbs: 280, fat: 80, general: true };
   }, [dailyLog.calorieGoal, userName]);
 
   // Akıllı kalori hedefi: saatin ölçtüğü aktif kalori (yoksa elle girilen egzersiz) kadar hedef artar.
@@ -901,6 +907,7 @@ export default function MainLayout() {
           uid={currentUser.uid}
           initialName={userName}
           onDone={(name, cal, _macros, weight) => {
+            setOldDefaults(false);
             handleWeightUpdated(weight);
             handleProfileSynced(name, cal, dailyLog.waterLimit || 3000);
             setShowOnboarding(false);
@@ -1094,6 +1101,23 @@ export default function MainLayout() {
               }} 
             />
 
+            {oldDefaults && activeTab === 'dashboard' && (
+              <button
+                type="button"
+                onClick={() => goTab('profile')}
+                className="w-full text-left bg-[#15181F] border border-amber-500/30 rounded-3xl p-4 flex items-center gap-3 cursor-pointer"
+              >
+                <div className="w-10 h-10 rounded-2xl bg-amber-500/15 text-amber-500 flex items-center justify-center shrink-0">
+                  <User className="w-5 h-5" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-bold text-white">Profil bilgilerini kontrol et</p>
+                  <p className="text-xs text-gray-400">Profilinde eski sürümün hazır değerleri var (25 yaş, 175 cm, 75 kg). Hedeflerin bunlara göre hesaplanmış olabilir.</p>
+                </div>
+                <ChevronRight className="w-4 h-4 text-gray-500 shrink-0" />
+              </button>
+            )}
+
             {goalUnset && !showOnboarding && (
               <button
                 type="button"
@@ -1163,12 +1187,13 @@ export default function MainLayout() {
               <div className="bg-[#15181F] p-4 sm:p-6 rounded-3xl border border-white/5 flex-1 flex flex-col justify-center">
                 <h3 className="text-xs uppercase tracking-widest text-gray-400 font-semibold mb-4 sm:mb-6 flex items-center justify-between">
                   <span>Mevcut Makrolar</span>
-                  <span className="text-[9px] text-gray-600 bg-gray-900 px-2 py-1 rounded-full">GÜNLÜK HEDEF</span>
+                  <span className="text-[9px] text-gray-600 bg-gray-900 px-2 py-1 rounded-full">{macroGoal.general ? 'GENEL HEDEF' : 'GÜNLÜK HEDEF'}</span>
                 </h3>
                 <MacroVessels
                   protein={totalProtein} carbs={totalCarbs} fat={totalFat}
                   goalProtein={macroGoal.protein} goalCarbs={macroGoal.carbs} goalFat={macroGoal.fat}
                 />
+                {macroGoal.general && <p className="text-[11px] text-gray-400 mt-3">Henüz sana özel hedef yok; genel bir yetişkin hedefi gösteriliyor. Profilini doldurunca kendi hedefin hesaplanır.</p>}
               </div>
 
             </div>
