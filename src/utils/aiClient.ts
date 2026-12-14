@@ -19,6 +19,8 @@ export type AIAction =
   | 'pantry-menu'
   | 'scan-receipt'
   | 'read-expiry'
+  | 'read-nutrition-label'
+  | 'import-recipe'
   | 'analyze-menu'
   | 'budget-list';
 

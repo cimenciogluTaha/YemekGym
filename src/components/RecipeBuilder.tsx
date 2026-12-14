@@ -1,12 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChefHat, Search, Plus, Trash2, X, Loader2 } from 'lucide-react';
+import { ChefHat, Search, Plus, Trash2, X, Loader2, Link2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import type { CatalogFood } from '../../lib/nutrition/catalog';
 import { useNutrition } from '../contexts/NutritionContext';
-import { searchFoods, recipePerPortion, type Ingredient } from '../utils/recipeBuilder';
+import { searchFoods, recipePerPortion, importedIngredients, type Ingredient } from '../utils/recipeBuilder';
 import { saveTemplate } from '../utils/mealTemplates';
 import { tap } from '../utils/native';
+import { callAI } from '../utils/aiClient';
 import { LANG } from '../i18n';
+
+const loadCatalog = (): Promise<CatalogFood[]> => LANG === 'en'
+  ? import('../../lib/nutrition/en').then(m => m.catalogEn())
+  : import('../../lib/nutrition/catalog').then(m => m.CATALOG);
 
 const nowTime = () => new Date().toTimeString().slice(0, 5);
 
@@ -21,13 +26,13 @@ export default function RecipeBuilder({ onClose, onSaved }: { onClose: () => voi
   const [portions, setPortions] = useState('2');
   const [q, setQ] = useState('');
   const [items, setItems] = useState<Ingredient[]>([]);
+  const [link, setLink] = useState('');
+  const [importing, setImporting] = useState(false);
+  const [imported, setImported] = useState<{ source: string; unmatched: string[] } | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    (LANG === 'en'
-      ? import('../../lib/nutrition/en').then(m => setCatalog(m.catalogEn()))
-      : import('../../lib/nutrition/catalog').then(m => setCatalog(m.CATALOG))
-    ).catch(() => toast.error('Besin tablosu yüklenemedi.'));
+    loadCatalog().then(setCatalog).catch(() => toast.error('Besin tablosu yüklenemedi.'));
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
     dialogRef.current?.focus();
@@ -43,6 +48,32 @@ export default function RecipeBuilder({ onClose, onSaved }: { onClose: () => voi
     setQ('');
     tap('light');
   };
+  // Linkten tarif: malzemeler besin tablosuyla eşlenir; kalori ve makrolar yine tablodan hesaplanır
+  const importLink = async () => {
+    const url = link.trim();
+    if (!/^https?:\/\/\S+\.\S+/i.test(url)) { toast.error('Geçerli bir bağlantı yapıştır (https:// ile başlayan).'); return; }
+    setImporting(true);
+    try {
+      const [data, cat] = await Promise.all([callAI<any>('import-recipe', { url }), catalog ? Promise.resolve(catalog) : loadCatalog()]);
+      const r = data?.recipe;
+      if (!r) { toast.error(data?.error || 'Tarif aktarılamadı.'); return; }
+      const list = importedIngredients(cat, r.items);
+      if (!list.length) { toast.error('Tarifin malzemeleri besin tablosunda bulunamadı.'); return; }
+      setCatalog(cat);
+      setItems(list);
+      if (r.name) setName(String(r.name).slice(0, 30));
+      setPortions(String(Math.max(1, Math.min(50, Number(r.servings) || 2))));
+      setImported({ source: String(r.source || ''), unmatched: Array.isArray(r.unmatched) ? r.unmatched.slice(0, 20) : [] });
+      setLink('');
+      tap('success');
+      toast.success(`${list.length} malzeme aktarıldı. Miktarları kontrol et.`);
+    } catch (e: any) {
+      toast.error(e?.message || 'Tarif aktarılamadı.');
+    } finally {
+      setImporting(false);
+    }
+  };
+
   const setGrams = (k: string, v: string) => setItems(prev => prev.map(i => i.food.k === k ? { ...i, grams: Math.max(0, Math.min(5000, Number(v.replace(',', '.')) || 0)) } : i));
 
   const asItem = () => {
@@ -78,6 +109,30 @@ export default function RecipeBuilder({ onClose, onSaved }: { onClose: () => voi
           <button type="button" onClick={onClose} className="w-9 h-9 rounded-full bg-white/5 flex items-center justify-center text-gray-300" aria-label="Kapat">
             <X className="w-4 h-4" />
           </button>
+        </div>
+
+        <div className="rounded-2xl bg-white/[0.03] border border-white/5 p-3 space-y-2">
+          <label className="text-[11px] text-gray-400 font-bold flex items-center gap-1.5" htmlFor="rb-link">
+            <Link2 className="w-3.5 h-3.5 text-amber-400" aria-hidden /> Linkten aktar
+          </label>
+          <div className="flex gap-2">
+            <input id="rb-link" className={`${input} flex-1 min-w-0`} value={link} onChange={e => setLink(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && !importing && importLink()}
+              inputMode="url" autoComplete="off" placeholder="Tarif sayfasının bağlantısını yapıştır" />
+            <button type="button" onClick={importLink} disabled={importing || !link.trim()}
+              className="px-4 rounded-xl bg-amber-500 text-black text-xs font-extrabold disabled:opacity-50 flex items-center gap-1.5">
+              {importing ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden /> : null}
+              {importing ? 'Aktarılıyor' : 'Aktar'}
+            </button>
+          </div>
+          {imported && (
+            <div className="text-[10px] text-gray-400 space-y-1">
+              {imported.source && <p>Kaynak: {imported.source}. Miktarlar tarifteki ölçülerden grama çevrildi; kontrol et.</p>}
+              {imported.unmatched.length > 0 && (
+                <p className="text-amber-300/90">Tabloda bulunamadı, istersen aşağıdan benzerini ekle: {imported.unmatched.join(', ')}</p>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-[1fr_96px] gap-2">

@@ -22,6 +22,24 @@ export function searchFoods(catalog: CatalogFood[], q: string, limit = 8): Catal
 }
 
 /**
+ * Linkten aktarılan tarifin malzemeleri ({ key, grams }) → katalog malzemeleri. Katalogda olmayan anahtar
+ * ve geçersiz miktar atlanır; aynı malzeme iki kez gelirse miktarlar toplanır (en fazla 5000 g).
+ */
+export function importedIngredients(catalog: CatalogFood[], raw: unknown): Ingredient[] {
+  const byKey = new Map(catalog.map((f) => [f.k, f]));
+  const out: Ingredient[] = [];
+  for (const it of Array.isArray(raw) ? raw.slice(0, 40) : []) {
+    const food = byKey.get(String((it as any)?.key ?? ''));
+    const grams = Math.round(Number((it as any)?.grams));
+    if (!food || !Number.isFinite(grams) || grams <= 0 || grams > 5000) continue;
+    const prev = out.find((x) => x.food.k === food.k);
+    if (prev) prev.grams = Math.min(5000, prev.grams + grams);
+    else out.push({ food, grams });
+  }
+  return out;
+}
+
+/**
  * Porsiyon başına değerler. Bir mikro besin ancak tüm malzemelerde biliniyorsa toplanır
  * (bilinmeyeni 0 saymak düşük gösterir; tuz/şeker gibi az malzemeli besinlerde de tutarlı).
  */

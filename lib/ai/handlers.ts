@@ -14,6 +14,8 @@ import {
   pickStockImage,
 } from "./fallbacks.js";
 import { honestScores } from "./reportScores.js";
+import { normalizeLabel } from "../nutrition/label.js";
+import { extractRecipeLd, fetchRecipePage, htmlToText, ImportError, parseYield } from "../recipes/importUrl.js";
 
 export interface ActionResult {
   status: number;
@@ -867,6 +869,123 @@ const scanReceipt: Handler = async (body) => {
   });
 };
 
+const LABEL_SCHEMA = S.obj({
+  readable: S.str("Fotoğrafta okunabilir bir besin değerleri tablosu varsa 'evet', yoksa 'hayır'"),
+  name: S.str("Ambalajda okunuyorsa ürünün adı ve markası; yoksa boş string"),
+  basis: S.str("Değerlerin okunduğu sütun: '100g', '100ml' ya da 'porsiyon'"),
+  servingSize: S.num("Bir porsiyonun ağırlığı (g veya ml); yazmıyorsa 0"),
+  kcal: S.num("Enerji (kcal); yalnızca kJ yazıyorsa -1"),
+  kj: S.num("Enerji (kJ); yazmıyorsa -1"),
+  protein: S.num("Protein (g)"),
+  carbs: S.num("Karbonhidrat (g)"),
+  fat: S.num("Yağ (g)"),
+  fiber: S.num("Lif (g); tabloda yoksa -1"),
+  sugar: S.num("Şekerler (g); tabloda yoksa -1"),
+  satFat: S.num("Doymuş yağ (g); tabloda yoksa -1"),
+  salt: S.num("Tuz (g); yalnızca sodyum yazıyorsa sodyum (g) × 2,5; tabloda yoksa -1"),
+});
+
+/**
+ * Ambalajın arkasındaki besin tablosu (barkod veritabanında olmayan ürünler için). Yalnızca tabloda yazan
+ * sayılar okunur; değerler 100 g/ml'ye çevrilir ve tutarsız okuma reddedilir. Görsel saklanmaz.
+ */
+const readNutritionLabel: Handler = async (body) => {
+  const image = parseImage(body.image);
+  if (!image) return bad("Fotoğraf okunamadı. 6 MB'den küçük bir JPEG, PNG veya WEBP görsel yükleyin.");
+  const prompt =
+    `Bu bir gıda ambalajının besin değerleri tablosunun fotoğrafı. Tablodaki sayıları AYNEN oku; tahmin etme, hesaplama yapma.\n` +
+    `Tabloda hem '100 g/100 ml' hem 'porsiyon' sütunu varsa 100 g/100 ml sütununu oku (basis '100g' ya da '100ml'). ` +
+    `Yalnızca porsiyon sütunu varsa basis 'porsiyon' olsun ve porsiyon ağırlığını servingSize'a yaz.\n` +
+    `Enerji satırında kcal ve kJ ayrı yazar; kcal'i kcal alanına, kJ'yi kj alanına yaz. "Karbonhidrat" satırını oku, "şekerler" satırını değil.\n` +
+    `Okunamayan ya da tabloda olmayan alanlara -1 yaz. Fotoğrafta besin tablosu yoksa readable 'hayır' olsun.`;
+  const r = await withFallback(
+    "etiket okuma",
+    () => generateJSON<any>({ system: system("Görevin: gıda ambalajındaki besin değerleri tablosunu okumak."), prompt, schema: LABEL_SCHEMA, image, temperature: 0 }),
+    () => null
+  );
+  if (!r.isAI || !r.data) return ok({ isAI: false, error: "Etiket şu an okunamadı. Biraz sonra tekrar dene ya da değerleri elle gir." });
+  const label = normalizeLabel(r.data);
+  if (!label) return ok({ isAI: true, error: "Besin tablosu net okunamadı. Tabloyu düz, yakından ve parlamadan çek ya da değerleri elle gir." });
+  return ok({ isAI: true, provider: r.provider, label });
+};
+
+const IMPORT_SCHEMA = S.obj({
+  found: S.str("Metinde bir yemek tarifi ve malzeme listesi varsa 'evet', yoksa 'hayır'"),
+  name: S.str("Tarifin adı"),
+  servings: S.int("Kaç porsiyon/kişilik; yazmıyorsa 0"),
+  items: S.arr(
+    S.obj({
+      line: S.str("Malzeme satırı, tarifteki gibi (örn. '2 su bardağı kırmızı mercimek')"),
+      key: S.str("KATALOG'daki en uygun anahtar; karşılığı yoksa boş string"),
+      amount: S.num("Satırdaki miktar; yoksa 0"),
+      unit: S.str("Birim: g, ml, adet, dilim, yemek kaşığı, tatlı kaşığı, çay kaşığı, su bardağı, çay bardağı, kase, avuç, fincan, tutam"),
+      grams: S.num("Toplam ağırlık tahmini (gram); 'tuz, karabiber' gibi miktarsız satırlarda 0"),
+    }),
+    "Tarifin malzemeleri, en fazla 40"
+  ),
+});
+
+/**
+ * Linkten tarif: tarif sitelerinin yayımladığı schema.org/Recipe verisi ya da sayfa metni okunur,
+ * yapay zekâ yalnızca malzeme satırlarını besin tablosundaki karşılıklarıyla eşler. Kalori ve makrolar
+ * uygulamada USDA tablosundan hesaplanır; tabloda olmayan malzemeler ayrıca listelenir (uydurma değer yok).
+ */
+const importRecipe: Handler = async (body) => {
+  const url = text(body.url, "", 500);
+  if (!url) return bad("Bir tarif bağlantısı yapıştır.");
+  let page: { html: string; host: string };
+  try {
+    page = await fetchRecipePage(url);
+  } catch (e: any) {
+    return bad(e instanceof ImportError ? e.message : "Sayfa açılamadı. Bağlantıyı kontrol et.");
+  }
+  const ld = extractRecipeLd(page.html);
+  const source = ld
+    ? `Tarif: ${ld.name || "(adsız)"}\nPorsiyon: ${ld.servings ?? "belirtilmemiş"}\nMalzemeler:\n${ld.ingredients.map((l) => `- ${l}`).join("\n")}`
+    : htmlToText(page.html);
+  const prompt =
+    (ld
+      ? `Aşağıda bir yemek tarifinin malzeme listesi var. Her satırı ayrı bir item yap.\n`
+      : `Aşağıda bir web sayfasının metni var. Sayfada bir yemek tarifi varsa adını, porsiyon sayısını ve malzeme listesini çıkar; ` +
+        `yorumları, menüleri ve reklamları yok say. Tarif yoksa found 'hayır' olsun ve items boş kalsın.\n`) +
+    `Her malzeme için KATALOG'daki en uygun anahtarı seç (çiğ malzeme; "pişmiş" değil). Miktarı satırdaki gibi amount + unit olarak yaz, ` +
+    `grams alanına toplam gram tahminini yaz. Malzeme uydurma, yalnızca metinde yazanları ekle.\n` +
+    `KATALOG (anahtar: ad):\n${catalogForPrompt()}\n\n"""${source}"""`;
+  const r = await withFallback(
+    "tarif aktarma",
+    () => generateJSON<any>({ system: system("Görevin: tarif malzemelerini besin tablosundaki karşılıklarıyla eşlemek."), prompt, schema: IMPORT_SCHEMA, temperature: 0.1, timeoutMs: 45_000 }),
+    () => null
+  );
+  if (!r.isAI || !r.data) return ok({ isAI: false, error: "Tarif şu an aktarılamadı. Biraz sonra tekrar dene." });
+  if (!ld && !/^e/i.test(String(r.data.found || ""))) {
+    return ok({ isAI: true, error: "Bu sayfada bir tarif bulunamadı. Malzeme listesi olan bir tarif sayfasının bağlantısını dene." });
+  }
+  const items: { key: string; grams: number; line: string }[] = [];
+  const unmatched: string[] = [];
+  for (const it of (Array.isArray(r.data.items) ? r.data.items : []).slice(0, 40)) {
+    const line = text(it?.line, "", 160);
+    const food = it?.key ? BY_KEY[String(it.key).trim()] : undefined;
+    const grams = food ? toGrams(food, Number(it.amount) || 0, String(it.unit || "")) ?? (Number(it.grams) > 0 ? Number(it.grams) : null) : null;
+    if (food && grams != null && grams > 0 && grams <= 5000) {
+      const prev = items.find((x) => x.key === food.k);
+      if (prev) prev.grams = Math.min(5000, prev.grams + Math.round(grams));
+      else items.push({ key: food.k, grams: Math.round(grams), line });
+    } else if (line) unmatched.push(line);
+  }
+  if (!items.length) return ok({ isAI: true, error: "Tarifin malzemeleri besin tablosunda bulunamadı. Malzemeleri elle ekleyebilirsin." });
+  return ok({
+    isAI: true,
+    provider: r.provider,
+    recipe: {
+      name: (ld?.name || text(r.data.name, "", 80)).slice(0, 80),
+      servings: ld?.servings ?? parseYield(r.data.servings) ?? 2,
+      source: page.host,
+      items,
+      unmatched: unmatched.slice(0, 20),
+    },
+  });
+};
+
 const BUDGET_SCHEMA = S.obj({
   items: S.arr(
     S.obj({
@@ -928,6 +1047,8 @@ const ACTIONS: Record<string, Handler> = {
   "pantry-menu": pantryMenu,
   "scan-receipt": scanReceipt,
   "read-expiry": readExpiry,
+  "read-nutrition-label": readNutritionLabel,
+  "import-recipe": importRecipe,
   "analyze-menu": analyzeMenu,
   "budget-list": budgetList,
   "generate-recipe": generateRecipe,

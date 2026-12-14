@@ -2088,6 +2088,40 @@ export const EN: Record<string, string> = {
   "Öğün kaydı": "Meals logged",
   "İlk ve son öğün saati": "First and last meal time",
   "Özet için önce öğün, uyku ya da hareket kaydı ekle.": "Add a meal, sleep or activity record first to get a summary.",
+  // Besin tablosu fotoğrafı
+  "Besin tablosunun fotoğrafını çek": "Take a photo of the nutrition table",
+  "Besin tablosu okunuyor…": "Reading the nutrition table…",
+  "Besin tablosu okunamadı.": "Couldn't read the nutrition table.",
+  "Besin tablosu okunamadı. Değerleri elle gir.": "Couldn't read the nutrition table. Enter the values by hand.",
+  "Ambalajdaki besin tablosu, 100 ml başına:": "Nutrition table on the pack, per 100 ml:",
+  "Kaynak: ambalajdaki besin tablosunun fotoğrafı. Okunan değerleri ambalajla karşılaştır; gerekirse düzelt.": "Source: photo of the nutrition table on the pack. Compare the values with the pack and correct them if needed.",
+  "Etiket şu an okunamadı. Biraz sonra tekrar dene ya da değerleri elle gir.": "The label couldn't be read right now. Try again shortly or enter the values by hand.",
+  "Besin tablosu net okunamadı. Tabloyu düz, yakından ve parlamadan çek ya da değerleri elle gir.": "The nutrition table wasn't clear. Photograph it flat, up close and without glare, or enter the values by hand.",
+  // Linkten tarif
+  "Linkten aktar": "Import from link",
+  "Tarif sayfasının bağlantısını yapıştır": "Paste the recipe page link",
+  "Aktar": "Import",
+  "Aktarılıyor": "Importing",
+  "Kaynak:": "Source:",
+  ". Miktarlar tarifteki ölçülerden grama çevrildi; kontrol et.": ". Amounts were converted from the recipe's measures to grams; check them.",
+  "Tabloda bulunamadı, istersen aşağıdan benzerini ekle:": "Not in the food table; add a similar one below if you like:",
+  "Tarif aktarılamadı.": "Couldn't import the recipe.",
+  "Tarifin malzemeleri besin tablosunda bulunamadı.": "The recipe's ingredients weren't found in the food table.",
+  "Geçerli bir bağlantı yapıştır (https:// ile başlayan).": "Paste a valid link (starting with https://).",
+  "Bir tarif bağlantısı yapıştır.": "Paste a recipe link.",
+  "Tarif şu an aktarılamadı. Biraz sonra tekrar dene.": "The recipe couldn't be imported right now. Try again shortly.",
+  "Bu sayfada bir tarif bulunamadı. Malzeme listesi olan bir tarif sayfasının bağlantısını dene.": "No recipe found on this page. Try a link to a recipe page with an ingredient list.",
+  "Tarifin malzemeleri besin tablosunda bulunamadı. Malzemeleri elle ekleyebilirsin.": "The recipe's ingredients weren't found in the food table. You can add them by hand.",
+  "Sayfa açılamadı. Bağlantıyı kontrol et.": "The page couldn't be opened. Check the link.",
+  "Yalnızca web sayfası bağlantıları aktarılabilir.": "Only web page links can be imported.",
+  "Bu bağlantı aktarılamaz.": "This link can't be imported.",
+  "Siteye ulaşılamadı. Bağlantıyı kontrol et.": "Couldn't reach the site. Check the link.",
+  "Site çok geç yanıt verdi. Biraz sonra tekrar dene.": "The site took too long to respond. Try again shortly.",
+  "Sayfa çok büyük.": "The page is too large.",
+  "Sayfa okunamadı.": "The page couldn't be read.",
+  "Sayfa açılamadı. Bağlantının herkese açık olduğundan emin ol.": "The page couldn't be opened. Make sure the link is public.",
+  "Bu bağlantı bir web sayfası değil.": "This link isn't a web page.",
+  "Sayfa çok fazla yönlendirme yaptı.": "The page redirected too many times.",
 };
 
 /** Çevrilmesi gerekmeyen metinler (CSS, düzenli ifade, kayıt mesajı, marka) */
@@ -2241,6 +2275,7 @@ export const EN_TEMPLATES: [string, string, string][] = [
   ["🗑️ \"{0}\" besin kaydı silindi.","🗑️ \"(.+?)\" besin kaydı silindi\\.","🗑️ Food entry \"$1\" deleted."],
   ["🗑️ \"{0}\" egzersiz kaydı silindi.","🗑️ \"(.+?)\" egzersiz kaydı silindi\\.","🗑️ Exercise entry \"$1\" deleted."],
   ["🟢 Barkodlu gıda başarıyla eklendi: {0}","🟢 Barkodlu gıda başarıyla eklendi: (.+?)","🟢 Barcode food added: $1"],
+  ["{0} malzeme aktarıldı. Miktarları kontrol et.","(\\d+) malzeme aktarıldı\\. Miktarları kontrol et\\.","$1 ingredients imported. Check the amounts."],
 ];
 
 /**

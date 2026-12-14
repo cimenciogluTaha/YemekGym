@@ -1,15 +1,20 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useBackCloseWhileMounted } from '../utils/backButton';
-import { ScanBarcode, X, Loader2, Search } from 'lucide-react';
+import { ScanBarcode, X, Loader2, Search, Camera } from 'lucide-react';
 import { scaleMicros, type Micros } from '../utils/micros';
 import { canScanBarcode, lookupBarcode, scanBarcode, type LabelProduct } from '../utils/barcode';
+import { callAI } from '../utils/aiClient';
+import { downscale } from '../utils/image';
 
 export interface BarcodeFood {
   name: string; calories: number; protein: number; carbs: number; fat: number; grams: number; micros?: Micros;
 }
 
-/** Paketli ürün: barkodu okut/yaz → Open Food Facts'teki ambalaj değerleri → gram gir → ekle */
+type ManualSource = 'typed' | 'photo';
+
+/** Paketli ürün: barkodu okut/yaz → Open Food Facts'teki ambalaj değerleri → gram gir → ekle.
+ *  Ürün veritabanında yoksa besin tablosunun fotoğrafı okunur ya da değerler elle girilir. */
 export default function BarcodeAdd({ onAdd, onClose }: { onAdd: (f: BarcodeFood) => void; onClose: () => void }) {
   useBackCloseWhileMounted(onClose);
   const [code, setCode] = useState('');
@@ -18,14 +23,46 @@ export default function BarcodeAdd({ onAdd, onClose }: { onAdd: (f: BarcodeFood)
   const [product, setProduct] = useState<LabelProduct | null>(null);
   const [grams, setGrams] = useState(100);
   const [manual, setManual] = useState(false);
+  const [source, setSource] = useState<ManualSource>('typed');
+  const [reading, setReading] = useState(false);
+  const labelRef = useRef<HTMLInputElement>(null);
 
   const startManual = (name = '') => {
     setManual(true);
+    setSource('typed');
     setProduct({ code: code.replace(/\D/g, ''), name, kcal: 0, p: 0, c: 0, f: 0, perMl: false });
     setGrams(100);
   };
-  const setVal = (k: 'kcal' | 'p' | 'c' | 'f', v: string) =>
+  const setVal = (k: 'kcal' | 'p' | 'c' | 'f', v: string) => {
+    setSource('typed');
     setProduct(pr => pr && { ...pr, [k]: Math.max(0, Math.min(k === 'kcal' ? 900 : 100, Number(v.replace(',', '.')) || 0)) });
+  };
+
+  // Besin tablosunun fotoğrafı: yalnızca tablodaki sayılar okunur, fotoğraf saklanmaz
+  const readLabel = async (file?: File) => {
+    if (!file) return;
+    setReading(true); setError('');
+    try {
+      const image = await downscale(file, 1600);
+      const data = await callAI<any>('read-nutrition-label', { image });
+      const l = data?.label;
+      if (!l) { setError(data?.error || 'Besin tablosu okunamadı. Değerleri elle gir.'); return; }
+      setManual(true);
+      setSource('photo');
+      setProduct(pr => ({
+        code: pr?.code ?? code.replace(/\D/g, ''),
+        name: pr?.name?.trim() ? pr.name : l.name || '',
+        kcal: l.kcal, p: l.p, c: l.c, f: l.f, m: l.m, perMl: !!l.perMl,
+        ...(l.servingGrams ? { servingGrams: l.servingGrams } : {}),
+      }));
+      setGrams(l.servingGrams || 100);
+    } catch (e: any) {
+      setError(e?.message || 'Besin tablosu okunamadı.');
+    } finally {
+      setReading(false);
+      if (labelRef.current) labelRef.current.value = '';
+    }
+  };
 
   const find = async (c: string) => {
     setBusy(true); setError(''); setProduct(null); setManual(false);
@@ -53,6 +90,13 @@ export default function BarcodeAdd({ onAdd, onClose }: { onAdd: (f: BarcodeFood)
 
   const k = grams / 100;
   const unit = product?.perMl ? 'ml' : 'g';
+  const labelButton = (
+    <button type="button" onClick={() => labelRef.current?.click()} disabled={reading}
+      className="w-full py-2.5 rounded-xl bg-white/5 border border-white/10 text-gray-100 text-xs font-bold flex items-center justify-center gap-2 disabled:opacity-60">
+      {reading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Camera className="w-4 h-4 text-emerald-400" />}
+      {reading ? 'Besin tablosu okunuyor…' : 'Besin tablosunun fotoğrafını çek'}
+    </button>
+  );
   // Kayan sayfa kabının dışına (body) çizilir; yoksa alt menünün arkasında kalır
   return createPortal(
     <div className="fixed inset-0 z-[300] flex items-center justify-center bg-black/60 p-4 pb-28" onClick={onClose}>
@@ -61,6 +105,7 @@ export default function BarcodeAdd({ onAdd, onClose }: { onAdd: (f: BarcodeFood)
           <h3 className="text-sm font-bold text-white flex items-center gap-2"><ScanBarcode className="w-5 h-5 text-emerald-400" /> Barkodla ekle</h3>
           <button onClick={onClose} aria-label="Kapat" className="p-1.5 text-gray-400 hover:text-white rounded-lg"><X className="w-4 h-4" /></button>
         </div>
+        <input ref={labelRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={e => readLabel(e.target.files?.[0])} />
 
         {canScanBarcode() && (
           <button onClick={scan} disabled={busy} className="w-full py-3 rounded-2xl bg-emerald-500 text-black text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-60">
@@ -84,7 +129,10 @@ export default function BarcodeAdd({ onAdd, onClose }: { onAdd: (f: BarcodeFood)
 
         {error && <p className="text-xs text-amber-300">{error}</p>}
         {!product && !busy && (
-          <button onClick={() => startManual()} className="text-[11px] text-gray-400 underline underline-offset-2">Barkod yok mu? Değerleri ambalajdan elle gir</button>
+          <div className="space-y-2">
+            {labelButton}
+            <button onClick={() => startManual()} className="text-[11px] text-gray-400 underline underline-offset-2">Barkod yok mu? Değerleri ambalajdan elle gir</button>
+          </div>
         )}
 
         {product && manual && (
@@ -96,15 +144,16 @@ export default function BarcodeAdd({ onAdd, onClose }: { onAdd: (f: BarcodeFood)
               aria-label="Ürün adı"
               className="w-full px-3 py-2 rounded-lg bg-black/30 border border-white/10 text-sm text-white"
             />
-            <p className="text-[10px] text-gray-500">Ambalajdaki besin tablosu, 100 g başına:</p>
+            {labelButton}
+            <p className="text-[10px] text-gray-500">{product.perMl ? 'Ambalajdaki besin tablosu, 100 ml başına:' : 'Ambalajdaki besin tablosu, 100 g başına:'}</p>
             <div className="grid grid-cols-4 gap-1.5">
               {([['kcal', 'kcal'], ['p', 'Protein'], ['c', 'Karb.'], ['f', 'Yağ']] as const).map(([k, label]) => (
                 <label key={k} className="text-[9px] text-gray-400 flex flex-col gap-0.5">
                   {label}
                   <input
-                    type="number" inputMode="decimal" defaultValue="" placeholder="0"
+                    type="number" inputMode="decimal" value={product[k] || ''} placeholder="0"
                     onChange={e => setVal(k, e.target.value)}
-                    aria-label={`${label} (100 g)`}
+                    aria-label={`${label} (100 ${unit})`}
                     className="w-full px-1.5 py-1.5 rounded-lg bg-black/30 border border-white/10 text-xs text-white text-right"
                   />
                 </label>
@@ -146,7 +195,11 @@ export default function BarcodeAdd({ onAdd, onClose }: { onAdd: (f: BarcodeFood)
             >
               Günlüğe ekle
             </button>
-            <p className="text-[9px] text-gray-500">{manual ? 'Kaynak: senin girdiğin ambalaj değerleri.' : 'Kaynak: Open Food Facts (ambalaj etiketi). Değerleri ambalajla karşılaştırabilirsin.'}</p>
+            <p className="text-[9px] text-gray-500">{!manual
+              ? 'Kaynak: Open Food Facts (ambalaj etiketi). Değerleri ambalajla karşılaştırabilirsin.'
+              : source === 'photo'
+                ? 'Kaynak: ambalajdaki besin tablosunun fotoğrafı. Okunan değerleri ambalajla karşılaştır; gerekirse düzelt.'
+                : 'Kaynak: senin girdiğin ambalaj değerleri.'}</p>
           </div>
         )}
       </div>
