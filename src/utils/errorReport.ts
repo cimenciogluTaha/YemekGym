@@ -4,14 +4,12 @@
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { Capacitor } from '@capacitor/core';
 import { auth, db } from '../firebase';
+import { scrub } from './scrub';
 
 const MAX_PER_SESSION = 5;
 let sent = 0;
 const seen = new Set<string>();
 const APP_VERSION = (import.meta as any).env?.VITE_APP_VERSION || 'dev';
-
-// E-posta ve uzun sayı dizileri gibi kişisel olabilecek parçaları maskele
-const scrub = (s: string) => s.replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '<e-posta>').replace(/\d{6,}/g, '<sayı>');
 
 export function reportError(error: unknown, where = 'window') {
   try {
