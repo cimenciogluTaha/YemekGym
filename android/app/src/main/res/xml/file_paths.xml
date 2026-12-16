@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Paylaşılabilir dosyalar yalnızca uygulamanın kendi klasörleri:
+     • Pictures: kameradan çekilen fotoğraf (Capacitor, <input capture> için getExternalFilesDir(DIRECTORY_PICTURES))
+     • cache: paylaşılan kart/rapor dosyaları (Filesystem Directory.Cache)
+     Telefonun tüm dış depolaması (external-path ".") artık açılmıyor. -->
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
-    <external-path name="my_images" path="." />
+    <external-files-path name="my_images" path="Pictures/" />
     <cache-path name="my_cache_images" path="." />
 </paths>

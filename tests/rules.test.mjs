@@ -14,8 +14,13 @@ async function seed() {
     await setDoc(doc(f, "recipes/r1/comments/c1"), { authorId: "alice", author: "A", text: "hi", createdAt: new Date() });
   });
 }
+// Hız sınırı damgası: paylaşımla aynı işlemde rateLimits/{uid} alanı sunucu saatine ayarlanır
+const stamp = (f, u, k, b) => b.set(doc(f, `rateLimits/${u}`), { [k]: serverTimestamp() }, { merge: true });
+// Tek işlemde: belge + damga
+const withStamp = (u, k, path, data) => { const f = db(u); const b = writeBatch(f); b.set(doc(f, path), data); stamp(f, u, k, b); return b.commit(); };
 const addComment = (u, id, data = {}, counter = true) => {
   const f = db(u); const b = writeBatch(f);
+  stamp(f, u, "commentAt", b);
   b.set(doc(f, `recipes/r1/comments/${id}`), { authorId: u, author: "X", text: "selam", createdAt: serverTimestamp(), ...data });
   if (counter) b.update(doc(f, "recipes/r1"), { comments: increment(1), lastCommentId: id });
   return b.commit();
@@ -31,7 +36,7 @@ async function t(name, fn, expectOk) {
 await t("Yorum + sayaç eklenir", () => addComment("bob", "c2"), true);
 await t("Sayaç yorumsuz artırılamaz", () => updateDoc(doc(db("bob"), "recipes/r1"), { comments: increment(1), lastCommentId: "zzz" }), false);
 await t("Sayaç mevcut yoruma işaret ederek artırılamaz", () => updateDoc(doc(db("bob"), "recipes/r1"), { comments: increment(1), lastCommentId: "c1" }), false);
-await t("Sayaç +5 yapılamaz", () => { const f=db("bob"); const b=writeBatch(f); b.set(doc(f,"recipes/r1/comments/c3"),{authorId:"bob",author:"X",text:"s",createdAt:serverTimestamp()}); b.update(doc(f,"recipes/r1"),{comments:increment(5),lastCommentId:"c3"}); return b.commit(); }, false);
+await t("Sayaç +5 yapılamaz", () => { const f=db("bob"); const b=writeBatch(f); stamp(f,"bob","commentAt",b); b.set(doc(f,"recipes/r1/comments/c3"),{authorId:"bob",author:"X",text:"s",createdAt:serverTimestamp()}); b.update(doc(f,"recipes/r1"),{comments:increment(5),lastCommentId:"c3"}); return b.commit(); }, false);
 await t("Başkası adına yorum yazılamaz", () => addComment("bob", "c2", { authorId: "alice" }), false);
 await t("Tarih uydurulamaz", () => addComment("bob", "c2", { createdAt: new Date(0) }), false);
 await t("Fazla alan eklenemez", () => addComment("bob", "c2", { likes: 99 }), false);
@@ -50,7 +55,24 @@ await t("Beğeni sayısı şişirilemez", () => updateDoc(doc(db("bob"), "recipe
 await t("Başkası adına beğeni eklenemez", () => updateDoc(doc(db("bob"), "recipes/r1"), { likedBy: arrayUnion("alice"), likes: 1 }), false);
 await t("Sahte yorumla tarif oluşturulamaz", () => setDoc(doc(db("bob"), "recipes/r2"), { authorId: "bob", title: "T", description: "D", likes: 0, likedBy: [], comments: 0, commentsList: [legacyA] }), false);
 await t("Beğeniyle tarif oluşturulamaz", () => setDoc(doc(db("bob"), "recipes/r2"), { authorId: "bob", title: "T", description: "D", likes: 0, likedBy: ["alice"], comments: 0, commentsList: [] }), false);
-await t("Normal tarif oluşturulur", () => setDoc(doc(db("bob"), "recipes/r2"), { authorId: "bob", title: "T", description: "D", likes: 0, likedBy: [], comments: 0, commentsList: [], createdAt: serverTimestamp() }), true);
+const recipe = (extra = {}) => ({ authorId: "bob", author: "Bob", authorAvatar: "B", title: "T", description: "D", macros: "Hesaplanıyor...",
+  likes: 0, likedBy: [], comments: 0, tags: ["Yeni"], commentsList: [], createdAt: serverTimestamp(), ...extra });
+await t("Normal tarif oluşturulur", () => withStamp("bob", "recipeAt", "recipes/r2", recipe()), true);
+await t("Hız damgası olmadan tarif oluşturulamaz", () => setDoc(doc(db("bob"), "recipes/r2"), recipe()), false);
+await t("Tarife fazladan alan eklenemez", () => withStamp("bob", "recipeAt", "recipes/r2", recipe({ junk: "x".repeat(5000) })), false);
+await t("Tarife 5'ten fazla etiket eklenemez", () => withStamp("bob", "recipeAt", "recipes/r2", recipe({ tags: ["a", "b", "c", "d", "e", "f"] })), false);
+await t("Tarif tarihi uydurulamaz", () => withStamp("bob", "recipeAt", "recipes/r2", recipe({ createdAt: new Date(0) })), false);
+await t("Bir dakika dolmadan ikinci tarif paylaşılamaz", async () => {
+  await withStamp("bob", "recipeAt", "recipes/r2", recipe());
+  return withStamp("bob", "recipeAt", "recipes/r3", recipe()); }, false);
+await t("Süre dolunca yeni tarif paylaşılır", async () => {
+  await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), "rateLimits/bob"), { recipeAt: new Date(Date.now() - 120_000) }));
+  return withStamp("bob", "recipeAt", "recipes/r3", recipe()); }, true);
+await t("Hız damgası geriye alınamaz", async () => {
+  await withStamp("bob", "recipeAt", "recipes/r2", recipe());
+  return setDoc(doc(db("bob"), "rateLimits/bob"), { recipeAt: new Date(0) }); }, false);
+await t("Başkasının hız damgası okunamaz", () => import("firebase/firestore").then(m => m.getDoc(doc(db("bob"), "rateLimits/alice"))), false);
+await t("Art arda yorum yazılamaz (5 sn)", async () => { await addComment("bob", "c2"); return addComment("bob", "c3"); }, false);
 await t("Başkasının tarifi düzenlenemez", () => updateDoc(doc(db("bob"), "recipes/r1"), { title: "hack" }), false);
 await t("Giriş yapmadan yorum okunamaz", () => import("firebase/firestore").then(m => m.getDocs(collection(env.unauthenticatedContext().firestore(), "recipes/r1/comments"))), false);
 const errDoc = (extra = {}) => ({ message: "x", stack: "s", where: "window", page: "/", platform: "web", version: "dev", at: serverTimestamp(), ...extra });
@@ -61,18 +83,41 @@ await t("Girişsiz hata raporu yazılamaz", () => addDoc(collection(env.unauthen
 await t("Başkasının profili okunamaz", () => import("firebase/firestore").then(m => m.getDoc(doc(db("bob"), "users/alice"))), false);
 const duel = (extra = {}) => ({ challengerId: "bob", challengerName: "B", challengedId: "alice", challengedName: "A", status: "active", challengerScore: 0, challengedScore: 0, createdAt: serverTimestamp(), ...extra });
 const seedDuel = () => env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), "duels/d1"), { ...duel(), createdAt: 1 }));
-await t("Düello başlatılır", () => setDoc(doc(db("bob"), "duels/d2"), duel()), true);
-await t("Puanlı düello başlatılamaz", () => setDoc(doc(db("bob"), "duels/d2"), duel({ challengerScore: 999 })), false);
-await t("Başkası adına düello başlatılamaz", () => setDoc(doc(db("bob"), "duels/d2"), duel({ challengerId: "carol" })), false);
-await t("Düello tarihi uydurulamaz", () => setDoc(doc(db("bob"), "duels/d3"), duel({ createdAt: new Date(Date.now() + 9e9) })), false);
+await t("Düello başlatılır", () => withStamp("bob", "duelAt", "duels/d2", duel()), true);
+await t("Hız damgası olmadan düello başlatılamaz", () => setDoc(doc(db("bob"), "duels/d2"), duel()), false);
+await t("Art arda düello başlatılamaz (30 sn)", async () => { await withStamp("bob", "duelAt", "duels/d2", duel()); return withStamp("bob", "duelAt", "duels/d3", duel()); }, false);
+await t("Puanlı düello başlatılamaz", () => withStamp("bob", "duelAt", "duels/d2", duel({ challengerScore: 999 })), false);
+await t("Başkası adına düello başlatılamaz", () => withStamp("bob", "duelAt", "duels/d2", duel({ challengerId: "carol" })), false);
+await t("Düello tarihi uydurulamaz", () => withStamp("bob", "duelAt", "duels/d3", duel({ createdAt: new Date(Date.now() + 9e9) })), false);
 await t("Düello puanı elle değiştirilemez", async () => { await seedDuel(); return updateDoc(doc(db("alice"), "duels/d1"), { challengedScore: 500 }); }, false);
 await t("Düello tarafları değiştirilemez", async () => { await seedDuel(); return updateDoc(doc(db("alice"), "duels/d1"), { challengerId: "carol" }); }, false);
 await t("Düello bitirilebilir", async () => { await seedDuel(); return updateDoc(doc(db("alice"), "duels/d1"), { status: "finished" }); }, true);
 await t("Yabancı düelloyu göremez", async () => { await seedDuel(); return import("firebase/firestore").then(m => m.getDoc(doc(db("carol"), "duels/d1"))); }, false);
-await t("Arkadaşlık isteği gönderilir", () => setDoc(doc(db("bob"), "friendRequests/f1"), { senderId: "bob", receiverId: "alice", status: "pending", createdAt: serverTimestamp() }), true);
-await t("Kabul edilmiş istek uydurulamaz", () => setDoc(doc(db("bob"), "friendRequests/f1"), { senderId: "bob", receiverId: "alice", status: "accepted" }), false);
-await t("İsteğe fazla alan eklenemez", () => setDoc(doc(db("bob"), "friendRequests/f1"), { senderId: "bob", receiverId: "alice", status: "pending", note: "x".repeat(5000) }), false);
-await t("İstek tarihi uydurulamaz", () => setDoc(doc(db("bob"), "friendRequests/f9"), { senderId: "bob", receiverId: "alice", status: "pending", createdAt: new Date(Date.now() + 9e9) }), false);
+const fr = (extra = {}) => ({ senderId: "bob", receiverId: "alice", status: "pending", createdAt: serverTimestamp(), ...extra });
+await t("Arkadaşlık isteği gönderilir", () => withStamp("bob", "friendAt", "friendRequests/bob_alice", fr()), true);
+await t("İstek rastgele kimlikle açılamaz", () => withStamp("bob", "friendAt", "friendRequests/f1", fr()), false);
+await t("İstek başkası adına kimlikle açılamaz", () => withStamp("bob", "friendAt", "friendRequests/bob_carol", fr()), false);
+await t("Hız damgası olmadan istek gönderilemez", () => setDoc(doc(db("bob"), "friendRequests/bob_alice"), fr()), false);
+await t("Aynı kişiye ikinci istek gönderilemez", async () => {
+  await withStamp("bob", "friendAt", "friendRequests/bob_alice", fr());
+  await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), "rateLimits/bob"), { friendAt: new Date(Date.now() - 60_000) }));
+  return withStamp("bob", "friendAt", "friendRequests/bob_alice", fr()); }, false);
+await t("Art arda farklı kişilere istek gönderilemez (10 sn)", async () => {
+  await withStamp("bob", "friendAt", "friendRequests/bob_alice", fr());
+  return withStamp("bob", "friendAt", "friendRequests/bob_carol", fr({ receiverId: "carol" })); }, false);
+await t("Kabul edilmiş istek uydurulamaz", () => withStamp("bob", "friendAt", "friendRequests/bob_alice", fr({ status: "accepted" })), false);
+await t("İsteğe fazla alan eklenemez", () => withStamp("bob", "friendAt", "friendRequests/bob_alice", fr({ note: "x".repeat(5000) })), false);
+await t("İstek tarihi uydurulamaz", () => withStamp("bob", "friendAt", "friendRequests/bob_alice", fr({ createdAt: new Date(Date.now() + 9e9) })), false);
+// Liderlik tablosu: puan uydurulamaz
+const pp = (extra = {}) => ({ displayName: "Bob", stepsCount: 10000, streak: 4, score: 1700, updatedAt: new Date().toISOString(), ...extra });
+await t("Gerçekçi puan yazılır", () => setDoc(doc(db("bob"), "publicProfiles/bob"), pp()), true);
+await t("Formülü aşan puan yazılamaz", () => setDoc(doc(db("bob"), "publicProfiles/bob"), pp({ score: 999999999 })), false);
+await t("100 bin üstü adım yazılamaz", () => setDoc(doc(db("bob"), "publicProfiles/bob"), pp({ stepsCount: 5e6, score: 1 })), false);
+await t("10 yıldan uzun seri yazılamaz", () => setDoc(doc(db("bob"), "publicProfiles/bob"), pp({ streak: 99999, score: 1 })), false);
+await t("Eksi puan yazılamaz", () => setDoc(doc(db("bob"), "publicProfiles/bob"), pp({ score: -5 })), false);
+await t("Yalnızca ad güncellenir (merge)", async () => { await setDoc(doc(db("bob"), "publicProfiles/bob"), pp());
+  return setDoc(doc(db("bob"), "publicProfiles/bob"), { displayName: "Bobby", updatedAt: new Date().toISOString() }, { merge: true }); }, true);
+await t("Başkasının puanı yazılamaz", () => setDoc(doc(db("bob"), "publicProfiles/alice"), pp()), false);
 const bk = (extra = {}) => ({ data: { vitacore_period_logs: "[]" }, updatedAt: 1, version: 1, ...extra });
 await t("Kendi yedeğini yazar", () => setDoc(doc(db("bob"), "users/bob/backup/local"), bk()), true);
 await t("Kendi yedeğini okur", async () => { await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), "users/bob/backup/local"), bk())); return import("firebase/firestore").then(m => m.getDoc(doc(db("bob"), "users/bob/backup/local"))); }, true);

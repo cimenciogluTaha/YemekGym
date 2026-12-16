@@ -44,7 +44,9 @@ export async function verifyFirebaseUser(authorization?: string | string[]): Pro
 export interface RateWindow { ms: number; max: number; label: string }
 const WINDOWS: RateWindow[] = [
   { ms: 60_000, max: Number(process.env.AI_LIMIT_PER_MINUTE) || 12, label: "dakika" },
-  { ms: 86_400_000, max: Number(process.env.AI_LIMIT_PER_DAY) || 300, label: "gün" },
+  // Ücretsiz Gemini/Groq kotası tüm kullanıcılarca paylaşılır: tek kişi hepsini tüketemesin.
+  // Sesli koç her cümlede 1 istek harcar; 80 yoğun bir günde de yeter. Vercel'de AI_LIMIT_PER_DAY ile değiştirilebilir.
+  { ms: 86_400_000, max: Number(process.env.AI_LIMIT_PER_DAY) || 80, label: "gün" },
 ];
 const hits = new Map<string, number[]>();
 

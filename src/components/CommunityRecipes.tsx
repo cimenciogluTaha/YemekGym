@@ -2,8 +2,9 @@ import { useState, useEffect } from 'react';
 import { useBackClose } from '../utils/backButton';
 import { Users, Heart, Share2, Search, Star, X, Send, MessageCircle, Trash2, Edit2 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { collection, query, orderBy, getDocs, addDoc, updateDoc, deleteDoc, doc, onSnapshot, serverTimestamp, limit, arrayUnion, arrayRemove, writeBatch, increment } from 'firebase/firestore';
+import { collection, query, orderBy, getDocs, updateDoc, deleteDoc, doc, onSnapshot, serverTimestamp, limit, arrayUnion, arrayRemove, writeBatch, increment } from 'firebase/firestore';
 import { db } from '../firebase';
+import { stampRate, rateWaitSeconds, markRate, rateWaitMessage } from '../utils/rateLimit';
 
 interface RecipeComment {
   id: string;
@@ -89,18 +90,20 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
     try {
       if (editingPostId) {
         await updateDoc(doc(db, 'recipes', editingPostId), {
-          title: newRecipeTitle,
-          description: newRecipeDesc
+          title: newRecipeTitle.slice(0, 200),
+          description: newRecipeDesc.slice(0, 5000)
         });
         toast.success("Tarif güncellendi!");
       } else {
-        const currentName = localStorage.getItem('vitacore_username') || 'Kullanıcı';
+        const wait = rateWaitSeconds('recipeAt');
+        if (wait) { toast.error(rateWaitMessage(wait)); return; }
+        const currentName = (localStorage.getItem('vitacore_username') || 'Kullanıcı').slice(0, 100);
         const newRecipe = {
           authorId: currentUserId,
           author: currentName,
           authorAvatar: currentName.charAt(0).toUpperCase(),
-          title: newRecipeTitle,
-          description: newRecipeDesc || 'Kendi tarifim.',
+          title: newRecipeTitle.slice(0, 200),
+          description: newRecipeDesc.slice(0, 5000) || 'Kendi tarifim.',
           macros: 'Hesaplanıyor...',
           likes: 0,
           likedBy: [],
@@ -109,7 +112,12 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
           commentsList: [],
           createdAt: serverTimestamp()
         };
-        await addDoc(collection(db, 'recipes'), newRecipe);
+        // Tarif ve hız damgası tek işlemde (kurallar ikisini birlikte ister)
+        const batch = writeBatch(db);
+        batch.set(doc(collection(db, 'recipes')), newRecipe);
+        stampRate(batch, currentUserId, 'recipeAt');
+        await batch.commit();
+        markRate('recipeAt');
         toast.success("Tarif başarıyla paylaşıldı!");
       }
       setNewRecipeTitle('');
@@ -127,6 +135,8 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
     if (!text || !activeCommentPost || !currentUserId) return;
     const currentName = (localStorage.getItem('vitacore_username') || 'Kullanıcı').slice(0, 60);
 
+    const wait = rateWaitSeconds('commentAt');
+    if (wait) { toast.error(rateWaitMessage(wait)); return; }
     try {
       // Yorum ayrı belge olarak eklenir; sayaç aynı işlemde +1 artar (kurallar bunu birlikte doğrular)
       const postRef = doc(db, 'recipes', activeCommentPost);
@@ -134,7 +144,9 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
       const batch = writeBatch(db);
       batch.set(commentRef, { authorId: currentUserId, author: currentName, text, createdAt: serverTimestamp() });
       batch.update(postRef, { comments: increment(1), lastCommentId: commentRef.id });
+      stampRate(batch, currentUserId, 'commentAt');
       await batch.commit();
+      markRate('commentAt');
 
       setNewCommentText('');
       toast.success("Yorum eklendi.");

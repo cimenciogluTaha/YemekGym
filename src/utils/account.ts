@@ -84,6 +84,7 @@ export async function deleteAccountAndData(): Promise<void> {
     deleteWhere('duels', 'challengedId', uid),
   ]);
   await deleteDoc(doc(db, 'pushTokens', uid)).catch(() => {});
+  await deleteDoc(doc(db, 'rateLimits', uid)).catch(() => {});
   await deleteDoc(doc(db, 'publicProfiles', uid));
   await deleteDoc(doc(db, 'users', uid));
 

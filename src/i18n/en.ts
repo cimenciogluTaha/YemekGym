@@ -2088,6 +2088,7 @@ export const EN: Record<string, string> = {
   "Öğün kaydı": "Meals logged",
   "İlk ve son öğün saati": "First and last meal time",
   "Özet için önce öğün, uyku ya da hareket kaydı ekle.": "Add a meal, sleep or activity record first to get a summary.",
+  "İstek zaten gönderildi.": "Request already sent.",
   // Besin tablosu fotoğrafı
   "Besin tablosunun fotoğrafını çek": "Take a photo of the nutrition table",
   "Besin tablosu okunuyor…": "Reading the nutrition table…",
@@ -2275,6 +2276,7 @@ export const EN_TEMPLATES: [string, string, string][] = [
   ["🗑️ \"{0}\" besin kaydı silindi.","🗑️ \"(.+?)\" besin kaydı silindi\\.","🗑️ Food entry \"$1\" deleted."],
   ["🗑️ \"{0}\" egzersiz kaydı silindi.","🗑️ \"(.+?)\" egzersiz kaydı silindi\\.","🗑️ Exercise entry \"$1\" deleted."],
   ["🟢 Barkodlu gıda başarıyla eklendi: {0}","🟢 Barkodlu gıda başarıyla eklendi: (.+?)","🟢 Barcode food added: $1"],
+  ["Biraz bekle: {0} saniye sonra tekrar deneyebilirsin.","Biraz bekle: (\\d+) saniye sonra tekrar deneyebilirsin\\.","Hold on: you can try again in $1 seconds."],
   ["{0} malzeme aktarıldı. Miktarları kontrol et.","(\\d+) malzeme aktarıldı\\. Miktarları kontrol et\\.","$1 ingredients imported. Check the amounts."],
 ];
 

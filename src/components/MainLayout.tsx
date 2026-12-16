@@ -838,8 +838,9 @@ export default function MainLayout() {
       if (!u) return;
       let watchSteps = 0;
       try { const sn = JSON.parse(localStorage.getItem('vitacore_health_data') || 'null'); watchSteps = Number(sn?.steps) || 0; } catch { /* yok say */ }
-      const steps = Math.max(dailyLog.stepsCount || 0, watchSteps);
-      const seri = logStreak('logged').count;
+      // Kurallardaki sınırlar (100 bin adım, 3660 gün seri): aşan değer yazımı reddettirmesin
+      const steps = Math.min(100000, Math.max(dailyLog.stepsCount || 0, watchSteps));
+      const seri = Math.min(3660, logStreak('logged').count);
       const score = Math.round(steps * 0.15 + seri * 50);
       const sig = `${u.uid}|${dailyLog.date}|${steps}|${seri}`;
       if (sessionStorage.getItem('vitacore_lb_sig') === sig) return;

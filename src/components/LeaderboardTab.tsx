@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
 import { Trophy, Star, Crown, Activity, Flame, UserPlus, Users, Globe, UserCheck, X, Check, Swords } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { collection, query, orderBy, getDocs, getDoc, addDoc, updateDoc, deleteDoc, doc, onSnapshot, where, serverTimestamp, limit, documentId, getCountFromServer } from 'firebase/firestore';
+import { collection, query, orderBy, getDocs, getDoc, updateDoc, deleteDoc, doc, writeBatch, onSnapshot, where, serverTimestamp, limit, documentId, getCountFromServer } from 'firebase/firestore';
 import { db } from '../firebase';
+import { stampRate, rateWaitSeconds, markRate, rateWaitMessage } from '../utils/rateLimit';
 import { notifyEvent, requestPushPermission } from '../utils/push';
 import { LOCALE } from '../i18n';
 
@@ -193,13 +194,25 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
   // Action Handlers
   const handleSendRequest = async (uid: string, name: string) => {
     if (!currentUserId) return;
+    // Kimlik "gönderen_alan": aynı kişiye ikinci istek kurallarca reddedilir
+    if (friendRequests.some(r => (r.senderId === currentUserId && r.receiverId === uid) || (r.senderId === uid && r.receiverId === currentUserId))) {
+      toast('İstek zaten gönderildi.', { icon: 'ℹ️' });
+      return;
+    }
+    const wait = rateWaitSeconds('friendAt');
+    if (wait) { toast.error(rateWaitMessage(wait)); return; }
     try {
-      const ref = await addDoc(collection(db, 'friendRequests'), {
+      const ref = doc(db, 'friendRequests', `${currentUserId}_${uid}`);
+      const batch = writeBatch(db);
+      batch.set(ref, {
         senderId: currentUserId,
         receiverId: uid,
         status: 'pending',
         createdAt: serverTimestamp()
       });
+      stampRate(batch, currentUserId, 'friendAt');
+      await batch.commit();
+      markRate('friendAt');
       notifyEvent('friendRequest', ref.id);
       requestPushPermission(); // cevabı gelince haber alabilmek için
       toast.success(`${name} adlı kullanıcıya arkadaşlık isteği gönderildi!`);
@@ -213,17 +226,24 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
   const handleChallenge = async (uid: string, name: string) => {
     if (!currentUserId) return;
     try {
-      const currentName = localStorage.getItem('vitacore_username') || 'Kullanıcı';
-      const ref = await addDoc(collection(db, 'duels'), {
+      const wait = rateWaitSeconds('duelAt');
+      if (wait) { toast.error(rateWaitMessage(wait)); return; }
+      const currentName = (localStorage.getItem('vitacore_username') || 'Kullanıcı').slice(0, 100);
+      const ref = doc(collection(db, 'duels'));
+      const batch = writeBatch(db);
+      batch.set(ref, {
         challengerId: currentUserId,
         challengerName: currentName,
         challengedId: uid,
-        challengedName: name,
+        challengedName: name.slice(0, 100),
         status: 'active',
         challengerScore: 0,
         challengedScore: 0,
         createdAt: serverTimestamp()
       });
+      stampRate(batch, currentUserId, 'duelAt');
+      await batch.commit();
+      markRate('duelAt');
       notifyEvent('duel', ref.id);
       requestPushPermission();
       toast.success(`${name} kullanıcısına meydan okudun!`);

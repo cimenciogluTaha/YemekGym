@@ -95,12 +95,44 @@ service cloud.firestore {
     match /publicProfiles/{userId} {
       allow read: if isSignedIn();
       allow create, update: if isOwner(userId) && isValidId(userId)
-        && request.resource.data.keys().hasOnly(['displayName', 'score', 'streak', 'stepsCount', 'updatedAt'])
-        && isShortString(request.resource.data.displayName, 100)
-        && request.resource.data.get('score', 0) is number
-        && request.resource.data.get('streak', 0) is number
-        && request.resource.data.get('stepsCount', 0) is number;
+        && isValidPublicProfile(request.resource.data);
       allow delete: if isOwner(userId);
+    }
+
+    // Puan uydurulamasın: adım ve seri gerçekçi sınırlar içinde, puan ise uygulamanın formülünü
+    // (adım × 0,15 + seri × 50, yuvarlanmış) aşamaz. merge yazımında da belgenin son hâli denetlenir.
+    function isValidPublicProfile(d) {
+      return d.keys().hasOnly(['displayName', 'score', 'streak', 'stepsCount', 'updatedAt'])
+        && isShortString(d.displayName, 100)
+        && d.get('stepsCount', 0) is number && d.get('stepsCount', 0) >= 0 && d.get('stepsCount', 0) <= 100000
+        && d.get('streak', 0) is number && d.get('streak', 0) >= 0 && d.get('streak', 0) <= 3660
+        && d.get('score', 0) is number && d.get('score', 0) >= 0
+        && d.get('score', 0) <= d.get('stepsCount', 0) * 0.15 + d.get('streak', 0) * 50 + 1;
+    }
+
+    // ─── Hız sınırı: kişinin son paylaşım zamanları (yalnızca sahibi) ───
+    // Tarif, yorum, arkadaşlık isteği ve düello açılırken AYNI işlemde buraya sunucu saati yazılır;
+    // önceki kayıttan bu yana yeterli süre geçmediyse işlem reddedilir (spam ve kota tüketimine karşı).
+    match /rateLimits/{userId} {
+      allow get, delete: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isValidId(userId)
+        && request.resource.data.keys().hasOnly(['recipeAt', 'commentAt', 'friendAt', 'duelAt'])
+        && stampOk('recipeAt', 60) && stampOk('commentAt', 5)
+        && stampOk('friendAt', 10) && stampOk('duelAt', 30);
+    }
+
+    // Alan değişmediyse ya da şimdiki sunucu saatine, önceki değerden en az `secs` saniye sonra ayarlandıysa geçer
+    function stampOk(k, secs) {
+      let before = resource == null ? {} : resource.data;
+      let now = request.resource.data.get(k, null);
+      return now == before.get(k, null)
+        || (now == request.time
+            && (before.get(k, null) == null || request.time > before.get(k, null) + duration.value(secs, 's')));
+    }
+
+    // Bu işlemde kişinin `k` zaman damgası şimdiye ayarlanıyor mu? (stampOk aralığı ayrıca denetler)
+    function stamped(k) {
+      return getAfter(/databases/$(database)/documents/rateLimits/$(request.auth.uid)).data.get(k, null) == request.time;
     }
 
     // ─── Topluluk tarifleri ────────────────────────────────────────
@@ -108,14 +140,23 @@ service cloud.firestore {
       allow read: if isSignedIn();
 
       // Yeni tarif: sahte beğeni/yorum ile başlayamaz
+      // Yalnızca uygulamanın yazdığı alanlar, boyut sınırlı; dakikada en fazla bir tarif
       allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly(['authorId', 'author', 'authorAvatar', 'title', 'description',
+             'macros', 'likes', 'likedBy', 'comments', 'tags', 'commentsList', 'createdAt'])
         && request.resource.data.authorId == request.auth.uid
         && isShortString(request.resource.data.title, 200)
         && isShortString(request.resource.data.description, 5000)
+        && isShortString(request.resource.data.get('author', ''), 100)
+        && isShortString(request.resource.data.get('authorAvatar', ''), 4)
+        && isShortString(request.resource.data.get('macros', ''), 200)
+        && request.resource.data.get('tags', []) is list && request.resource.data.get('tags', []).size() <= 5
         && request.resource.data.likes == 0
         && request.resource.data.likedBy == []
         && request.resource.data.comments == 0
-        && (!('commentsList' in request.resource.data) || request.resource.data.commentsList == []);
+        && (!('commentsList' in request.resource.data) || request.resource.data.commentsList == [])
+        && request.resource.data.createdAt == request.time
+        && stamped('recipeAt');
 
       allow update: if isSignedIn() && (
         // Yazar: başlık ve açıklamayı düzenler
@@ -161,7 +202,8 @@ service cloud.firestore {
           && isShortString(request.resource.data.text, 1000)
           && request.resource.data.text.size() > 0
           && request.resource.data.createdAt == request.time
-          && exists(/databases/$(database)/documents/recipes/$(recipeId));
+          && exists(/databases/$(database)/documents/recipes/$(recipeId))
+          && stamped('commentAt');
         allow update: if false;
         allow delete: if isSignedIn()
           && (resource.data.authorId == request.auth.uid
@@ -282,10 +324,14 @@ service cloud.firestore {
     }
 
     // ─── Arkadaşlık istekleri: yalnızca taraflar görür ───────────────
+    // Belge kimliği "gönderen_alan": aynı kişiye ikinci istek açılamaz (bekleyen istek varken yeniden
+    // gönderim bir güncelleme olur ve reddedilir); bildirim de kimlik başına bir kez gider.
     match /friendRequests/{requestId} {
       allow read: if isSignedIn()
         && (resource.data.senderId == request.auth.uid || resource.data.receiverId == request.auth.uid);
       allow create: if isSignedIn()
+        && requestId == request.auth.uid + '_' + request.resource.data.receiverId
+        && stamped('friendAt')
         && request.resource.data.keys().hasOnly(['senderId', 'receiverId', 'status', 'createdAt'])
         && request.resource.data.senderId == request.auth.uid
         && isValidId(request.resource.data.receiverId)
@@ -328,7 +374,8 @@ service cloud.firestore {
         && request.resource.data.status == 'active'
         && request.resource.data.challengerScore == 0
         && request.resource.data.challengedScore == 0
-        && request.resource.data.createdAt == request.time;
+        && request.resource.data.createdAt == request.time
+        && stamped('duelAt');
       // Taraflar yalnızca durumu değiştirebilir; kimlikler, isimler ve puanlar elle yazılamaz
       allow update: if isSignedIn()
         && (resource.data.challengerId == request.auth.uid || resource.data.challengedId == request.auth.uid)
