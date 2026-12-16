@@ -16,7 +16,8 @@ test('bağlantı denetimi: yalnızca genel http(s) adresleri', () => {
   assert.equal(checkUrl('https://www.nefisyemektarifleri.com/mercimek-corbasi/').hostname, 'www.nefisyemektarifleri.com');
   for (const bad of ['ftp://example.com/a', 'file:///etc/passwd', 'http://localhost/', 'http://127.0.0.1/', 'http://2130706433/',
     'http://[::1]/', 'http://[::ffff:127.0.0.1]/', 'http://169.254.169.254/latest/meta-data/', 'https://user:pw@example.com/',
-    'https://example.com:8080/', 'http://router.local/', 'http://intranet/', 'bağlantı değil']) {
+    'https://example.com:8080/', 'http://router.local/', 'http://intranet/', 'bağlantı değil',
+    'http://localhost.localdomain/', 'http://foo.test/', 'http://x.internal/', 'http://localhost.evil.com/', 'http://db.lan/']) {
     assert.throws(() => checkUrl(bad), undefined, bad);
   }
 });

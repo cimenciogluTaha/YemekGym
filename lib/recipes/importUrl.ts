@@ -52,7 +52,9 @@ export function checkUrl(raw: string): URL {
   const host = u.hostname.replace(/^\[|\]$/g, '');
   const ip = isIP(host) > 0;
   // IP ile yazılmış adreslerde bağlantı anında DNS çözülmez: burada denetlenir
-  if (ip ? isPrivateAddress(host) : !host.includes('.') || /\.(local|internal|localhost|lan|home|corp)$/i.test(host)) {
+  if (ip ? isPrivateAddress(host) : !host.includes('.')
+      || /(^|\.)localhost$/i.test(host) || /^localhost\./i.test(host)
+      || /\.(local|localdomain|internal|intranet|lan|home|corp|test|example|invalid)$/i.test(host)) {
     throw new ImportError(BLOCKED);
   }
   return u;
