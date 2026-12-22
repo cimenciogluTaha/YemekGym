@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Watch, RefreshCw, Smartphone, Heart, Footprints, Flame, AlertTriangle, Moon, Scale, Route, Dumbbell, Settings2, Info,
+  RefreshCw, Smartphone, Heart, Footprints, Flame, AlertTriangle, Moon, Scale, Route, Dumbbell, Settings2, Info,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
@@ -8,6 +8,8 @@ import {
   type Availability, type HealthSnapshot, type HealthMeta,
 } from '../utils/health';
 import { LOCALE } from '../i18n';
+import CountUp from './CountUp';
+import WatchFace from './WatchFace';
 
 interface DeviceSyncProps {
   theme?: 'light' | 'dark';
@@ -147,11 +149,11 @@ export default function DeviceSync({ theme = 'dark', onSyncComplete }: DeviceSyn
   })();
 
   const metrics = data ? [
-    { icon: Footprints, label: 'Adım', value: data.steps !== null ? data.steps.toLocaleString(LOCALE) : '—', color: 'text-emerald-400' },
-    { icon: Flame, label: 'Aktif kcal', value: data.calories !== null ? String(data.calories) : '—', color: 'text-orange-400' },
+    { icon: Footprints, label: 'Adım', value: data.steps !== null ? <CountUp value={data.steps} /> : '—', color: 'text-emerald-400' },
+    { icon: Flame, label: 'Aktif kcal', value: data.calories !== null ? <CountUp value={data.calories} /> : '—', color: 'text-orange-400' },
     { icon: Route, label: 'Mesafe', value: data.distance !== null ? `${data.distance} km` : '—', color: 'text-sky-400' },
-    { icon: Heart, label: 'Nabız', value: data.heartRate ? `${data.heartRate} bpm` : '—', color: 'text-rose-400' },
-    { icon: Heart, label: 'Dinlenik nabız', value: data.restingHeartRate ? `${data.restingHeartRate} bpm` : '—', color: 'text-pink-400' },
+    { icon: Heart, label: 'Nabız', value: data.heartRate ? <><CountUp value={data.heartRate} /> bpm</> : '—', color: 'text-rose-400' },
+    { icon: Heart, label: 'Dinlenik nabız', value: data.restingHeartRate ? <><CountUp value={data.restingHeartRate} /> bpm</> : '—', color: 'text-pink-400' },
     { icon: Moon, label: 'Uyku', value: fmtSleep(data.sleepMinutes), color: 'text-indigo-400' },
     { icon: Scale, label: 'Kilo', value: data.weight ? `${data.weight} kg` : '—', color: 'text-amber-400' },
     { icon: Dumbbell, label: 'Antrenman', value: data.workouts.length ? `${data.workouts.reduce((a, w) => a + w.minutes, 0)} dk` : '—', color: 'text-violet-400' },
@@ -166,9 +168,7 @@ export default function DeviceSync({ theme = 'dark', onSyncComplete }: DeviceSyn
       <div className="relative z-10 flex flex-col gap-4">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className={`p-3 rounded-2xl ${light ? 'bg-indigo-100 text-indigo-600' : 'bg-indigo-500/20 text-indigo-400'}`}>
-              <Watch className="w-6 h-6" />
-            </div>
+            <WatchFace connected={!!meta && !isDemo && !needsPermission && isNativeOk} syncing={syncing} failed={needsPermission} bpm={data?.heartRate ?? null} />
             <div>
               <h4 className={`font-black text-lg ${strong}`}>Akıllı Saat & Sağlık</h4>
               <p className={`text-xs mt-0.5 flex items-center gap-1.5 ${muted}`}>
@@ -253,8 +253,8 @@ export default function DeviceSync({ theme = 'dark', onSyncComplete }: DeviceSyn
               <p className="text-[10px] font-black uppercase tracking-wider text-amber-400">Demo veri: gerçek ölçüm değildir, yapay zekâya gönderilmez</p>
             )}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {metrics.map((m) => (
-                <div key={m.label} className={`p-3 rounded-2xl border ${tile}`}>
+              {metrics.map((m, i) => (
+                <div key={`${m.label}-${meta?.syncedAt ?? ''}`} style={{ animationDelay: `${i * 45}ms` }} className={`metric-in p-3 rounded-2xl border ${tile}`}>
                   <div className="flex items-center gap-1.5">
                     <m.icon className={`w-3.5 h-3.5 ${m.color}`} />
                     <span className={`text-[10px] font-bold uppercase ${muted}`}>{m.label}</span>

@@ -8,4 +8,10 @@
     <string name="sc_photo_long">Log a meal with a photo</string>
     <string name="sc_coach">Ask the coach</string>
     <string name="sc_coach_long">Ask the coach or log by voice</string>
+    <string name="w_name">YemekGym · Today</string>
+    <string name="w_kcal_left">kcal left</string>
+    <string name="w_add_water">+ Water</string>
+    <string name="w_meal">Meal</string>
+    <string name="w_water">Water</string>
+    <string name="w_steps">Steps</string>
 </resources>

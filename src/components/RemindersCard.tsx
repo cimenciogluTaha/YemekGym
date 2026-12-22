@@ -1,9 +1,10 @@
-import { useState, memo } from 'react';
-import { Bell, Droplets, Beef, Footprints, CalendarCheck2, UtensilsCrossed, Flame, Moon } from 'lucide-react';
+import { useEffect, useState, memo } from 'react';
+import { Droplets, Beef, Footprints, CalendarCheck2, UtensilsCrossed, Flame, Moon } from 'lucide-react';
 import RamadanCard, { shouldShowRamadanCard } from './RamadanCard';
 import toast from 'react-hot-toast';
+import Mascot from './Mascot';
 import {
-  getReminderSettings, saveReminderSettings, requestReminderPermission, remindersSupportBackground, type ReminderSettings,
+  getReminderSettings, saveReminderSettings, requestReminderPermission, remindersSupportBackground, REMINDERS_EVENT, type ReminderSettings,
 } from '../utils/reminders';
 
 const ITEMS: { key: keyof ReminderSettings; icon: any; title: string; desc: string; color: string }[] = [
@@ -19,6 +20,12 @@ function RemindersCard({ onChange, calorieGoal = 2000 }: { onChange?: () => void
   const [settings, setSettings] = useState<ReminderSettings>(() => getReminderSettings());
   // Ramazan kartı ana ekranda değilse (Ramazan uzak ve mod kapalı) buradan açılabilir
   const [showRamadan, setShowRamadan] = useState(false);
+
+  useEffect(() => {
+    const on = () => setSettings(getReminderSettings());
+    window.addEventListener(REMINDERS_EVENT, on);
+    return () => window.removeEventListener(REMINDERS_EVENT, on);
+  }, []);
 
   const toggle = async (key: keyof ReminderSettings) => {
     const next = { ...settings, [key]: !settings[key] };
@@ -36,9 +43,11 @@ function RemindersCard({ onChange, calorieGoal = 2000 }: { onChange?: () => void
 
   return (
     <div className="bg-[#15181F] p-5 rounded-3xl border border-white/5 space-y-3">
-      <h3 className="text-xs uppercase tracking-widest text-gray-400 font-semibold flex items-center gap-2">
-        <Bell className="w-4 h-4 text-amber-400" /> Akıllı hatırlatmalar
-      </h3>
+      <h3 className="text-base font-bold text-white">Filiz'in hatırlatmaları</h3>
+      <div className="coach-stage" data-small>
+        <div className="coach-mascot"><Mascot /></div>
+        <p className="coach-bubble">Ne zaman haber vereyim? Seç, gerisi bende.</p>
+      </div>
       {ITEMS.map((it) => (
         <button
           key={it.key}

@@ -181,7 +181,7 @@ export default function ActiveWorkoutSession({ workout, onComplete, onCancel, tr
   const input = 'w-full min-h-[44px] bg-black/30 border border-white/10 rounded-xl px-2 text-center text-base font-bold text-white focus:outline-none focus:border-emerald-500 disabled:opacity-70';
 
   return (
-    <div className="max-w-lg mx-auto bg-[#111319] border border-emerald-500/30 rounded-3xl p-4 sm:p-6 shadow-2xl my-2">
+    <div className="workout-live max-w-lg mx-auto bg-[#111319] border border-emerald-500/30 rounded-3xl p-4 sm:p-6 shadow-2xl my-2">
       {/* Üst bilgi: ad, süre, duraklat */}
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">

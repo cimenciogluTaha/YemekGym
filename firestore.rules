@@ -115,7 +115,10 @@ service cloud.firestore {
     // Tarif, yorum, arkadaşlık isteği ve düello açılırken AYNI işlemde buraya sunucu saati yazılır;
     // önceki kayıttan bu yana yeterli süre geçmediyse işlem reddedilir (spam ve kota tüketimine karşı).
     match /rateLimits/{userId} {
-      allow get, delete: if isOwner(userId);
+      allow get: if isOwner(userId);
+      // Süresi dolmamış damga silinemez (silip yeniden yazarak sınır aşılmasın); hesap silme bunu bekler
+      allow delete: if isOwner(userId) && (resource == null
+        || (stampAged('recipeAt', 60) && stampAged('commentAt', 5) && stampAged('friendAt', 10) && stampAged('duelAt', 30)));
       allow create, update: if isOwner(userId) && isValidId(userId)
         && request.resource.data.keys().hasOnly(['recipeAt', 'commentAt', 'friendAt', 'duelAt'])
         && stampOk('recipeAt', 60) && stampOk('commentAt', 5)
@@ -129,6 +132,10 @@ service cloud.firestore {
       return now == before.get(k, null)
         || (now == request.time
             && (before.get(k, null) == null || request.time > before.get(k, null) + duration.value(secs, 's')));
+    }
+
+    function stampAged(k, secs) {
+      return resource.data.get(k, null) == null || request.time > resource.data[k] + duration.value(secs, 's');
     }
 
     // Bu işlemde kişinin `k` zaman damgası şimdiye ayarlanıyor mu? (stampOk aralığı ayrıca denetler)
@@ -169,8 +176,9 @@ service cloud.firestore {
         || (onlyChanges(['likes', 'likedBy'])
           && request.resource.data.likedBy is list
           && request.resource.data.likes == request.resource.data.likedBy.size()
-          && (request.resource.data.likedBy.toSet().difference(resource.data.likedBy.toSet()) == [request.auth.uid].toSet()
-              || resource.data.likedBy.toSet().difference(request.resource.data.likedBy.toSet()) == [request.auth.uid].toSet())
+          // Listedeki tek fark kişinin kendisi olmalı: beğenirken başkaları silinemez, geri alırken sahte beğeni eklenemez
+          && request.resource.data.likedBy.toSet().difference(resource.data.likedBy.toSet())
+               .union(resource.data.likedBy.toSet().difference(request.resource.data.likedBy.toSet())) == [request.auth.uid].toSet()
           && request.resource.data.likedBy.toSet().size() == request.resource.data.likedBy.size())
         // Yorum sayacı: yalnızca aynı anda gerçekten eklenen/silinen yorumla birlikte ±1
         || (onlyChanges(['comments', 'lastCommentId']) && commentCounterOk(recipeId))

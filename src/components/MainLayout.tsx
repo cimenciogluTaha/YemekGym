@@ -26,6 +26,7 @@ import { onboardedKey } from '../utils/onboarded';
 import { useBackClose, listenBackButton } from '../utils/backButton';
 import UpdateBanner from './UpdateBanner';
 import PremiumWelcomeWatcher from './PremiumWelcome';
+import StreakPartyWatcher from './StreakParty';
 import toast from 'react-hot-toast';
 import LiquidNav from './LiquidNav';
 import ThemeSwitch from './micro/ThemeSwitch';
@@ -1666,7 +1667,7 @@ export default function MainLayout() {
             ) : (
               <>
                 <div className="space-y-6">
-                  <WorkoutTracker theme={theme} />
+                  <WorkoutTracker weight={currentWeight} />
                   <InteractiveBody3D show={moveToShow} onShown={() => setMoveToShow(null)} theme={theme} onRegionSelect={setActiveWorkoutMuscleFilter}
                     onStartWorkout={(w) => { setActiveWorkoutSession(w); window.scrollTo({ top: 0 }); }} />
                 </div>
@@ -1764,7 +1765,7 @@ export default function MainLayout() {
                     <label className="text-xs font-semibold uppercase tracking-wider text-gray-400 block mb-1.5">Hedef Kas Bölgesi</label>
                     <select 
                       className="w-full bg-[#0F1117] border border-white/10 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-emerald-500 cursor-pointer"
-                      value={aiWorkoutRegion}
+                      aria-label="Hedef Kas Bölgesi" value={aiWorkoutRegion}
                       onChange={(e) => setAiWorkoutRegion(e.target.value as MuscleGroup)}
                     >
                       <option value="karin">Karın Kasları (Abs / Core)</option>
@@ -1780,7 +1781,7 @@ export default function MainLayout() {
                       <label className="text-xs font-semibold uppercase tracking-wider text-gray-400 block mb-1.5">Süre (Dk)</label>
                       <select 
                         className="w-full bg-[#0F1117] border border-white/10 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-emerald-500 cursor-pointer"
-                        value={aiWorkoutDuration}
+                        aria-label="Süre (Dk)" value={aiWorkoutDuration}
                         onChange={(e) => setAiWorkoutDuration(e.target.value)}
                       >
                         <option value="15">15 Dakika</option>
@@ -1794,7 +1795,7 @@ export default function MainLayout() {
                       <label className="text-xs font-semibold uppercase tracking-wider text-gray-400 block mb-1.5">Zorluk</label>
                       <select 
                         className="w-full bg-[#0F1117] border border-white/10 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-emerald-500 cursor-pointer"
-                        value={aiWorkoutLevel}
+                        aria-label="Zorluk" value={aiWorkoutLevel}
                         onChange={(e) => setAiWorkoutLevel(e.target.value)}
                       >
                         <option value="Başlangıç Seviye">Başlangıç Seviye</option>
@@ -2096,6 +2097,7 @@ export default function MainLayout() {
       </nav>
 
       <PremiumWelcomeWatcher onExplore={() => { setMoreOpen(false); goTab('premium'); }} />
+      <StreakPartyWatcher onReminders={bumpReminders} />
       {finished && <Suspense fallback={null}><WorkoutFinish summary={finished} onClose={() => setFinished(null)} /></Suspense>}
 
       {/* MOBİL "DAHA FAZLA" ALT SAYFASI */}

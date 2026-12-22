@@ -186,7 +186,7 @@ export default function InteractiveBody3D({
       {/* Bölge ve hareket menüsü (ekran okuyucu ve klavye için de bütün bölgeler buradan seçilir) */}
       <MuscleMenu light={light} open={menuOpen} onOpen={setMenuOpen} selected={selected} picked={lastPicked} onToggle={toggle} demo={demo} onPlay={play}
         status={(id) => {
-          if (mode === 'volume') { const vl = volumeLevel(weekly[id]); return { dot: VOLUME_DOT[vl], text: `${Math.round(weekly[id] ?? 0)} set, ${VOLUME_LABEL[vl]}` }; }
+          if (mode === 'volume') { const vl = volumeLevel(weekly[id]); return { dot: VOLUME_DOT[vl], text: `${Math.round(weekly[id] ?? 0)} ${t('set')}, ${t(VOLUME_LABEL[vl])}` }; }
           const f = fatigueOf(load[id]);
           return { dot: FATIGUE_DOT[f], text: f === 'ready' ? 'Hazır' : `${FATIGUE_LABEL[f]} · ~${hoursToReady(load[id])} sa` };
         }} />

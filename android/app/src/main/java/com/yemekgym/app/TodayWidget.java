@@ -105,7 +105,7 @@ public class TodayWidget extends AppWidgetProvider {
             v.setTextViewText(R.id.w_kcal_label, en ? "Open the app" : "Uygulamayı aç");
         }
         v.setProgressBar(R.id.w_kcal_bar, 100, pct(eaten, goal), false);
-        v.setTextViewText(R.id.w_water, String.format(Locale.US, "%.1f / %.1f L", water / 1000f, waterGoal / 1000f));
+        v.setTextViewText(R.id.w_water, String.format(num, "%.1f / %.1f L", water / 1000f, waterGoal / 1000f));
         v.setProgressBar(R.id.w_water_bar, 100, pct(water, waterGoal), false);
         v.setTextViewText(R.id.w_steps, String.format(num, "%,d", steps));
         v.setProgressBar(R.id.w_steps_bar, 100, pct(steps, stepsGoal), false);

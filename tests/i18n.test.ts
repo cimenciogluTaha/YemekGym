@@ -108,3 +108,18 @@ test('Türkçe gelen yapay zekâ cevabı tanınır, kod alanları sayılmaz', ()
   assert.equal(looksTurkish({ summary: 'A weekly menu', days: [{ day: 'Salı', focus: 'Dinlenme', meals: [{ type: 'Öğle', name: 'Grilled chicken' }] }] }), false);
   assert.equal(looksTurkish({ reply: 'Try jalapeño, crème fraîche and börek once.' }), false);
 });
+
+test('bildirim ve antrenman metinlerinde Türkçe parça kalmaz', () => {
+  installDictionary(EN, EN_PATTERNS);
+  const cases: [string, string][] = [
+    ['Göğüs ve İtiş Gücü Antrenmanı (Göğüs ve Ön Omuzlar)', 'Chest and Pushing Strength Workout (Chest and front shoulders)'],
+    ['Bu hafta az çalışan: Omuz (4 set), Sırt (kanat) (0 set).', 'Under-trained this week: Shoulders (4 sets), Back (lats) (0 sets).'],
+    ['Göğüs + Sırt (kanat) antrenmanı (Göğüs, Sırt (kanat))', 'Chest + Back (lats) workout (Chest, Back (lats))'],
+    ['🍳 Banana günlüğe eklendi (105 kcal)', '🍳 Banana added to log (105 kcal)'],
+    ['🎙️ Mikrofon izni verilmedi. Ayarlar > Uygulamalar > YemekGym > İzinler bölümünden açabilirsin.', '🎙️ Microphone permission not granted. You can enable it in Settings > Apps > YemekGym > Permissions.'],
+    ['+250 ml içtim', 'I drank 250 ml'],
+    ['Sıradaki set: Bench Press', 'Next set: Bench Press'],
+    ['Milk, Eggs yarın bozulabilir. Bugün kullanalım mı?', 'These may go off tomorrow: Milk, Eggs. Shall we use them today?'],
+  ];
+  for (const [tr, en] of cases) assert.equal(translateString(tr), en);
+});

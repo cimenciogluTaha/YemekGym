@@ -61,7 +61,7 @@ export function t(tr: string, params?: Record<string, string | number>): string 
 export const pct = (n: number | string) => (LANG === 'tr' ? `%${n}` : `${n}%`);
 
 /** Kalıbın içine giren parça: kendisi ya da virgüllü listeyse öğeleri çevrilir */
-const part = (s: string) => translateString(s) ?? s.split(', ').map((x) => x.split(' + ').map((y) => dict[y] ?? y).join(' + ')).join(', ');
+const part = (s: string): string => translateString(s) ?? s.split(', ').map((x) => x.split(' + ').map((y) => (s === y ? null : translateString(y)) ?? y).join(' + ')).join(', ');
 
 /** Sözlükte birebir ya da kalıpla bulunan çeviri; yoksa null. Baştaki/sondaki boşluk korunur. */
 export function translateString(src: string): string | null {
@@ -74,6 +74,17 @@ export function translateString(src: string): string | null {
   for (const [re, out] of patterns) {
     const r = re.exec(core);
     if (r) return m[1] + out.replace(/\$(\d)/g, (_, i) => part(r[Number(i)] ?? '')) + m[3];
+  }
+  // Başında simge olan bildirimler: "🎙️ Mikrofon izni verilmedi…"
+  const icon = /^(\p{Extended_Pictographic}\uFE0F? )(.+)$/u.exec(core);
+  if (icon) { const rest = translateString(icon[2]); if (rest) return m[1] + icon[1] + rest + m[3]; }
+  // Adın yanında ayrıntı: "Göğüs Antrenmanı (Göğüs, Omuz)", "Omuz (4 set)"; yalnızca iki parça da biliniyorsa
+  for (const re of [/^(.+) \(([^()]+)\)$/, /^([^()]+(?:\([^()]+\)[^()]+)?) \((.+)\)$/]) {
+    const d = re.exec(core);
+    if (!d) continue;
+    const name = translateString(d[1]);
+    const inner = /^\d+ set$/.test(d[2]) ? d[2].replace('set', d[2] === '1 set' ? 'set' : 'sets') : name && translateString(d[2]);
+    if (name && inner) return `${m[1]}${name} (${inner})${m[3]}`;
   }
   // "Göğüs, Sırt (kanat), Ön bacak" gibi listeler: yalnızca bütün parçalar sözlükteyse
   if (core.includes(', ')) {

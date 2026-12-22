@@ -13,4 +13,10 @@
     <string name="sc_photo_long">Fotoğrafla öğün kaydet</string>
     <string name="sc_coach">Koça sor</string>
     <string name="sc_coach_long">Koça sor veya sesle kaydet</string>
+    <string name="w_name">YemekGym · Bugün</string>
+    <string name="w_kcal_left">kcal kaldı</string>
+    <string name="w_add_water">+ Su</string>
+    <string name="w_meal">Öğün</string>
+    <string name="w_water">Su</string>
+    <string name="w_steps">Adım</string>
 </resources>

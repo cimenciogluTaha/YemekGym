@@ -44,7 +44,7 @@
         </activity>
 
         <!-- Ana ekran widget'ı -->
-        <receiver android:name=".TodayWidget" android:exported="false" android:label="YemekGym · Bugün">
+        <receiver android:name=".TodayWidget" android:exported="false" android:label="@string/w_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>

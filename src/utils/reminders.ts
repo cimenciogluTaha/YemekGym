@@ -21,6 +21,15 @@ const SETTINGS_KEY = 'vitacore_reminders';
 const FIRED_KEY = 'vitacore_reminders_fired'; // web: aynı gün tekrar göstermemek için
 
 const WATER_HOURS = [10, 12, 14, 16, 18, 20];
+// Filiz her saatte başka bir şey söyler
+const WATER_TEXT = [
+  'Günaydın! Güne bir bardak suyla başlayalım mı?',
+  'Yapraklarım kurudu, ben içiyorum. Sen de bir bardak iç!',
+  'Bir bardak su molası. İçince bana da yaz.',
+  'Öğleden sonra ağırlığı mı çöktü? Bir bardak su iç.',
+  'Akşam yemeğinden önce bir bardak su nasıl olur?',
+  'Günün son su hatırlatması benden. Bir bardak daha?',
+];
 const ID_WATER = 1000; // 1000-1005
 const ID_PROTEIN = 2001;
 const ID_MOVE = 2002;
@@ -32,8 +41,8 @@ const MOVE_HOUR = 16;
 const MOVE_MIN_STEPS = 4000;
 // Öğün hatırlatması: o öğünün saat aralığında hiç kayıt yoksa
 const MEALS = [
-  { id: 2101, key: 'lunch', at: [13, 30], from: 11, to: 16, title: 'Öğle yemeği 🍽️', body: 'Öğle yemeğini henüz kaydetmedin. Yazarak ya da sesle 10 saniyede ekleyebilirsin.' },
-  { id: 2102, key: 'dinner', at: [20, 30], from: 17, to: 23, title: 'Akşam yemeği 🍲', body: 'Akşam yemeğini kaydetmeyi unutma; günün özetin eksik kalmasın.' },
+  { id: 2101, key: 'lunch', at: [13, 30], from: 11, to: 16, title: 'Öğle yemeği 🍽️', body: 'Öğlen ne yedin, merak ettim. Yaz ya da söyle, ben kaydedeyim.' },
+  { id: 2102, key: 'dinner', at: [20, 30], from: 17, to: 23, title: 'Akşam yemeği 🍲', body: 'Akşam yemeğini bana anlatmadın. Bir cümle yeter, günün eksik kalmasın.' },
 ] as const;
 
 /** Son 14 günün kayıt saatleri (bugün hariç): öğün hatırlatmasının saati bunlardan bulunur */
@@ -68,17 +77,29 @@ function plugin() {
   return LocalNotifications;
 }
 
+/** Bütün hatırlatmaları koç maskotu Filiz gönderir: adı başlıkta, yüzü (Android) bildirimin yanında durur. */
+const fromFiliz = (title: string) => `Filiz: ${t(title)}`;
+const FILIZ_ICON = 'filiz';
+
+/** İlk üç ürün adı, seçili dilde: "Süt, Yumurta, Peynir ve diğerleri" */
+const nameList = (names: string[]) => names.slice(0, 3).map((n) => t(n)).join(', ') + (names.length > 3 ? ` ${t('ve diğerleri')}` : '');
+
 /** Bildirimleri kurar; başlık ve gövde seçili dile çevrilir (Türkçede aynen kalır). */
 const scheduleNotes = (o: ScheduleOptions) => LocalNotifications.schedule({
-  ...o, notifications: o.notifications.map((n) => ({ ...n, title: t(n.title), body: t(n.body) })),
+  ...o, notifications: o.notifications.map((n) => ({ ...n, title: fromFiliz(n.title), body: t(n.body), largeIcon: FILIZ_ICON })),
 });
 
-/** Dil değiştikten sonraki ilk açılışta kalıcı (tekrarlı) bildirimler yeni dilde yeniden kurulur. */
+// Kalıcı bildirimlerin metni değişince artırılır: önceden kurulanlar bir kez yeni metinle yeniden kurulur
+const NOTES_VERSION = '2';
+const NOTES_VERSION_KEY = 'yemekgym_notes_version';
+
+/** Dil ya da metin sürümü değiştikten sonraki ilk açılışta kalıcı (tekrarlı) bildirimler yeniden kurulur. */
 export async function rescheduleAfterLanguageChange() {
   try {
-    if (localStorage.getItem(RESCHEDULE_KEY) !== '1') return;
+    if (localStorage.getItem(RESCHEDULE_KEY) !== '1' && localStorage.getItem(NOTES_VERSION_KEY) === NOTES_VERSION) return;
     await saveReminderSettings(getReminderSettings());
     localStorage.removeItem(RESCHEDULE_KEY);
+    localStorage.setItem(NOTES_VERSION_KEY, NOTES_VERSION);
   } catch { /* sonraki açılışta yeniden denenir */ }
 }
 
@@ -105,8 +126,12 @@ export async function requestReminderPermission(): Promise<boolean> {
   return (await Notification.requestPermission()) === 'granted';
 }
 
+/** Hatırlatma ayarı başka bir ekrandan değişince yayımlanır */
+export const REMINDERS_EVENT = 'yemekgym:reminders';
+
 export async function saveReminderSettings(s: ReminderSettings) {
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
+  window.dispatchEvent(new Event(REMINDERS_EVENT));
   if (isNative()) {
     await registerReminderActions();
     await scheduleWater(s.water);
@@ -155,7 +180,7 @@ async function scheduleWeekly(enabled: boolean) {
     notifications: [{
       id: ID_WEEKLY,
       title: 'Haftalık raporun hazır 📊',
-      body: 'Geçen haftanın özetine ve koçunun bu haftaki önerisine bak.',
+      body: 'Geçen haftana baktım, bu hafta için bir önerim var. Gel birlikte bakalım.',
       extra: { action: 'dashboard' },
       schedule: { on: { weekday: 2, hour: 9, minute: 0 }, allowWhileIdle: true }, isExactNotification: false,
     }],
@@ -171,7 +196,7 @@ async function scheduleWater(enabled: boolean) {
     notifications: WATER_HOURS.map((hour, i) => ({
       id: ID_WATER + i,
       title: 'Su zamanı 💧',
-      body: 'Bir bardak su iç ve uygulamadan kaydet.',
+      body: WATER_TEXT[i],
       actionTypeId: WATER_ACTION_TYPE, extra: { action: 'dashboard' },
       schedule: { on: { hour, minute: 0 }, allowWhileIdle: true }, isExactNotification: false,
     })),
@@ -207,13 +232,13 @@ export async function updateSmartReminders(state: DayState) {
   const s = getReminderSettings();
   const proteinGap = Math.round(state.proteinGoal - state.protein);
   const proteinMsg = s.protein && state.proteinGoal > 0 && proteinGap >= 30
-    ? `Protein hedefinin ${proteinGap} g altındasın. Akşam yemeğine yumurta, tavuk, yoğurt veya lor ekleyebilirsin.`
+    ? `Protein hedefine ${proteinGap} g kaldı. Akşama yumurta, tavuk, yoğurt ya da lor ekleyelim mi?`
     : null;
   const moveMsg = s.move && state.steps < MOVE_MIN_STEPS
-    ? `Bugün ${state.steps.toLocaleString(LOCALE)} adım attın. 15 dakikalık bir yürüyüş iyi gelir.`
+    ? `Bugün ${state.steps.toLocaleString(LOCALE)} adımdasın. 15 dakika yürüyelim mi?`
     : null;
   const streakMsg = s.streak && !state.loggedToday && (state.streakDays || 0) >= 2
-    ? `${state.streakDays} günlük serin bu gece bitiyor. Tek bir öğün kaydı seriyi korur.`
+    ? `${state.streakDays} günlük alevimiz bu gece sönebilir! Tek bir öğün yaz, yanmaya devam etsin.`
     : null;
   // Öğün aralığında (örn. 11:00 sonrası) kayıt varsa o hatırlatma gerekmez
   const missingMeals = s.meals ? MEALS.filter((m) => !(state.mealTimes || []).some((t) => hourOf(t) >= m.from)) : [];
@@ -252,7 +277,7 @@ export async function updateSmartReminders(state: DayState) {
     if (fasting || fired[key] === today) return;
     fired[key] = today;
     localStorage.setItem(FIRED_KEY, JSON.stringify(fired));
-    new Notification(t(title), { body: t(body), icon: '/logo-192.png' });
+    new Notification(fromFiliz(title), { body: t(body), icon: '/filiz.png' });
   };
   if (proteinMsg && hour >= PROTEIN_HOUR) show('protein', 'Protein açığı 🥚', proteinMsg);
   if (streakMsg && nowMin() >= STREAK_AT[0] * 60 + STREAK_AT[1]) show('streak', 'Serin tehlikede 🔥', streakMsg);
@@ -260,7 +285,7 @@ export async function updateSmartReminders(state: DayState) {
   const nowH = new Date().getHours() + new Date().getMinutes() / 60;
   const pastWeb = missingMeals.length ? recentMealTimes() : [];
   for (const m of missingMeals) { const [h, min] = mealAt(m, pastWeb); if (nowH >= h + min / 60 && nowH < h + 2) show(m.key, m.title, m.body); }
-  if (s.water && WATER_HOURS.includes(hour)) show(`water${hour}`, 'Su zamanı 💧', 'Bir bardak su iç ve uygulamadan kaydet.');
+  if (s.water && WATER_HOURS.includes(hour)) show(`water${hour}`, 'Su zamanı 💧', WATER_TEXT[WATER_HOURS.indexOf(hour)]);
 }
 
 export const remindersSupportBackground = () => isNative();
@@ -279,7 +304,7 @@ export async function scheduleRestEnd(at: number, next?: string) {
     notifications: [{
       id: ID_REST,
       title: 'Dinlenme bitti 💪',
-      body: next ? `Sıradaki set: ${next}` : 'Sıradaki sete geçebilirsin.',
+      body: next ? `Sıradaki set: ${next}` : 'Ben hazırım, sen? Sıradaki sete geçelim.',
       schedule: { at: new Date(at), allowWhileIdle: true }, isExactNotification: exact,
     }],
   }).catch(() => {});
@@ -309,7 +334,7 @@ export async function scheduleExpiryReminder(items: { name: string; expiresAt: n
     notifications: [{
       id: ID_EXPIRY,
       title: 'Kilerde bozulmak üzere olanlar 🥬',
-      body: `${sameDay.slice(0, 3).join(', ')}${sameDay.length > 3 ? ' ve diğerleri' : ''} yarın bozulabilir. Bugün değerlendir.`,
+      body: `${nameList(sameDay)} yarın bozulabilir. Bugün kullanalım mı?`,
       schedule: { at, allowWhileIdle: true }, isExactNotification: false,
       extra: { action: 'cook' },
     }],
@@ -333,7 +358,7 @@ export async function scheduleCookReminder(items: { name: string; expiresAt: num
     notifications: [{
       id: ID_COOK,
       title: 'Bugün ne pişirsem? 🍳',
-      body: `${names.slice(0, 3).join(', ')}${names.length > 3 ? ' ve diğerleri' : ''} bozulmadan değerlendir: kilerindekilerle menü önerisine bak.`,
+      body: `${nameList(names)} bozulmadan bir şey pişirelim: kilerine göre menü önerim hazır.`,
       schedule: { at: new Date(plan.at), allowWhileIdle: true }, isExactNotification: false,
       extra: { action: 'cook' },
     }],

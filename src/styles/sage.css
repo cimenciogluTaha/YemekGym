@@ -94,7 +94,7 @@ html.theme-sage :is([class~="border-white/5"], [class~="border-white/10"], [clas
 
 /* ─── Yazılar ──────────────────────────────────────────────────── */
 /* Renkli düğmelerin içindeki beyaz yazı beyaz kalır */
-html.theme-sage [class~="text-white"]:not([class*="bg-"][class*="-500"]):not([class*="bg-"][class*="-600"]):not([class*="bg-gradient"]),
+html.theme-sage [class~="text-white"]:not([class~="bg-black/70"], [class~="bg-black/60"], [class~="bg-[#5b21b6]"]):not([class*="bg-"][class*="-500"]):not([class*="bg-"][class*="-600"]):not([class*="bg-gradient"]),
 html.theme-sage [class~="text-[#E0E2E6]"] {
   color: var(--sage-ink) !important;
 }

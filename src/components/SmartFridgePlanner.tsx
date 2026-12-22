@@ -66,9 +66,9 @@ export default function SmartFridgePlanner({ onAddRecipeToSuggested }: SmartFrid
 
   const handleAddCustom = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!customIngredient.trim()) return;
+    if (!customIngredient.trim()) { toast.error('Önce malzemenin adını yaz.'); return; }
     const name = customIngredient.trim();
-    if (selectedIngredients.includes(name)) return;
+    if (selectedIngredients.includes(name)) { toast('Bu malzeme zaten seçili.'); return; }
 
     const randomEmoji = EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
     setCustomList(prev => [...prev, { name, emoji: randomEmoji }]);

@@ -53,6 +53,14 @@ await t("Eski liste tamamen silinemez (sahibi değilse)", () => updateDoc(doc(db
 await t("Beğeni eklenir", () => updateDoc(doc(db("bob"), "recipes/r1"), { likedBy: arrayUnion("bob"), likes: 1 }), true);
 await t("Beğeni sayısı şişirilemez", () => updateDoc(doc(db("bob"), "recipes/r1"), { likedBy: arrayUnion("bob"), likes: 100 }), false);
 await t("Başkası adına beğeni eklenemez", () => updateDoc(doc(db("bob"), "recipes/r1"), { likedBy: arrayUnion("alice"), likes: 1 }), false);
+const liked = (...who) => env.withSecurityRulesDisabled((c) => updateDoc(doc(c.firestore(), "recipes/r1"), { likedBy: who, likes: who.length }));
+await t("Beğenirken başkalarının beğenisi silinemez", async () => { await liked("alice", "carol"); return updateDoc(doc(db("bob"), "recipes/r1"), { likedBy: ["bob"], likes: 1 }); }, false);
+await t("Beğeniyi geri alırken sahte beğeni eklenemez", async () => { await liked("bob"); return updateDoc(doc(db("bob"), "recipes/r1"), { likedBy: ["x1", "x2", "x3"], likes: 3 }); }, false);
+await t("Başkaları beğenmişken beğeni eklenir", async () => { await liked("alice", "carol"); return updateDoc(doc(db("bob"), "recipes/r1"), { likedBy: arrayUnion("bob"), likes: 3 }); }, true);
+await t("Kendi beğenisini geri alır", async () => { await liked("alice", "bob"); return updateDoc(doc(db("bob"), "recipes/r1"), { likedBy: arrayRemove("bob"), likes: 1 }); }, true);
+await t("Hız damgası silinip sınır aşılamaz", async () => { await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), "rateLimits/bob"), { recipeAt: new Date(Date.now() - 5_000) })); return deleteDoc(doc(db("bob"), "rateLimits/bob")); }, false);
+await t("Süresi dolmuş hız damgası silinir (hesap silme)", async () => { await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), "rateLimits/bob"), { recipeAt: new Date(Date.now() - 90_000), commentAt: new Date(Date.now() - 70_000) })); return deleteDoc(doc(db("bob"), "rateLimits/bob")); }, true);
+await t("Damga yokken silme hata vermez", () => deleteDoc(doc(db("bob"), "rateLimits/bob")), true);
 await t("Sahte yorumla tarif oluşturulamaz", () => setDoc(doc(db("bob"), "recipes/r2"), { authorId: "bob", title: "T", description: "D", likes: 0, likedBy: [], comments: 0, commentsList: [legacyA] }), false);
 await t("Beğeniyle tarif oluşturulamaz", () => setDoc(doc(db("bob"), "recipes/r2"), { authorId: "bob", title: "T", description: "D", likes: 0, likedBy: ["alice"], comments: 0, commentsList: [] }), false);
 const recipe = (extra = {}) => ({ authorId: "bob", author: "Bob", authorAvatar: "B", title: "T", description: "D", macros: "Hesaplanıyor...",

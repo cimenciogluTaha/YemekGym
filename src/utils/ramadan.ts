@@ -216,7 +216,7 @@ export function ramadanPlan(now: Date, s: RamadanSettings, waterOn: boolean, wat
       }
       if (inWaterWindow && waterOn) for (const m of nightWaterMinutes(t)) pushWater(at(day, m), 'İftarla sahur arasında suyu parça parça iç; bir bardak şimdi iyi gelir.');
     } else {
-      if (inWaterWindow && waterOn) for (const h of waterHours) pushWater(at(day, h * 60), 'Bir bardak su iç ve uygulamadan kaydet.');
+      if (inWaterWindow && waterOn) for (const h of waterHours) pushWater(at(day, h * 60), 'Bir bardak su molası. İçince bana da yaz.');
       // Ramazan bittiyse (ve içindeydik) ilerisi gereksiz
       if (i > 0 && ramadanDay(new Date(day.getFullYear(), day.getMonth(), day.getDate() - 1, 12), s.dayShift) !== null) break;
     }

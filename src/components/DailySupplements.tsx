@@ -1,5 +1,6 @@
 import { pct } from '../i18n';
 import React, { useEffect, useState , memo } from 'react';
+import toast from 'react-hot-toast';
 import { Pill, CheckCircle2, Circle, Plus, X } from 'lucide-react';
 
 type Supplement = {
@@ -40,7 +41,7 @@ function DailySupplements() {
   const addSupplement = (e: React.FormEvent) => {
     e.preventDefault();
     const name = newName.trim();
-    if (!name) return;
+    if (!name) { toast.error('Önce takviyenin adını yaz.'); return; }
     setList(prev => [...prev, { id: Date.now().toString(36), name: name.slice(0, 60), dose: newDose.trim().slice(0, 30), color: COLORS[prev.length % COLORS.length] }]);
     setNewName(''); setNewDose(''); setAdding(false);
   };
@@ -70,6 +71,8 @@ function DailySupplements() {
           <div 
             key={supp.id}
             onClick={() => toggleSupplement(supp.id)}
+            role="checkbox" aria-checked={supp.taken} aria-label={supp.name} tabIndex={0}
+            onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); toggleSupplement(supp.id); } }}
             className={`flex items-center justify-between p-3 rounded-2xl border transition-all cursor-pointer ${
               supp.taken 
                 ? 'bg-emerald-500/5 border-emerald-500/20' 

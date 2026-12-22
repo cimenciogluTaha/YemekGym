@@ -84,7 +84,12 @@ export async function deleteAccountAndData(): Promise<void> {
     deleteWhere('duels', 'challengedId', uid),
   ]);
   await deleteDoc(doc(db, 'pushTokens', uid)).catch(() => {});
-  await deleteDoc(doc(db, 'rateLimits', uid)).catch(() => {});
+  // Kurallar son 1 dakikada paylaşım yapanın hız damgasını sildirmez: süre dolunca bir kez daha denenir
+  const stampDoc = doc(db, 'rateLimits', uid);
+  await deleteDoc(stampDoc).catch(async () => {
+    await new Promise((r) => setTimeout(r, 61_000));
+    await deleteDoc(stampDoc).catch(() => {});
+  });
   await deleteDoc(doc(db, 'publicProfiles', uid));
   await deleteDoc(doc(db, 'users', uid));
 
