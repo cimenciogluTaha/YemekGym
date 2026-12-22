@@ -50,6 +50,18 @@ public class WidgetBridgePlugin extends Plugin {
         call.resolve(r);
     }
 
+    /** Canlı antrenmanda ekran açık kalsın (yalnızca uygulama öndeyken etkili; izin gerektirmez). */
+    @PluginMethod
+    public void setKeepAwake(PluginCall call) {
+        final boolean on = Boolean.TRUE.equals(call.getBoolean("on", false));
+        getActivity().runOnUiThread(() -> {
+            Window window = getActivity().getWindow();
+            if (on) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            call.resolve(new JSObject());
+        });
+    }
+
     /** Tema değişince sistem çubuklarının arka planı ve simge rengi (Android 15+ dahil). */
     @PluginMethod
     public void setSystemBars(PluginCall call) {

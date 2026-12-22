@@ -4,7 +4,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
-  checkAvailability, requestPermissions, openHealthSettings, fetchToday, saveSnapshot, loadSnapshot, demoSnapshot,
+  checkAvailability, requestPermissions, openHealthSettings, fetchToday, saveSnapshot, loadSnapshot, demoSnapshot, isEmptySnapshot,
   type Availability, type HealthSnapshot, type HealthMeta,
 } from '../utils/health';
 import { LOCALE } from '../i18n';
@@ -12,7 +12,7 @@ import { LOCALE } from '../i18n';
 interface DeviceSyncProps {
   theme?: 'light' | 'dark';
   /** Saatten gelen bugünkü adım sayısı (günlüğe yazılır) */
-  onSyncComplete: (steps: number) => void;
+  onSyncComplete: (steps: number | null) => void;
 }
 
 const AUTO_SYNC_AFTER_MS = 15 * 60 * 1000; // son senkron 15 dk'dan eskiyse otomatik yenile
@@ -61,7 +61,9 @@ export default function DeviceSync({ theme = 'dark', onSyncComplete }: DeviceSyn
       setMeta(loadSnapshot().meta);
       setNeedsPermission(false);
       onSyncRef.current(snapshot.steps);
-      if (!opts.silent) {
+      if (!opts.silent && isEmptySnapshot(snapshot)) {
+        toast('Bağlantı kuruldu ama saatten henüz kayıt gelmemiş. Saatinin uygulamasında sağlık verisi paylaşımını aç.', { icon: '⌚', duration: 6000 });
+      } else if (!opts.silent) {
         const src = snapshot.sources.length ? ` (${snapshot.sources.join(', ')})` : '';
         toast.success(`Saat verileri alındı${src}`);
       }
@@ -136,16 +138,18 @@ export default function DeviceSync({ theme = 'dark', onSyncComplete }: DeviceSyn
     if (availability.ok) {
       return needsPermission
         ? <span className="text-amber-400">{platformName}: izin gerekli</span>
-        : <span className="text-emerald-400">{platformName} hazır ✓</span>;
+        : meta && !isDemo
+          ? <span className="text-emerald-400">{platformName} bağlı ✓</span>
+          : <span className={muted}>{platformName} var, henüz bağlanmadı</span>;
     }
     if (availability.reason === 'web') return <span className="text-amber-400">Web sürümü: saat verisi yalnızca mobil uygulamada</span>;
     return <span className="text-amber-400">{platformName} kullanılamıyor</span>;
   })();
 
   const metrics = data ? [
-    { icon: Footprints, label: 'Adım', value: data.steps.toLocaleString(LOCALE), color: 'text-emerald-400' },
-    { icon: Flame, label: 'Aktif kcal', value: String(data.calories), color: 'text-orange-400' },
-    { icon: Route, label: 'Mesafe', value: `${data.distance} km`, color: 'text-sky-400' },
+    { icon: Footprints, label: 'Adım', value: data.steps !== null ? data.steps.toLocaleString(LOCALE) : '—', color: 'text-emerald-400' },
+    { icon: Flame, label: 'Aktif kcal', value: data.calories !== null ? String(data.calories) : '—', color: 'text-orange-400' },
+    { icon: Route, label: 'Mesafe', value: data.distance !== null ? `${data.distance} km` : '—', color: 'text-sky-400' },
     { icon: Heart, label: 'Nabız', value: data.heartRate ? `${data.heartRate} bpm` : '—', color: 'text-rose-400' },
     { icon: Heart, label: 'Dinlenik nabız', value: data.restingHeartRate ? `${data.restingHeartRate} bpm` : '—', color: 'text-pink-400' },
     { icon: Moon, label: 'Uyku', value: fmtSleep(data.sleepMinutes), color: 'text-indigo-400' },

@@ -174,7 +174,8 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
         // Koçun sohbeti hatırlaması için son mesajları gönder (sunucu son 12'sini kullanır).
         history: history.map(m => ({ role: m.sender === 'user' ? 'user' : 'assistant', text: m.text }))
       });
-      const reply = data.reply || "Sağlıklı günler! Size yardımcı olmaya devam ediyorum.";
+      const reply = typeof data.reply === 'string' ? data.reply.trim() : '';
+      if (!reply) throw new Error('Koçtan cevap gelmedi. Biraz sonra tekrar dene.');
 
       setMessages(prev => [...prev, { sender: 'coach', text: reply }]);
       if (Array.isArray(data.remember) && data.remember.length) {
@@ -185,25 +186,9 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
         });
       }
       speakText(reply);
-    } catch {
-      // Fallback response inside the chat
-      let reply = "Detokslara ve sihirli çaylara inanmayı bırak. İhtiyacın olan şey kalori açığı, yeterli protein ve ağır antrenman. Çalışmaya devam!";
-      const phrase = text.toLowerCase();
-      
-      if (phrase.includes("su")) {
-        reply = "Kardeşim kasın büyük bir kısmı su zaten. Günde 3-4 litre su içeceksin ki toparlanman hızlansın, metabolizman çalışsın. Suyu ihmal etme.";
-      } else if (phrase.includes("protein")) {
-        reply = "Kilon başına en az 1.6 gram protein almazsan o kadar idmanın bir anlamı kalmaz. Kasları besleyeceksin ki iyileşip güçlensinler.";
-      } else if (phrase.includes("spor") || phrase.includes("kardiyo") || phrase.includes("antrenman")) {
-        reply = "Kardiyo kalori yaktırır ama şekli direnç antrenmanı verir. Temel compound hareketlerde (squat, bench, deadlift) progressive overload yapacaksın.";
-      } else if (phrase.includes("yulaf")) {
-        reply = "Yulaf kaliteli ve kompleks bir karbonhidrat kaynağıdır. Enerji seviyeni sabit tutar, idmanda sağlam basmanı sağlar.";
-      } else if (phrase.includes("kilo")) {
-        reply = "CICO kuralı nettir: Yaktığından az yersen kilo verirsin. Mucize bekleme, kalori açığını oluştur ve o açığa sadık kal.";
-      }
-
-      setMessages(prev => [...prev, { sender: 'coach', text: reply }]);
-      speakText(reply);
+    } catch (e: any) {
+      // Hata açıkça gösterilir; koçun ağzından hazır cevap uydurulmaz. `pending`: geçmişe katılmaz
+      setMessages(prev => [...prev, { sender: 'coach', pending: true, text: `⚠️ ${e?.message || 'Koçtan cevap gelmedi. Biraz sonra tekrar dene.'}` }]);
     } finally {
       setLoadingCoach(false);
     }

@@ -158,7 +158,7 @@ function TrendsPanel() {
         <button
           onClick={analyze}
           disabled={analyzing || !hasData}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-violet-500 text-black hover:bg-violet-400 disabled:opacity-50 cursor-pointer"
+          className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-violet-500 text-black hover:bg-violet-400 disabled:bg-white/5 disabled:text-gray-400 disabled:cursor-not-allowed cursor-pointer"
         >
           {analyzing ? <RefreshCw className="w-4 h-4 animate-spin" /> : <TrendingUp className="w-4 h-4" />}
           {analyzing ? 'Yorumlanıyor…' : `Son ${range} günü yorumla`}

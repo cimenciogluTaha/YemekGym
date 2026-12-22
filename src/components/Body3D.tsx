@@ -1,18 +1,19 @@
-// three.js ile kaslarına dokunulabilen anatomik insan figürü: ön ve arka görünüm yan yana.
-// Figür scripts/body/generate.ts ile kodla üretilir (body3d/body.bin; dış model/lisans yok). Gerçekçi görünüm için
-// ortam ışığı (RoomEnvironment), film tonlaması, oluk gölgesi ve kas lifi dokusu kullanılır.
-// Sürüklenince iki figür birlikte döner, bırakınca ön/arka duruşa geri yerleşir.
-// Pil için sürekli çizim yapılmaz; yalnızca döndürme/değişiklikte kare çizilir.
+// three.js ile kaslarına dokunulabilen gerçekçi insan figürü: ön ve arka görünüm yan yana.
+// Model MakeHuman'dan (CC0) scripts/body/generate.py ile üretilir (body3d/human.bin); 24 kemikli iskeleti vardır.
+// Figür nefes alır; `demo` verilince tek figür o egzersizi yapar (body3d/moves.ts).
+// Pil için: ekranda değilken, uygulama arka plandayken ve bir süre dokunulmayınca çizim durur; "hareketi azalt" açıksa figür sabittir.
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { fatigueScore, REGION_BY_ID, type RegionId, type LoadMap } from '../utils/bodyRegions';
 import { volumeLevel } from '../utils/training';
-import { loadAnatomy, PALETTE, heatColor, type Anatomy } from './body3d/anatomy';
+import { loadAnatomy, SELECTED, heatColor, type Anatomy } from './body3d/anatomy';
+import { idle, moveFor, phase, type Move } from './body3d/moves';
+import { buildProps } from './body3d/props';
+import { solve, type Solved } from './body3d/rig';
 import { contactShadow } from './body3d/shadow';
 
 export interface Body3DProps {
-  theme: 'light' | 'dark';
   selected: Set<RegionId>;
   load: LoadMap;
   /** 'fatigue': toparlanma ısısı; 'volume': son 7 günün set sayısı */
@@ -20,16 +21,23 @@ export interface Body3DProps {
   volume?: Partial<Record<RegionId, number>>;
   onToggle: (id: RegionId) => void;
   onError?: () => void;
+  /** Figürün göstereceği egzersiz (ilk bölge ana kastır) */
+  demo?: { name: string; regions: RegionId[] } | null;
+  onCloseDemo?: () => void;
 }
 
 const GAP = 0.44; // iki figürün merkezden uzaklığı (m)
 const VOLUME_COLOR = { low: 0x5b9cf0, ideal: 0xa3e635, high: 0xc084fc } as const;
 const MAX_ZOOM = 2.6;
-type PaintArgs = [theme: 'light' | 'dark', selected: Set<RegionId>, load: LoadMap, mode: 'fatigue' | 'volume', volume: Partial<Record<RegionId, number>>];
+const HELPER = 0x5b9cf0; // hareket gösteriminde yardımcı kas
+const FRAME_MS = 31; // ~30 kare/sn
+const REST_AFTER_MS = 40_000; // dokunulmazsa bekleme hareketi durur
+type Demo = Body3DProps['demo'];
+type PaintArgs = [selected: Set<RegionId>, load: LoadMap, mode: 'fatigue' | 'volume', volume: Partial<Record<RegionId, number>>];
 
-export default function Body3D({ theme, selected, load, mode = 'fatigue', volume = {}, onToggle, onError }: Body3DProps) {
+export default function Body3D({ selected, load, mode = 'fatigue', volume = {}, onToggle, onError, demo = null, onCloseDemo }: Body3DProps) {
   const hostRef = useRef<HTMLDivElement>(null);
-  const api = useRef<{ paint: (...a: PaintArgs) => void; resetZoom: () => void } | null>(null);
+  const api = useRef<{ paint: (...a: PaintArgs) => void; resetZoom: () => void; show: (d: Demo) => void } | null>(null);
   const [label, setLabel] = useState<{ text: string; x: number; y: number; key: number } | null>(null);
   const [zoomed, setZoomed] = useState(false);
   const cb = useRef({ onToggle, setLabel, setZoomed });
@@ -81,18 +89,74 @@ export default function Body3D({ theme, selected, load, mode = 'fatigue', volume
     back.add(contactShadow());
     scene.add(front, back);
     let rot = 0;
-    const applyRot = () => { front.rotation.y = rot; back.rotation.y = rot + Math.PI; };
-    applyRot();
-
     let body: Anatomy | null = null;
     let disposed = false;
     let pending: (() => void) | null = null;
 
-    let raf = 0;
-    const render = () => {
-      if (raf) return;
-      raf = requestAnimationFrame(() => { raf = 0; renderer.render(scene, camera); });
+    // Sahne: harita (iki figür) ile hareket gösterimi (tek figür) arasında yumuşak geçiş
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let move: Move | null = null;
+    let props: ReturnType<typeof buildProps> | null = null;
+    let from: { q: Record<string, THREE.Quaternion>; hips: THREE.Vector3; f: THREE.Vector3; yaw: number; bx: number; dist: number; cy: number } | null = null;
+    let blend = 1, started = 0, dist = 5, camY = 0.88, yaw = 0;
+    const fit = (h: number, w: number) => { const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)); return Math.max(h / 2 / t, w / 2 / (t * camera.aspect)); };
+    const lerp = THREE.MathUtils.lerp;
+
+    const pose = (now: number) => {
+      if (!body) return;
+      const sec = (now - started) / 1000, still = reduce.matches;
+      const list = move?.props;
+      const t = !move ? 0 : still ? 1 : move.hold ? 0 : phase(Math.max(0, sec - 0.7));
+      const spec = move ? move.pose(t) : idle(still ? 0 : now / 1000);
+      if (move?.hold && !still) spec.bend = (spec.bend ?? 0) - Math.sin(now / 640) * 0.012;
+      const s: Solved = solve(body, spec);
+      const k = blend >= 1 || !from ? 1 : 1 - Math.pow(1 - blend, 3);
+      for (const b in s.q) { const bone = body.bones[b]; if (k < 1) bone.quaternion.slerpQuaternions(from!.q[b], s.q[b], k); else bone.quaternion.copy(s.q[b]); }
+      if (k < 1) body.root.position.lerpVectors(from!.hips, s.hips, k); else body.root.position.copy(s.hips);
+      body.update();
+      if (props && list) { props.group.visible = k > 0.9; props.place(typeof list === 'function' ? list(t) : list, s); }
+      // Figürlerin yeri ve kamera
+      const goalYaw = move ? move.yaw : 0;
+      const goalF = move ? new THREE.Vector3(...move.center).applyAxisAngle(front.up, move.yaw).negate().setY(0) : new THREE.Vector3(-GAP, 0, 0);
+      // Hareket biraz yukarıda durur: alttaki renk açıklaması ayakları örtmesin
+      const goalD = move ? fit(move.h * 1.2, move.w) : fit(2.12, 1.8);
+      const goalY = move ? move.center[1] - 0.09 * goalD * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) : 0.81;
+      yaw = k < 1 ? lerp(from!.yaw, goalYaw, k) : goalYaw;
+      dist = k < 1 ? lerp(from!.dist, goalD, k) : goalD;
+      camY = k < 1 ? lerp(from!.cy, goalY, k) : goalY;
+      if (k < 1) front.position.lerpVectors(from!.f, goalF, k); else front.position.copy(goalF);
+      back.position.x = k < 1 ? lerp(from!.bx, move ? 2.4 : GAP, k) : move ? 2.4 : GAP;
+      back.visible = !move || k < 1;
+      // Hareket gösteriminde figür kendi merkezinde döner
+      if (move && rot) front.position.copy(new THREE.Vector3(...move.center).applyAxisAngle(front.up, yaw + rot).negate().setY(0));
+      front.rotation.y = yaw + rot;
+      back.rotation.y = rot + Math.PI;
+      target.y = camY;
+      camera.position.set(0, camY + (move ? 0.09 * dist : 0.07), dist);
+      camera.lookAt(target);
     };
+
+    // Tek çizim döngüsü: hareket varken ~30 kare/sn, yoksa yalnızca istenince
+    let raf = 0, last = 0, dirty = false, onScreen = true, lastTouch = performance.now(), spin: { from: number; to: number; t0: number } | null = null;
+    const moving = (now: number) => blend < 1 || !!spin || (!reduce.matches && (!!move || now - lastTouch < REST_AFTER_MS));
+    const frame = (now: number) => {
+      raf = 0;
+      if (disposed || !onScreen || document.hidden) return;
+      const animate = moving(now);
+      if (animate && !dirty && now - last < FRAME_MS - 4) { raf = requestAnimationFrame(frame); return; }
+      if (blend < 1) blend = Math.min(1, blend + Math.min(60, now - last) / 700);
+      if (spin) { const k = Math.min(1, (now - spin.t0) / 550); rot = spin.from + (spin.to - spin.from) * (1 - Math.pow(1 - k, 3)); if (k === 1) { rot = 0; spin = null; } }
+      last = now; dirty = false;
+      pose(now);
+      renderer.render(scene, camera);
+      if (animate) raf = requestAnimationFrame(frame);
+    };
+    const render = () => { dirty = true; if (!raf) raf = requestAnimationFrame(frame); };
+    const wake = () => { lastTouch = performance.now(); render(); };
+    const io = new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; if (onScreen) wake(); });
+    io.observe(host);
+    const onVisible = () => { if (!document.hidden) wake(); };
+    document.addEventListener('visibilitychange', onVisible);
 
     // Yakınlaştırma: görüntünün bir alt dikdörtgeni gösterilir (setViewOffset); ışın atma bunu hesaba katar
     let zoom = 1, vx = 0, vy = 0; // vx, vy: görünen alanın sol üstü (0..1 oranı)
@@ -114,11 +178,6 @@ export default function Body3D({ theme, selected, load, mode = 'fatigue', volume
       renderer.domElement.style.width = `${w}px`;
       renderer.domElement.style.height = `${h}px`;
       camera.aspect = w / h;
-      // İki figür yan yana sığsın: dikeyde ~1.95 m, yatayda ~1.75 m
-      const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-      const d = Math.max(1.02 / t, 0.9 / (t * camera.aspect));
-      camera.position.set(0, 0.95, d);
-      camera.lookAt(target);
       camera.updateProjectionMatrix();
       applyView();
       render();
@@ -127,23 +186,8 @@ export default function Body3D({ theme, selected, load, mode = 'fatigue', volume
     ro.observe(host);
     resize();
 
-    // Bırakınca ön/arka duruşa yumuşak dönüş
-    let tween = 0;
-    const settle = () => {
-      cancelAnimationFrame(tween);
-      const start = rot;
-      const goal = Math.round(rot / (Math.PI * 2)) * Math.PI * 2;
-      const t0 = performance.now();
-      const step = (t: number) => {
-        const k = Math.min(1, (t - t0) / 550);
-        rot = start + (goal - start) * (1 - Math.pow(1 - k, 3));
-        applyRot();
-        renderer.render(scene, camera);
-        if (k < 1) tween = requestAnimationFrame(step);
-        else rot = 0;
-      };
-      tween = requestAnimationFrame(step);
-    };
+    // Bırakınca başlangıç duruşuna yumuşak dönüş
+    const settle = () => { spin = { from: rot, to: Math.round(rot / (Math.PI * 2)) * Math.PI * 2, t0: performance.now() }; wake(); };
 
     // Sürükle → döndür, dokun → kas seç
     const ray = new THREE.Raycaster();
@@ -167,7 +211,7 @@ export default function Body3D({ theme, selected, load, mode = 'fatigue', volume
     const resetZoom = () => { zoom = 1; applyView(); setTouch(); render(); };
 
     const onDown = (e: PointerEvent) => {
-      cancelAnimationFrame(tween);
+      spin = null; wake();
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pts.size === 2) {
         const [a, b] = [...pts.values()];
@@ -200,9 +244,8 @@ export default function Body3D({ theme, selected, load, mode = 'fatigue', volume
         applyView();
       } else {
         rot = down.rot + dx * 0.012;
-        applyRot();
       }
-      render();
+      wake();
     };
     const onUp = (e: PointerEvent) => {
       pts.delete(e.pointerId);
@@ -222,11 +265,16 @@ export default function Body3D({ theme, selected, load, mode = 'fatigue', volume
         return;
       }
       lastTap = t;
-      if (!body) return;
+      lastTapRegion = null; // hareket gösteriminde çift dokunuş eski seçimi geri almasın
+      if (!body || move) return;
       ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
-      // İlk isabet: önde seçilemeyen bir parça varsa arkasındaki kas seçilmez
-      const hit = ray.intersectObjects([front, back], true).find((h) => h.object.userData.anatomy);
-      const region = hit?.face ? body.regionAt(hit.face.a) : null;
+      // O anki pozun hafif kopyasında ara; önde seçilemeyen bir parça varsa arkasındaki kas seçilmez
+      scene.updateMatrixWorld();
+      const geo = body.bakePick(), mat = new THREE.MeshBasicMaterial();
+      const twins = [front, back].map((g) => { const m = new THREE.Mesh(geo, mat); m.matrixWorld.copy(g.matrixWorld); return m; });
+      const hit = ray.intersectObjects(twins, false)[0];
+      const region = hit?.face ? body.regionNear(geo, hit.object.worldToLocal(hit.point.clone()), hit.face.a) : null;
+      geo.dispose(); mat.dispose();
       lastTapRegion = region;
       if (region) {
         cb.current.onToggle(region);
@@ -247,45 +295,64 @@ export default function Body3D({ theme, selected, load, mode = 'fatigue', volume
     // Boyama: yeni seçilen kas kısa bir an daha parlak yanar
     let prevSel = new Set<RegionId>();
     let pulseTimer = 0;
-    const paint = (th: 'light' | 'dark', sel: Set<RegionId>, ld: LoadMap, md: 'fatigue' | 'volume', vol: Partial<Record<RegionId, number>>) => {
-      if (!body) { pending = () => paint(th, sel, ld, md, vol); return; }
+    let demoRegions: RegionId[] | null = null, lastPaint: PaintArgs | null = null;
+    const paint = (sel: Set<RegionId>, ld: LoadMap, md: 'fatigue' | 'volume', vol: Partial<Record<RegionId, number>>) => {
+      if (!body) { pending = () => paint(sel, ld, md, vol); return; }
+      lastPaint = [sel, ld, md, vol];
       const now = Date.now();
       const fresh = new Set([...sel].filter((id) => !prevSel.has(id)));
       prevSel = new Set(sel);
       const colorOf = (bright: boolean) => (id: RegionId) => {
-        if (sel.has(id)) return { color: PALETTE.selected, glow: bright && fresh.has(id) ? 0x1f8a5c : 0x053d2a };
+        if (demoRegions) return demoRegions[0] === id ? { color: SELECTED, glow: 0x053d2a } : demoRegions.includes(id) ? { color: HELPER, glow: 0 } : null;
+        if (sel.has(id)) return { color: SELECTED, glow: bright && fresh.has(id) ? 0x1f8a5c : 0x053d2a };
         if (md === 'volume') {
           const lv = volumeLevel(vol[id]);
-          return lv === 'none' ? { color: PALETTE[th].muscle, glow: 0 } : { color: VOLUME_COLOR[lv], glow: 0 };
+          return lv === 'none' ? null : { color: VOLUME_COLOR[lv], glow: 0 };
         }
         const f = fatigueScore(ld[id], now);
-        return f > 0 ? heatColor(f) : { color: PALETTE[th].muscle, glow: 0 };
+        return f > 0 ? heatColor(f) : null;
       };
       clearTimeout(pulseTimer);
-      body.setColors(th, colorOf(fresh.size > 0));
+      body.setColors(colorOf(fresh.size > 0));
       render();
-      if (fresh.size) pulseTimer = window.setTimeout(() => { body?.setColors(th, colorOf(false)); render(); }, 260);
+      if (fresh.size) pulseTimer = window.setTimeout(() => { body?.setColors(colorOf(false)); render(); }, 260);
     };
-    api.current = { paint, resetZoom };
+    const show = (d: Demo) => {
+      const next = moveFor(d?.name);
+      demoRegions = next && d ? d.regions : null;
+      if (next !== move && body) {
+        from = { q: Object.fromEntries(Object.entries(body.bones).map(([n, b]) => [n, b.quaternion.clone()])), hips: body.root.position.clone(), f: front.position.clone(), yaw, bx: back.position.x, dist, cy: camY };
+        blend = reduce.matches ? 1 : 0;
+        if (props) { front.remove(props.group); props.dispose(); props = null; }
+        move = next;
+        started = performance.now(); last = started; spin = null; rot = 0;
+        if (move?.props) { props = buildProps(typeof move.props === 'function' ? move.props(0) : move.props); props.group.visible = false; front.add(props.group); }
+        zoom = 1; applyView(); setTouch();
+      }
+      if (lastPaint) paint(...lastPaint);
+      wake();
+    };
+    let wanted: Demo = null;
+    api.current = { paint, resetZoom, show: (d) => { wanted = d; if (body) show(d); } };
 
-    loadAnatomy(theme).then((a) => {
+    loadAnatomy().then((a) => {
       if (disposed) { a.dispose(); return; }
       body = a;
-      a.mesh.userData.anatomy = true;
-      const twin = a.mesh.clone();
-      twin.userData.anatomy = true;
-      front.add(a.mesh);
-      back.add(twin);
-      if (pending) { pending(); pending = null; } else render();
+      front.add(a.mesh());
+      back.add(a.mesh());
+      if (pending) { pending(); pending = null; }
+      if (wanted) show(wanted); else wake();
     }).catch(() => onError?.());
 
     return () => {
       api.current = null;
       disposed = true;
       cancelAnimationFrame(raf);
-      cancelAnimationFrame(tween);
       clearTimeout(pulseTimer);
       ro.disconnect();
+      io.disconnect();
+      document.removeEventListener('visibilitychange', onVisible);
+      props?.dispose();
       el.removeEventListener('pointerdown', onDown);
       el.removeEventListener('pointermove', onMove);
       el.removeEventListener('pointerup', onUp);
@@ -299,7 +366,9 @@ export default function Body3D({ theme, selected, load, mode = 'fatigue', volume
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => { api.current?.paint(theme, selected, load, mode, volume); }, [theme, selected, load, mode, volume]);
+  useEffect(() => { api.current?.paint(selected, load, mode, volume); }, [selected, load, mode, volume]);
+
+  useEffect(() => { api.current?.show(demo); }, [demo?.name]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Dokunulan kasın adı kısa süre görünür
   useEffect(() => {
@@ -317,6 +386,13 @@ export default function Body3D({ theme, selected, load, mode = 'fatigue', volume
           style={{ left: label.x, top: label.y - 10 }}>
           {label.text}
         </span>
+      )}
+      {demo && (
+        <div className="absolute top-2 left-2 right-2 flex items-start justify-between gap-2 pointer-events-none">
+          <span className="px-3 py-2 rounded-full bg-black/60 text-white text-[11px] font-bold">{demo.name}</span>
+          {!zoomed && <button type="button" onClick={onCloseDemo}
+            className="pointer-events-auto shrink-0 px-3 min-h-[32px] rounded-full bg-black/60 text-white text-[11px] font-bold">Haritaya dön</button>}
+        </div>
       )}
       {zoomed && (
         <button type="button" onClick={() => api.current?.resetZoom()}

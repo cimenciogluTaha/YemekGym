@@ -10,6 +10,9 @@ import { EXERCISES } from '../data/exercises';
 import { scheduleRestEnd, cancelRestEnd } from '../utils/reminders';
 import { tap } from '../utils/native';
 import { speak, stopSpeaking, ttsSupported } from '../utils/tts';
+import { useKeepAwake } from '../utils/keepAwake';
+import { isBarbell } from '../utils/plates';
+import BarbellHelper from './BarbellHelper';
 import { VOICE_COACH_KEY, exerciseIntro, setDone, restOver, restWarning, REST_WARN_SEC } from '../utils/voiceCoach';
 
 interface Props {
@@ -49,6 +52,8 @@ export default function ActiveWorkoutSession({ workout, onComplete, onCancel, tr
   const [restEnd, setRestEnd] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now());
   const [confirmCancel, setConfirmCancel] = useState(false);
+  // Seans açıkken ekran kararmasın (kapanınca/bitince bırakılır)
+  useKeepAwake(true);
   // Sesli koç: setleri ve dinlenme bitişini Türkçe seslendirir (tercih saklanır, varsayılan kapalı)
   const [voice, setVoice] = useState(() => localStorage.getItem(VOICE_COACH_KEY) === '1');
   const voiceRef = useRef(voice);
@@ -260,6 +265,12 @@ export default function ActiveWorkoutSession({ workout, onComplete, onCancel, tr
               </button>
             </div>
           ))}
+          {p.weighted && isBarbell(ex.name) && (() => {
+            // Sıradaki (yapılmamış) setin ağırlığı; hepsi bittiyse sonuncusu
+            const next = rows[idx].find((r) => !r.done) ?? rows[idx][rows[idx].length - 1];
+            const k = num(next?.kg ?? '');
+            return <BarbellHelper kg={Number.isFinite(k) && k > 0 ? k : null} exercise={ex.name} />;
+          })()}
           <div className="flex gap-2 pt-1">
             <button type="button" onClick={() => addSet(idx)} className="flex items-center gap-1 px-3 min-h-[36px] rounded-xl bg-white/5 text-gray-300 text-xs font-bold"><Plus className="w-3.5 h-3.5" aria-hidden /> Set ekle</button>
             {rows[idx].length > 1 && <button type="button" onClick={() => removeSet(idx)} className="flex items-center gap-1 px-3 min-h-[36px] rounded-xl bg-white/5 text-gray-400 text-xs font-bold"><Minus className="w-3.5 h-3.5" aria-hidden /> Set sil</button>}

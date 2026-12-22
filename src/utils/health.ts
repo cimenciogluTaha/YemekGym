@@ -6,6 +6,7 @@ import { Health as HealthNative } from '@capgo/capacitor-health';
 import { Capacitor } from '@capacitor/core';
 import type { HealthDataType, HealthPlugin } from '@capgo/capacitor-health';
 import { LOCALE } from '../i18n';
+import { dailyTotals } from './healthSum';
 
 export const HEALTH_DATA_KEY = 'vitacore_health_data';
 export const HEALTH_META_KEY = 'vitacore_health_meta';
@@ -20,9 +21,10 @@ export interface WorkoutSummary {
 }
 
 export interface HealthSnapshot {
-  steps: number;
-  calories: number; // aktif yakılan kcal
-  distance: number; // km
+  // null: kayıt yok ya da izin verilmemiş (0 ile karıştırılmaz)
+  steps: number | null;
+  calories: number | null; // aktif yakılan kcal
+  distance: number | null; // km
   heartRate: number | null; // son ölçülen nabız
   restingHeartRate: number | null;
   sleepMinutes: number | null; // dün gece
@@ -111,6 +113,8 @@ export class NoHealthPermissionError extends Error {
   constructor() { super('Sağlık verisi okuma izni yok.'); this.name = 'NoHealthPermissionError'; }
 }
 
+const RAW_LIMIT = 5000;
+
 /** Bir sorgu izin yoksa ya da veri yoksa bütün senkronu bozmasın. */
 async function safe<T>(fn: () => Promise<T>, fallback: T): Promise<T> {
   try {
@@ -141,8 +145,14 @@ export async function fetchToday(): Promise<HealthSnapshot> {
   const sumToday = (dataType: HealthDataType) =>
     safe(async () => {
       const r = await Health.queryAggregated({ ...range, dataType, bucket: 'day', aggregation: 'sum' });
-      return r.samples.reduce((a, s) => a + (Number(s.value) || 0), 0);
-    }, 0);
+      // Kayıt yokken eklenti boş liste ya da 0 döndürür; ikisi de "kayıt yok" sayılır
+      const total = r.samples.reduce((a, s) => a + (Number(s.value) || 0), 0);
+      if (total > 0) return total;
+      const raw = await Health.readSamples({ ...range, dataType, limit: RAW_LIMIT, ascending: false });
+      const best = dailyTotals(raw.samples, () => 'd').get('d');
+      if (best?.source) sources.add(best.source);
+      return best?.total ?? null;
+    }, null as number | null);
 
   const latest = (dataType: HealthDataType, daysBack: number) =>
     safe(async () => {
@@ -198,9 +208,9 @@ export async function fetchToday(): Promise<HealthSnapshot> {
   ]);
 
   return {
-    steps: Math.round(steps),
-    calories: Math.round(calories),
-    distance: Number((distanceM / 1000).toFixed(2)),
+    steps: steps !== null ? Math.round(steps) : null,
+    calories: calories !== null ? Math.round(calories) : null,
+    distance: distanceM !== null ? Number((distanceM / 1000).toFixed(2)) : null,
     heartRate: heartRate !== null ? Math.round(heartRate) : null,
     restingHeartRate: restingHeartRate !== null ? Math.round(restingHeartRate) : null,
     sleepMinutes: sleep,
@@ -222,9 +232,9 @@ export function loadSnapshot(): { data: HealthSnapshot | null; meta: HealthMeta 
     const meta = JSON.parse(localStorage.getItem(HEALTH_META_KEY) || 'null');
     // Eski sürümün kaydettiği biçimi (eksik alanlar) tamamla
     const data: HealthSnapshot | null = raw && typeof raw === 'object' ? {
-      steps: Number(raw.steps) || 0,
-      calories: Number(raw.calories) || 0,
-      distance: Number(raw.distance) || 0,
+      steps: Number(raw.steps) || null,
+      calories: Number(raw.calories) || null,
+      distance: Number(raw.distance) || null,
       heartRate: raw.heartRate ?? null,
       restingHeartRate: raw.restingHeartRate ?? null,
       sleepMinutes: raw.sleepMinutes ?? null,
@@ -289,7 +299,13 @@ export async function fetchHistory(days: number): Promise<HistoryDay[]> {
       const r = await Health.queryAggregated({ ...range, dataType, bucket: 'day', aggregation: 'sum' });
       for (const s of r.samples) {
         const day = at(s.startDate);
-        if (day) day[field] = Math.round((Number(s.value) || 0) * scale * 100) / 100;
+        if (day && Number(s.value) > 0) day[field] = Math.round(Number(s.value) * scale * 100) / 100;
+      }
+      if (r.samples.some((s) => Number(s.value) > 0)) return;
+      const raw = await Health.readSamples({ ...range, dataType, limit: RAW_LIMIT, ascending: false });
+      for (const [k, t] of dailyTotals(raw.samples, (iso) => dayKey(new Date(iso)))) {
+        const day = map.get(k);
+        if (day) day[field] = Math.round(t.total * scale * 100) / 100;
       }
     }, undefined);
 
@@ -384,10 +400,23 @@ export function historyFromLogs(days: number): HistoryDay[] {
 
 /** Bugün saatten gelen gerçek aktif kalori (simülasyon/eski veri değilse). */
 export function todayActiveCalories(): number {
-  const { data, meta } = loadSnapshot();
-  if (!data || !meta || meta.simulated) return 0;
-  return dayKey(new Date(meta.syncedAt)) === dayKey(new Date()) ? data.calories : 0;
+  return todaySnapshot()?.calories ?? 0;
 }
+
+/** Bugün saatten gelen gerçek adım. Dünün kaydı ya da demo veri bugüne sayılmaz. */
+export function todayWatchSteps(): number {
+  return todaySnapshot()?.steps ?? 0;
+}
+
+function todaySnapshot(): HealthSnapshot | null {
+  const { data, meta } = loadSnapshot();
+  if (!data || !meta || meta.simulated) return null;
+  return dayKey(new Date(meta.syncedAt)) === dayKey(new Date()) ? data : null;
+}
+
+/** Okuma başarılı ama hiç kayıt yok (saat uygulaması Health Connect'e yazmıyor olabilir) */
+export const isEmptySnapshot = (d: HealthSnapshot): boolean =>
+  [d.steps, d.calories, d.distance, d.heartRate, d.restingHeartRate, d.sleepMinutes, d.weight].every((x) => x === null) && !d.workouts.length;
 
 export interface SleepSession {
   date: string; // uyanılan gün (YYYY-MM-DD)

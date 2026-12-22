@@ -39,6 +39,7 @@ export default function VerifyEmailBanner() {
     }
   };
 
+  // Düğme hesabı doğrulamaz; yalnızca Firebase'e bağlantıya tıklanıp tıklanmadığını sorar (sunucu da ayrıca denetler)
   const recheck = async () => {
     const u = auth.currentUser;
     if (!u || busy) return;
@@ -51,6 +52,8 @@ export default function VerifyEmailBanner() {
       } else {
         setMsg('Henüz doğrulanmamış görünüyor. E-postadaki bağlantıya tıkladıktan sonra tekrar dene.');
       }
+    } catch {
+      setMsg('Kontrol edilemedi. İnternet bağlantını kontrol edip tekrar dene.');
     } finally {
       setBusy(false);
     }
@@ -65,7 +68,7 @@ export default function VerifyEmailBanner() {
       </div>
       <div className="flex gap-2">
         <button type="button" onClick={resend} disabled={busy} className="px-3 py-2 rounded-xl text-xs font-bold bg-white/10 text-white">Tekrar gönder</button>
-        <button type="button" onClick={recheck} disabled={busy} className="px-3 py-2 rounded-xl text-xs font-bold bg-amber-400 text-black">Doğruladım</button>
+        <button type="button" onClick={recheck} disabled={busy} className="px-3 py-2 rounded-xl text-xs font-bold bg-amber-400 text-black">Doğrulamayı kontrol et</button>
       </div>
     </div>
   );

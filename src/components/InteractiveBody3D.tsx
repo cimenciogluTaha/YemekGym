@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Activity, RotateCcw, Check, Eraser, Loader2, Play, ChevronDown, Dumbbell } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
@@ -11,7 +11,7 @@ import { EQUIPMENT_LABEL, type Equipment } from '../data/exercises';
 import type { Workout } from '../types';
 
 const EQUIP_KEY = 'yemekgym_equipment';
-const VOLUME_DOT: Record<VolumeLevel, string> = { none: 'bg-gray-400', low: 'bg-[#5b9cf0]', ideal: 'bg-lime-400', high: 'bg-purple-400' };
+const VOLUME_DOT: Record<VolumeLevel, string> = { none: 'bg-[#c08a6c]', low: 'bg-[#5b9cf0]', ideal: 'bg-lime-400', high: 'bg-purple-400' };
 const VOLUME_LABEL: Record<VolumeLevel, string> = { none: 'Çalışılmadı', low: 'Az (<10 set)', ideal: 'İdeal (10–20)', high: 'Fazla (>20)' };
 
 const Body3D = lazy(() => import('./Body3D'));
@@ -31,7 +31,7 @@ function webglOk(): boolean {
 }
 
 const FATIGUE_LABEL: Record<Fatigue, string> = { fatigued: 'Yorgun', recovering: 'Toparlanıyor', ready: 'Hazır' };
-const FATIGUE_DOT: Record<Fatigue, string> = { fatigued: 'bg-red-500', recovering: 'bg-amber-500', ready: 'bg-gray-400' };
+const FATIGUE_DOT: Record<Fatigue, string> = { fatigued: 'bg-red-500', recovering: 'bg-amber-500', ready: 'bg-[#c08a6c]' };
 
 /**
  * 3D kas haritası: gövdeyi parmakla döndür, kas bölgelerine dokunarak seç.
@@ -105,6 +105,17 @@ export default function InteractiveBody3D({
 
   const light = theme === 'light';
   const sel = [...selected];
+  const moves = sel.length ? exercisesFor(sel, equipment).slice(0, 6) : [];
+  // Açık olan hareketi 3B figür yapar
+  const demo = moves.find((m) => m.name === openTip) ?? null;
+  const stageRef = useRef<HTMLDivElement>(null);
+  const openMove = (name: string) => setOpenTip(openTip === name ? null : name);
+  // Hareket açılınca figür üst çubuğun altında kalmadan görünsün
+  useEffect(() => {
+    const top = stageRef.current?.getBoundingClientRect().top ?? 0;
+    if (demo && top < 136) window.scrollBy({ top: top - 136, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [demo?.name]);
   const fatigued = REGIONS.filter((r) => fatigueOf(load[r.id]) !== 'ready');
   const overall = overallFatigue(load);
 
@@ -146,15 +157,16 @@ export default function InteractiveBody3D({
       </p>
 
       {use3d && (
-        <div className={`relative w-full aspect-[5/6] max-h-[500px] mx-auto rounded-2xl overflow-hidden ${light ? 'bg-gradient-to-b from-zinc-50 to-zinc-200' : 'bg-[radial-gradient(ellipse_at_50%_35%,#232833_0%,#0B0D11_75%)]'}`}>
+        <div ref={stageRef} className={`relative w-full aspect-[5/6] max-h-[500px] mx-auto rounded-2xl overflow-hidden ${light ? 'bg-gradient-to-b from-zinc-50 to-zinc-200' : 'bg-[radial-gradient(ellipse_at_50%_35%,#232833_0%,#0B0D11_75%)]'}`}>
           <Suspense fallback={<div className="absolute inset-0 flex items-center justify-center"><Loader2 className="w-6 h-6 animate-spin text-emerald-500" aria-label="Yükleniyor" /></div>}>
-            <Body3D theme={theme} selected={selected} load={load} mode={mode} volume={weekly} onToggle={toggle}
+            <Body3D selected={selected} load={load} mode={mode} volume={weekly} demo={demo} onCloseDemo={() => setOpenTip(null)} onToggle={toggle}
               onError={() => { setUse3d(false); toast('3D desteklenmiyor; liste görünümü açıldı.'); }} />
           </Suspense>
           <div className="absolute bottom-2 left-2 right-2 flex flex-wrap justify-center gap-x-3 gap-y-1 px-3 py-1.5 rounded-xl bg-black/55 pointer-events-none">
-            {(mode === 'fatigue'
-              ? [['bg-gray-400', 'Hazır'], ['bg-yellow-400', 'Hafif'], ['bg-orange-500', 'Orta'], ['bg-red-500', 'Yoğun'], ['bg-emerald-500', 'Seçili']] as const
-              : [['bg-gray-400', '0'], ['bg-[#5b9cf0]', '<10'], ['bg-lime-400', '10–20'], ['bg-purple-400', '>20'], ['bg-emerald-500', 'Seçili']] as const).map(([c, l]) => (
+            {(demo ? [['bg-emerald-500', 'Ana kas'], ...(demo.regions.length > 1 ? [['bg-[#5b9cf0]', 'Yardımcı kas']] : [])]
+              : mode === 'fatigue'
+              ? [['bg-[#c08a6c]', 'Hazır'], ['bg-yellow-400', 'Hafif'], ['bg-orange-500', 'Orta'], ['bg-red-500', 'Yoğun'], ['bg-emerald-500', 'Seçili']] as const
+              : [['bg-[#c08a6c]', '0'], ['bg-[#5b9cf0]', '<10'], ['bg-lime-400', '10–20'], ['bg-purple-400', '>20'], ['bg-emerald-500', 'Seçili']] as const).map(([c, l]) => (
               <span key={l} className="flex items-center gap-1.5 text-[10px] font-bold text-white"><span className={`w-2.5 h-2.5 rounded-full ${c}`} />{l}</span>
             ))}
           </div>
@@ -216,9 +228,9 @@ export default function InteractiveBody3D({
           </div>
           {sel.length > 0 && (
             <ul className="mt-2 space-y-1.5">
-              {exercisesFor(sel, equipment).slice(0, 6).map((ex) => (
+              {moves.map((ex) => (
                 <li key={ex.name} className={`rounded-xl ${light ? 'bg-white border border-zinc-200' : 'bg-white/[0.03] border border-white/5'}`}>
-                  <button type="button" onClick={() => setOpenTip(openTip === ex.name ? null : ex.name)} aria-expanded={openTip === ex.name}
+                  <button type="button" onClick={() => openMove(ex.name)} aria-expanded={openTip === ex.name}
                     className="w-full flex items-center justify-between gap-2 px-3 min-h-[40px] text-left">
                     <span className={`text-xs font-bold ${light ? 'text-zinc-800' : 'text-gray-200'}`}>{ex.name}</span>
                     <span className="flex items-center gap-1.5 text-[10px] text-gray-400 shrink-0">{ex.setsReps}<ChevronDown className={`w-3.5 h-3.5 transition-transform ${openTip === ex.name ? 'rotate-180' : ''}`} aria-hidden /></span>
@@ -226,7 +238,7 @@ export default function InteractiveBody3D({
                   {openTip === ex.name && <p className={`px-3 pb-2 text-[11px] leading-relaxed ${light ? 'text-zinc-600' : 'text-gray-400'}`}>{ex.tip}</p>}
                 </li>
               ))}
-              {exercisesFor(sel, equipment).length === 0 && <li className="text-[11px] text-gray-400">Bu ekipmanla uygun hareket yok; başka ekipman seç.</li>}
+              {moves.length === 0 && <li className="text-[11px] text-gray-400">Bu ekipmanla uygun hareket yok; başka ekipman seç.</li>}
             </ul>
           )}
           <button type="button" onClick={() => {

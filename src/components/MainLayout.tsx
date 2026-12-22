@@ -48,7 +48,7 @@ import { QuickAddCard, WeeklyReportCard } from './HabitCards';
 import RemindersCard from './RemindersCard';
 import RamadanCard, { shouldShowRamadanCard } from './RamadanCard';
 import { RAMADAN_EVENT } from '../utils/ramadan';
-import { todayActiveCalories } from '../utils/health';
+import { todayActiveCalories, todayWatchSteps } from '../utils/health';
 import { updateSmartReminders, scheduleCookReminder, scheduleExpiryReminder, scheduleRamadan, rescheduleAfterLanguageChange } from '../utils/reminders';
 import { openPath } from '../utils/deepLink';
 import { NotificationBanner } from './NotificationBanner';
@@ -151,6 +151,8 @@ function KeepAlive({ active, className, children }: { active: boolean; className
 export default function MainLayout() {
   const { theme, setTheme } = useTheme();
   const { currentUser, checkingAuth, userName, setUserName, logout } = useAuth();
+  // Giriş/kayıt formunda klavye sayfayı kaydırmış olabilir: oturum açılınca ana ekran en üstten başlasın
+  useEffect(() => { if (currentUser?.uid) window.scrollTo({ top: 0 }); }, [currentUser?.uid]);
   const { notification, triggerNotification, clearNotification } = useNotification();
   const { dailyLog, setDailyLog, todayStr } = useNutrition();
   const { recipesList, setRecipesList } = useRecipes();
@@ -819,8 +821,7 @@ export default function MainLayout() {
     const t = setTimeout(() => {
       let proteinGoal = 0;
       try { proteinGoal = Number(JSON.parse(localStorage.getItem('vitacore_profile_macros') || '{}').protein) || 0; } catch { /* yok say */ }
-      let watchSteps = 0;
-      try { const sn = JSON.parse(localStorage.getItem('vitacore_health_data') || 'null'); watchSteps = Number(sn?.steps) || 0; } catch { /* yok say */ }
+      const watchSteps = todayWatchSteps();
       updateWidget({
         date: dailyLog.date, kcalEaten: Math.round(totalCaloriesEarned), kcalGoal: Math.round(effectiveCalorieGoal),
         water: dailyLog.waterConsumed, waterGoal: dailyLog.waterLimit,
@@ -836,8 +837,7 @@ export default function MainLayout() {
     const t = setTimeout(() => {
       const u = auth.currentUser;
       if (!u) return;
-      let watchSteps = 0;
-      try { const sn = JSON.parse(localStorage.getItem('vitacore_health_data') || 'null'); watchSteps = Number(sn?.steps) || 0; } catch { /* yok say */ }
+      const watchSteps = todayWatchSteps();
       // Kurallardaki sınırlar (100 bin adım, 3660 gün seri): aşan değer yazımı reddettirmesin
       const steps = Math.min(100000, Math.max(dailyLog.stepsCount || 0, watchSteps));
       const seri = Math.min(3660, logStreak('logged').count);
@@ -1122,7 +1122,7 @@ export default function MainLayout() {
             <DeviceSync 
               theme={theme} 
               onSyncComplete={(steps) => {
-                setDailyLog(prev => ({ ...prev, stepsCount: steps }));
+                if (steps) setDailyLog(prev => ({ ...prev, stepsCount: steps })); // kayıt yoksa elle girilen adım silinmez
                 setWearableActive(todayActiveCalories());
               }} 
             />
@@ -1204,7 +1204,7 @@ export default function MainLayout() {
                   </div>
                   <div>
                     <span className="text-[10px] text-gray-500 block uppercase font-bold">Yakılan</span>
-                    <span className="text-sm font-semibold text-orange-400">-{totalCaloriesBurned}</span>
+                    <span className="text-sm font-semibold text-orange-400">{totalCaloriesBurned > 0 ? `-${totalCaloriesBurned}` : 0}</span>
                   </div>
                 </div>
               </div>

@@ -82,7 +82,7 @@ export function buildUserContext() {
   const meta = readJSON<{ syncedAt?: string; simulated?: boolean }>(HEALTH_META_KEY);
   const syncedToday = !!meta?.syncedAt && todayKey(new Date(meta.syncedAt)) === date;
   const wearable = health && syncedToday && !meta?.simulated
-    ? { steps: health.steps, calories: health.calories, heartRate: health.heartRate, distance: health.distance,
+    ? { steps: health.steps ?? undefined, calories: health.calories ?? undefined, heartRate: health.heartRate ?? undefined, distance: health.distance ?? undefined,
         restingHeartRate: health.restingHeartRate ?? undefined, sleepMinutes: health.sleepMinutes ?? undefined,
         weight: health.weight ?? undefined,
         workouts: Array.isArray(health.workouts)

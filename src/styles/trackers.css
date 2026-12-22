@@ -108,3 +108,8 @@ html:not(.dark) .skel-bar { background-image: linear-gradient(90deg, rgb(0 0 0 /
   .vessel--hit, .ring-hit, .bar-grow, .line-reveal, .dot-in { animation: none; }
   .skel-bar { animation: none; }
 }
+
+/* Halter plakaları bara kayarak takılır */
+@keyframes plate-in { from { opacity: 0; transform: translateX(28px) scaleY(.85); } to { opacity: 1; transform: none; } }
+.plate-in { animation: plate-in .38s cubic-bezier(.2, .9, .3, 1.15) both; }
+@media (prefers-reduced-motion: reduce) { .plate-in { animation: none; } }
