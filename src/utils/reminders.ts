@@ -6,6 +6,7 @@ import { getRamadanSettings, isFastingAt, ramadanPlan, ramadanWindowActive, rama
 import { LocalNotifications, type ScheduleOptions } from '@capacitor/local-notifications';
 import { cookReminderPlan } from './pantry';
 import { mealReminderAt } from './mealTiming';
+import { spaceOut } from './reminderPlan';
 import { LOCALE, RESCHEDULE_KEY, t } from '../i18n';
 
 export interface ReminderSettings {
@@ -20,17 +21,18 @@ export interface ReminderSettings {
 const SETTINGS_KEY = 'vitacore_reminders';
 const FIRED_KEY = 'vitacore_reminders_fired'; // web: aynı gün tekrar göstermemek için
 
-const WATER_HOURS = [10, 12, 14, 16, 18, 20];
+// Öğün, protein ve seri hatırlatmalarının saatlerine denk gelmez; akşam su bildirimi yok
+const WATER_HOURS = [10, 12, 15, 18];
+const RAMADAN_WATER_HOURS = [10, 12, 14, 16, 18, 20]; // oruç dışındakiler kullanılır
 // Filiz her saatte başka bir şey söyler
 const WATER_TEXT = [
   'Günaydın! Güne bir bardak suyla başlayalım mı?',
   'Yapraklarım kurudu, ben içiyorum. Sen de bir bardak iç!',
-  'Bir bardak su molası. İçince bana da yaz.',
   'Öğleden sonra ağırlığı mı çöktü? Bir bardak su iç.',
   'Akşam yemeğinden önce bir bardak su nasıl olur?',
-  'Günün son su hatırlatması benden. Bir bardak daha?',
 ];
-const ID_WATER = 1000; // 1000-1005
+const ID_WATER = 1000; // 1000-1005 (eski sürüm 6 tane kuruyordu, hepsi iptal edilir)
+const WATER_IDS = Array.from({ length: 6 }, (_, i) => ({ id: ID_WATER + i }));
 const ID_PROTEIN = 2001;
 const ID_MOVE = 2002;
 const ID_WEEKLY = 3001;
@@ -90,7 +92,7 @@ const scheduleNotes = (o: ScheduleOptions) => LocalNotifications.schedule({
 });
 
 // Kalıcı bildirimlerin metni değişince artırılır: önceden kurulanlar bir kez yeni metinle yeniden kurulur
-const NOTES_VERSION = '2';
+const NOTES_VERSION = '3';
 const NOTES_VERSION_KEY = 'yemekgym_notes_version';
 
 /** Dil ya da metin sürümü değiştikten sonraki ilk açılışta kalıcı (tekrarlı) bildirimler yeniden kurulur. */
@@ -157,9 +159,9 @@ export async function scheduleRamadan(now = new Date()) {
     if (!ramadanFastPlanActive(now, rs)) return;
   } else {
     // Her günkü (tekrarlı) su bildirimleri oruç saatine düşeceği için kaldırılır; plan devralır
-    await LN.cancel({ notifications: WATER_HOURS.map((_, i) => ({ id: ID_WATER + i })) }).catch(() => {});
+    await LN.cancel({ notifications: WATER_IDS }).catch(() => {});
   }
-  const plan = ramadanPlan(now, rs, settings.water, WATER_HOURS);
+  const plan = ramadanPlan(now, rs, settings.water, RAMADAN_WATER_HOURS);
   if (!plan.length) return;
   await scheduleNotes({
     notifications: plan.map((p) => ({
@@ -189,7 +191,7 @@ async function scheduleWeekly(enabled: boolean) {
 
 async function scheduleWater(enabled: boolean) {
   const LN = plugin();
-  await LN.cancel({ notifications: WATER_HOURS.map((_, i) => ({ id: ID_WATER + i })) }).catch(() => {});
+  await LN.cancel({ notifications: WATER_IDS }).catch(() => {});
   if (!enabled) return;
   if (ramadanWindowActive(new Date(), getRamadanSettings())) return; // Ramazan planı su hatırlatmalarını yönetir
   await scheduleNotes({
@@ -251,17 +253,19 @@ export async function updateSmartReminders(state: DayState) {
     for (const m of missingMeals) {
       const [h, min] = mealAt(m, past);
       const at = todayAt(h, min);
-      if (at) list.push({ id: m.id, title: m.title, body: m.body, extra: { action: 'log' }, schedule: { at, allowWhileIdle: true }, isExactNotification: false });
+      if (at) list.push({ rank: 1, id: m.id, title: m.title, body: m.body, extra: { action: 'log' }, schedule: { at, allowWhileIdle: true }, isExactNotification: false });
     }
     const pAt = todayAt(PROTEIN_HOUR);
-    if (proteinMsg && pAt) list.push({ id: ID_PROTEIN, title: 'Protein açığı 🥚', body: proteinMsg, extra: { action: 'log' }, schedule: { at: pAt, allowWhileIdle: true }, isExactNotification: false });
+    if (proteinMsg && pAt) list.push({ rank: 2, id: ID_PROTEIN, title: 'Protein açığı 🥚', body: proteinMsg, extra: { action: 'log' }, schedule: { at: pAt, allowWhileIdle: true }, isExactNotification: false });
     const mAt = todayAt(MOVE_HOUR);
-    if (moveMsg && mAt) list.push({ id: ID_MOVE, title: 'Biraz hareket 🚶', body: moveMsg, extra: { action: 'dashboard' }, schedule: { at: mAt, allowWhileIdle: true }, isExactNotification: false });
+    if (moveMsg && mAt) list.push({ rank: 3, id: ID_MOVE, title: 'Biraz hareket 🚶', body: moveMsg, extra: { action: 'dashboard' }, schedule: { at: mAt, allowWhileIdle: true }, isExactNotification: false });
     const sAt = todayAt(STREAK_AT[0], STREAK_AT[1]);
-    if (streakMsg && sAt) list.push({ id: ID_STREAK, title: 'Serin tehlikede 🔥', body: streakMsg, extra: { action: 'log' }, schedule: { at: sAt, allowWhileIdle: true }, isExactNotification: false });
+    if (streakMsg && sAt) list.push({ rank: 0, id: ID_STREAK, title: 'Serin tehlikede 🔥', body: streakMsg, extra: { action: 'log' }, schedule: { at: sAt, allowWhileIdle: true }, isExactNotification: false });
     // Ramazan modunda oruç saatine denk gelen hatırlatmalar gönderilmez
     const rs = getRamadanSettings();
-    const allowed = list.filter((n) => !isFastingAt(n.schedule.at, rs));
+    // Üst üste gelmesin: birbirine yakın olanlardan yalnızca en önemlisi kurulur
+    const allowed = spaceOut(list.filter((n) => !isFastingAt(n.schedule.at, rs)).map((n) => ({ ...n, at: n.schedule.at as Date })))
+      .map(({ rank: _r, at: _a, ...n }) => n as any);
     if (allowed.length) await scheduleNotes({ notifications: allowed }).catch((e) => console.warn('[bildirim]', e));
     return;
   }
