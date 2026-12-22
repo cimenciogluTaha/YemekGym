@@ -50,6 +50,8 @@ import RemindersCard from './RemindersCard';
 import RamadanCard, { shouldShowRamadanCard } from './RamadanCard';
 import { RAMADAN_EVENT } from '../utils/ramadan';
 import { todayActiveCalories, todayWatchSteps } from '../utils/health';
+import { MAX_RANK_STREAK, rankScore, rankSteps } from '../utils/rankScore';
+import { isToday } from '../utils/duel';
 import { updateSmartReminders, scheduleCookReminder, scheduleExpiryReminder, scheduleRamadan, rescheduleAfterLanguageChange } from '../utils/reminders';
 import { openPath } from '../utils/deepLink';
 import { NotificationBanner } from './NotificationBanner';
@@ -773,6 +775,7 @@ export default function MainLayout() {
   // Akıllı kalori hedefi: saatin ölçtüğü aktif kalori (yoksa elle girilen egzersiz) kadar hedef artar.
   // İkisi aynı hareketi ölçtüğü için toplanmaz, büyük olan alınır.
   const [wearableActive, setWearableActive] = useState(() => todayActiveCalories());
+  const [sensorSteps, setSensorSteps] = useState(() => todayWatchSteps());
   const activityBonus = Math.min(1200, Math.max(wearableActive, totalCaloriesBurned));
   const effectiveCalorieGoal = dailyLog.calorieGoal + activityBonus;
 
@@ -840,24 +843,26 @@ export default function MainLayout() {
 
   // Liderlik tablosu: bugünkü adım + kayıt serisi herkese açık profile yazılır (yalnızca isim/puan)
   useEffect(() => {
-    const t = setTimeout(() => {
+    const t = setTimeout(async () => {
       const u = auth.currentUser;
       if (!u) return;
-      const watchSteps = todayWatchSteps();
-      // Kurallardaki sınırlar (100 bin adım, 3660 gün seri): aşan değer yazımı reddettirmesin
-      const steps = Math.min(100000, Math.max(dailyLog.stepsCount || 0, watchSteps));
-      const seri = Math.min(3660, logStreak('logged').count);
-      const score = Math.round(steps * 0.15 + seri * 50);
-      const sig = `${u.uid}|${dailyLog.date}|${steps}|${seri}`;
+      const sensor = todayWatchSteps();
+      const seri = Math.min(MAX_RANK_STREAK, logStreak('logged').count);
+      const sig = `${u.uid}|${dailyLog.date}|${sensor}|${seri}|${userName}`;
       if (sessionStorage.getItem('vitacore_lb_sig') === sig) return;
       sessionStorage.setItem('vitacore_lb_sig', sig);
-      fsSetDoc(fsDoc(db, 'publicProfiles', u.uid), {
-        displayName: (userName || u.displayName || 'Kullanıcı').slice(0, 100),
-        stepsCount: steps, streak: seri, score, updatedAt: new Date().toISOString(),
-      }, { merge: true }).catch(() => sessionStorage.removeItem('vitacore_lb_sig'));
+      try {
+        const ref = fsDoc(db, 'publicProfiles', u.uid);
+        const old = (await fsGetDoc(ref)).data();
+        const steps = rankSteps(sensor, isToday(old?.updatedAt) ? Number(old?.stepsCount) : 0);
+        await fsSetDoc(ref, {
+          displayName: (userName || u.displayName || 'Kullanıcı').slice(0, 100),
+          stepsCount: steps, streak: seri, score: rankScore(steps, seri), updatedAt: new Date().toISOString(),
+        }, { merge: true });
+      } catch { sessionStorage.removeItem('vitacore_lb_sig'); }
     }, 4000);
     return () => clearTimeout(t);
-  }, [dailyLog, userName, wearableActive]);
+  }, [dailyLog, userName, wearableActive, sensorSteps]);
 
   // SVG dash offset calculation
   const circleRadius = 58;
@@ -1130,6 +1135,7 @@ export default function MainLayout() {
               onSyncComplete={(steps) => {
                 if (steps) setDailyLog(prev => ({ ...prev, stepsCount: steps })); // kayıt yoksa elle girilen adım silinmez
                 setWearableActive(todayActiveCalories());
+                setSensorSteps(todayWatchSteps());
               }} 
             />
 

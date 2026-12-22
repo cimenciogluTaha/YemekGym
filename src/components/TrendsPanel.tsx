@@ -3,6 +3,7 @@ import { BarChartLite, LineChartLite } from './MiniCharts';
 import Skeleton from './micro/Skeleton';
 import { TrendingUp, RefreshCw, Info } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { readAnalysis, type TrendAnalysis } from '../utils/trendAnalysis';
 import { callAI } from '../utils/aiClient';
 import { checkAvailability, fetchHistory, historyFromLogs, loadHistory, type HistoryDay } from '../utils/health';
 import { LOCALE, t as tr } from '../i18n';
@@ -24,7 +25,6 @@ const short = (date: string) => {
   return `${Number(d)}.${Number(m)}`;
 };
 
-interface Analysis { headline: string; insights: string[]; suggestion: string; isAI?: boolean }
 
 function TrendsPanel() {
   const [range, setRange] = useState<7 | 30>(7);
@@ -35,9 +35,9 @@ function TrendsPanel() {
     return h?.list?.slice(-7) ?? historyFromLogs(7);
   });
   const [loading, setLoading] = useState(false);
-  const [analysis, setAnalysis] = useState<Analysis | null>(() => {
+  const [analysis, setAnalysis] = useState<TrendAnalysis | null>(() => {
     // Eski kayıtlarda kaynağı (yapay zekâ mı, kural mı) bilinmiyor: gösterilmez, yeniden istenebilir
-    try { const a = JSON.parse(localStorage.getItem(ANALYSIS_KEY) || 'null'); return typeof a?.isAI === 'boolean' ? a : null; } catch { return null; }
+    try { return readAnalysis(JSON.parse(localStorage.getItem(ANALYSIS_KEY) || 'null')); } catch { return null; }
   });
   const [analyzing, setAnalyzing] = useState(false);
 
@@ -69,8 +69,9 @@ function TrendsPanel() {
   const analyze = async () => {
     setAnalyzing(true);
     try {
-      const data = await callAI<{ analysis: Analysis; isAI: boolean }>('analyze-trends', { days: list });
-      const next = { ...data.analysis, isAI: data.isAI };
+      const data = await callAI<{ analysis: TrendAnalysis; isAI: boolean }>('analyze-trends', { days: list });
+      const next = readAnalysis({ ...data.analysis, isAI: data.isAI });
+      if (!next) throw new Error('Yorum alınamadı');
       setAnalysis(next);
       localStorage.setItem(ANALYSIS_KEY, JSON.stringify(next));
     } catch (e: any) {
@@ -171,7 +172,7 @@ function TrendsPanel() {
             <ul className="space-y-1">
               {analysis.insights.map((s, i) => <li key={i} className="text-xs text-gray-300">• {s}</li>)}
             </ul>
-            <p className="text-xs text-emerald-300"><span className="font-bold">Öneri:</span> {analysis.suggestion}</p>
+            {analysis.suggestion && <p className="text-xs text-emerald-300"><span className="font-bold">Öneri:</span> {analysis.suggestion}</p>}
           </div>
         )}
       </div>

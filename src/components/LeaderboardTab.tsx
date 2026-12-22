@@ -6,6 +6,8 @@ import { db } from '../firebase';
 import { stampRate, rateWaitSeconds, markRate, rateWaitMessage } from '../utils/rateLimit';
 import { notifyEvent, requestPushPermission } from '../utils/push';
 import { LOCALE } from '../i18n';
+import { rankScore } from '../utils/rankScore';
+import { todayScore, duelResult, type DuelProfile } from '../utils/duel';
 
 interface LeaderboardUser {
   uid: string;
@@ -40,7 +42,7 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
   const toUser = (id: string, data: any): LeaderboardUser => {
     const stepsCount = Number(data?.stepsCount) || 0;
     const streak = Number(data?.streak) || 0;
-    const score = Number(data?.score) || Math.round(stepsCount * 0.15 + streak * 50);
+    const score = Number(data?.score) || rankScore(stepsCount, streak);
     return { uid: id, displayName: data?.displayName || 'Kullanıcı', stepsCount, streak, score };
   };
 
@@ -145,6 +147,17 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
     };
   }, [currentUserId]);
 
+  // Aktif düellolarda iki tarafın bugünkü puanı canlı izlenir
+  const [duelProfiles, setDuelProfiles] = useState<Record<string, DuelProfile | null>>({});
+  const duelUids = [...new Set(duels.filter(d => d.status === 'active').flatMap(d => [d.challengerId, d.challengedId]))].sort().slice(0, 20).join(',');
+  useEffect(() => {
+    if (!duelUids) return;
+    const unsubs = duelUids.split(',').map((id) => onSnapshot(doc(db, 'publicProfiles', id),
+      (s) => setDuelProfiles((prev) => ({ ...prev, [id]: s.exists() ? s.data() : null })),
+      () => { /* okunamazsa puan "—" kalır */ }));
+    return () => unsubs.forEach((u) => u());
+  }, [duelUids]);
+
   // İstek/arkadaş listesindeki ama ilk 50'de olmayan kişilerin profillerini kimlikle getir (30'arlı)
   useEffect(() => {
     if (!currentUserId) return;
@@ -225,6 +238,10 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
 
   const handleChallenge = async (uid: string, name: string) => {
     if (!currentUserId) return;
+    if (duels.some(d => d.status === 'active' && (d.challengerId === uid || d.challengedId === uid))) {
+      toast('Bu arkadaşınla zaten aktif bir düellon var.', { icon: '⚔️' });
+      return;
+    }
     try {
       const wait = rateWaitSeconds('duelAt');
       if (wait) { toast.error(rateWaitMessage(wait)); return; }
@@ -251,6 +268,17 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
     } catch (err) {
       console.error(err);
       toast.error('Düello başlatılamadı.');
+    }
+  };
+
+  const handleFinishDuel = async (id: string, mine: number | null, theirs: number | null) => {
+    try {
+      await updateDoc(doc(db, 'duels', id), { status: 'finished', updatedAt: serverTimestamp() });
+      const r = duelResult(mine, theirs);
+      toast.success(r === 'win' ? 'Düello bitti: kazandın!' : r === 'lose' ? 'Düello bitti: rakibin önde.' : 'Düello bitti: berabere.');
+    } catch (err) {
+      console.error(err);
+      toast.error('Düello bitirilemedi.');
     }
   };
 
@@ -411,6 +439,7 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
         </div>
         <h2 className={`text-3xl font-extrabold tracking-tight ${theme === 'light' ? 'text-zinc-900' : 'text-white'}`}>Lider Tablosu</h2>
         <p className={`text-sm mt-2 ${theme === 'light' ? 'text-zinc-600' : 'text-gray-400'}`}>Her adımın seni zirveye taşır. Arkadaşlarınla ve diğer YemekGym kullanıcılarıyla rekabet et.</p>
+        <p className={`text-xs mt-2 ${theme === 'light' ? 'text-zinc-600' : 'text-gray-400'}`}>Sıralamada yalnızca saatin ya da telefonun saydığı adımlar geçerlidir; elle eklenenler sayılmaz.</p>
       </div>
 
       {/* TABS */}
@@ -443,44 +472,50 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
       {duels.filter(d => d.status === 'active').map(duel => {
         const isChallenger = duel.challengerId === currentUserId;
         const opponentName = isChallenger ? duel.challengedName : duel.challengerName;
-        const myScore = isChallenger ? duel.challengerScore : duel.challengedScore;
-        const opScore = isChallenger ? duel.challengedScore : duel.challengerScore;
-        const amIWinning = myScore >= opScore;
+        const myScore = todayScore(duelProfiles[currentUserId || '']);
+        const opScore = todayScore(duelProfiles[isChallenger ? duel.challengedId : duel.challengerId]);
+        const result = duelResult(myScore, opScore);
+        const light = theme === 'light';
 
         return (
-          <div key={duel.id} className="relative w-full rounded-3xl p-6 overflow-hidden bg-gradient-to-br from-rose-900/30 to-black/60 border border-rose-500/20 mb-6 shadow-2xl">
+          <div key={duel.id} className={`relative w-full rounded-3xl p-6 overflow-hidden border mb-6 ${light ? 'bg-rose-50 border-rose-200' : 'bg-gradient-to-br from-rose-900/30 to-black/60 border-rose-500/20 shadow-2xl'}`}>
             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 opacity-10">
               <Swords className="w-48 h-48 text-rose-500" />
             </div>
             
             <div className="relative z-10 flex flex-col items-center">
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-rose-500/20 text-rose-400 text-xs font-bold uppercase tracking-widest mb-6">
+              <div className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest mb-6 ${light ? 'bg-rose-100 text-rose-800' : 'bg-rose-500/20 text-rose-400'}`}>
                 <Swords className="w-4 h-4" /> Aktif Düello
               </div>
               
               <div className="flex items-center justify-between w-full max-w-lg mx-auto">
                 {/* Me */}
                 <div className="flex flex-col items-center gap-3">
-                  <div className={`w-16 h-16 rounded-2xl flex items-center justify-center font-black text-2xl shadow-lg border-2 ${amIWinning ? 'bg-emerald-500 text-white border-emerald-400' : 'bg-zinc-800 text-white border-zinc-600'}`}>
+                  <div className={`w-16 h-16 rounded-2xl flex items-center justify-center font-black text-2xl shadow-lg border-2 ${result === 'win' ? 'bg-emerald-500 text-white border-emerald-400' : 'bg-zinc-800 text-white border-zinc-600'}`}>
                     Ben
                   </div>
-                  <div className="text-3xl font-black text-white">{myScore}</div>
+                  <div className="text-3xl font-black text-white">{myScore === null ? '—' : myScore.toLocaleString(LOCALE)}</div>
                 </div>
 
                 {/* VS */}
                 <div className="flex flex-col items-center">
-                  <span className="text-rose-500 font-black text-2xl italic">VS</span>
+                  <span className={`font-black text-2xl italic ${light ? 'text-rose-700' : 'text-rose-500'}`}>VS</span>
                 </div>
 
                 {/* Opponent */}
                 <div className="flex flex-col items-center gap-3">
-                  <div className={`w-16 h-16 rounded-2xl flex items-center justify-center font-black text-2xl shadow-lg border-2 ${!amIWinning ? 'bg-emerald-500 text-white border-emerald-400' : 'bg-zinc-800 text-white border-zinc-600'}`}>
+                  <div className={`w-16 h-16 rounded-2xl flex items-center justify-center font-black text-2xl shadow-lg border-2 ${result === 'lose' ? 'bg-emerald-500 text-white border-emerald-400' : 'bg-zinc-800 text-white border-zinc-600'}`}>
                     {opponentName.charAt(0)}
                   </div>
-                  <div className="text-3xl font-black text-white">{opScore}</div>
-                  <span className="text-xs font-bold text-gray-400">{opponentName}</span>
+                  <div className="text-3xl font-black text-white">{opScore === null ? '—' : opScore.toLocaleString(LOCALE)}</div>
+                  <span data-i18n-skip className={`text-xs font-bold ${light ? 'text-zinc-700' : 'text-gray-400'}`}>{opponentName}</span>
                 </div>
               </div>
+              <p className={`mt-4 text-[11px] text-center ${light ? 'text-zinc-700' : 'text-gray-400'}`}>Bugünkü puanlar canlı güncellenir. "—" bugün kayıt yok demek.</p>
+              <button type="button" onClick={() => handleFinishDuel(duel.id, myScore, opScore)}
+                className={`mt-3 px-4 py-2 rounded-xl text-xs font-bold active:scale-95 ${light ? 'bg-zinc-900 text-zinc-50' : 'bg-white/10 text-white'}`}>
+                Düelloyu bitir
+              </button>
             </div>
           </div>
         );

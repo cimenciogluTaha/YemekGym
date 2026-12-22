@@ -24,7 +24,7 @@ interface RecipePost {
   authorAvatar: string;
   title: string;
   description: string;
-  macros: string;
+  macros?: string;
   likes: number;
   likedBy: string[];
   comments: number;
@@ -32,6 +32,9 @@ interface RecipePost {
   commentsList: RecipeComment[];
   createdAt: any;
 }
+
+/** Eski tariflerde kalmış "Hesaplanıyor..." yer tutucusu değer değildir; hiç hesaplanmıyordu. */
+const realMacros = (m?: string) => (m && m !== 'Hesaplanıyor...' ? m : '');
 
 export default function CommunityRecipes({ theme = 'dark', currentUserId }: { theme?: 'light' | 'dark', currentUserId?: string }) {
   const [showShareModal, setShowShareModal] = useState(false);
@@ -105,7 +108,6 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
           authorAvatar: currentName.charAt(0).toUpperCase(),
           title: newRecipeTitle.slice(0, 200),
           description: newRecipeDesc.slice(0, 5000) || 'Kendi tarifim.',
-          macros: 'Hesaplanıyor...',
           likes: 0,
           likedBy: [],
           comments: 0,
@@ -319,11 +321,11 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
                 <h3 data-i18n-skip className="text-lg font-bold text-emerald-500 mb-2">{post.title}</h3>
                 <p data-i18n-skip className={`text-sm mb-4 leading-relaxed ${theme === 'light' ? 'text-zinc-600' : 'text-gray-300'}`}>{post.description}</p>
                 
-                <div className={`px-4 py-2 rounded-xl text-xs font-mono inline-block mb-4 border ${
+                {realMacros(post.macros) && (<div className={`px-4 py-2 rounded-xl text-xs font-mono inline-block mb-4 border ${
                   theme === 'light' ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-[#0A0C10] border-emerald-500/10 text-emerald-500'
                 }`}>
-                  {post.macros}
-                </div>
+                  {realMacros(post.macros)}
+                </div>)}
 
                 <div className="flex items-center gap-2 mb-4">
                   {post.tags?.map(tag => (
@@ -353,7 +355,7 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
                   <button 
                     onClick={async () => {
                       // Uygulamada sayfa adresi "https://localhost": bağlantı değil tarifin kendisi paylaşılır
-                      const text = [post.title, post.description, post.macros].filter(Boolean).join('\n\n');
+                      const text = [post.title, post.description, realMacros(post.macros)].filter(Boolean).join('\n\n');
                       try {
                         if (await shareText(post.title, text) === 'copied') toast.success('Tarif kopyalandı!');
                       } catch { /* paylaşım penceresi kapatıldı */ }

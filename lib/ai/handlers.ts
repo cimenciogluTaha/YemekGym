@@ -700,7 +700,12 @@ const analyzeTrends: Handler = async (body, ctx) => {
     contextBlock(ctx);
   const r = await withFallback(
     "eğilim",
-    () => generateJSON({ system: system("Görevin: sağlık verisi eğilimlerini yorumlamak."), prompt, schema: TRENDS_SCHEMA, speed: "fast" }),
+    async () => {
+      const g = await generateJSON<any>({ system: system("Görevin: sağlık verisi eğilimlerini yorumlamak."), prompt, schema: TRENDS_SCHEMA, speed: "fast" });
+      // Yedek sağlayıcı şemayı zorlamaz: eksik yanıt yerine kurallarla hesaplanan özete geç
+      if (!g.data?.headline || !Array.isArray(g.data.insights)) throw new Error("Eksik eğilim yanıtı");
+      return g;
+    },
     () => ruleBasedTrends(days)
   );
   return ok({ analysis: r.data, isAI: r.isAI, provider: r.provider, error: r.error });

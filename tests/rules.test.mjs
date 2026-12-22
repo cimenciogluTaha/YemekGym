@@ -112,8 +112,14 @@ await t("İstek tarihi uydurulamaz", () => withStamp("bob", "friendAt", "friendR
 const pp = (extra = {}) => ({ displayName: "Bob", stepsCount: 10000, streak: 4, score: 1700, updatedAt: new Date().toISOString(), ...extra });
 await t("Gerçekçi puan yazılır", () => setDoc(doc(db("bob"), "publicProfiles/bob"), pp()), true);
 await t("Formülü aşan puan yazılamaz", () => setDoc(doc(db("bob"), "publicProfiles/bob"), pp({ score: 999999999 })), false);
-await t("100 bin üstü adım yazılamaz", () => setDoc(doc(db("bob"), "publicProfiles/bob"), pp({ stepsCount: 5e6, score: 1 })), false);
-await t("10 yıldan uzun seri yazılamaz", () => setDoc(doc(db("bob"), "publicProfiles/bob"), pp({ streak: 99999, score: 1 })), false);
+await t("50 bin üstü adım yazılamaz", () => setDoc(doc(db("bob"), "publicProfiles/bob"), pp({ stepsCount: 50001, score: 1 })), false);
+await t("1 yıldan uzun seri yazılamaz", () => setDoc(doc(db("bob"), "publicProfiles/bob"), pp({ streak: 366, score: 1 })), false);
+await t("Uzun seriyle puan şişirilemez (30 günden fazlası sayılmaz)", () => setDoc(doc(db("bob"), "publicProfiles/bob"), pp({ streak: 365, score: 1500 + 365 * 50 })), false);
+await t("Uzun seri 30 günlük puanla yazılır", () => setDoc(doc(db("bob"), "publicProfiles/bob"), pp({ streak: 365, score: 1500 + 30 * 50 })), true);
+await t("Sınırdaki en yüksek puan yazılır", () => setDoc(doc(db("bob"), "publicProfiles/bob"), pp({ stepsCount: 50000, streak: 30, score: 9000 })), true);
+await t("Yalnızca adım yazılıp puan korunarak şişirilemez", async () => { await setDoc(doc(db("bob"), "publicProfiles/bob"), pp());
+  return setDoc(doc(db("bob"), "publicProfiles/bob"), { stepsCount: 0 }, { merge: true }); }, false);
+await t("Güncelleme tarihi yerine başka veri yazılamaz", () => setDoc(doc(db("bob"), "publicProfiles/bob"), pp({ updatedAt: { a: 1 } })), false);
 await t("Eksi puan yazılamaz", () => setDoc(doc(db("bob"), "publicProfiles/bob"), pp({ score: -5 })), false);
 await t("Yalnızca ad güncellenir (merge)", async () => { await setDoc(doc(db("bob"), "publicProfiles/bob"), pp());
   return setDoc(doc(db("bob"), "publicProfiles/bob"), { displayName: "Bobby", updatedAt: new Date().toISOString() }, { merge: true }); }, true);

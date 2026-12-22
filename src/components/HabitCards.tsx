@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Flame, Droplets, Beef, Footprints, NotebookPen, Zap, RotateCcw, Plus, CalendarCheck2, Loader2, Award, Lock, Share2, BookmarkPlus, X, ChefHat, MessageCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { readAnalysis, type TrendAnalysis } from '../utils/trendAnalysis';
 import { useNutrition } from '../contexts/NutritionContext';
 import {
   streak, readLog, daysAgo, factsFor, computeBadges, takeNewBadges, frequentFoods, yesterdayFoods, lastWeekRange, weekSummary,
@@ -238,16 +239,15 @@ export function QuickAddCard() {
 }
 
 // ─── Haftalık rapor ─────────────────────────────────────────────
-interface Analysis { headline: string; insights: string[]; suggestion: string; isAI?: boolean }
 const REPORT_KEY = 'vitacore_weekly_report';
 
 export function WeeklyReportCard() {
   const range = useMemo(() => lastWeekRange(), []);
   const summary = useMemo(() => weekSummary(range.dates), [range]);
-  const [analysis, setAnalysis] = useState<Analysis | null>(() => {
+  const [analysis, setAnalysis] = useState<TrendAnalysis | null>(() => {
     try {
       const r = JSON.parse(localStorage.getItem(REPORT_KEY) || 'null');
-      return r?.week === range.key && typeof r.analysis?.isAI === 'boolean' ? r.analysis : null;
+      return r?.week === range.key ? readAnalysis(r.analysis) : null;
     } catch { return null; }
   });
   const [loading, setLoading] = useState(false);
@@ -257,8 +257,9 @@ export function WeeklyReportCard() {
   const generate = async () => {
     setLoading(true);
     try {
-      const data = await callAI<{ analysis: Analysis; isAI: boolean }>('analyze-trends', { days: summary.days, period: 'week' });
-      const next = { ...data.analysis, isAI: data.isAI };
+      const data = await callAI<{ analysis: TrendAnalysis; isAI: boolean }>('analyze-trends', { days: summary.days, period: 'week' });
+      const next = readAnalysis({ ...data.analysis, isAI: data.isAI });
+      if (!next) throw new Error('Rapor hazırlanamadı');
       setAnalysis(next);
       localStorage.setItem(REPORT_KEY, JSON.stringify({ week: range.key, analysis: next }));
     } catch (e: any) {
@@ -336,7 +337,7 @@ export function WeeklyReportCard() {
               <ul className="space-y-1">
                 {analysis.insights.map((x, i) => <li key={i} className="text-xs text-gray-300">• {x}</li>)}
               </ul>
-              <p className="text-xs text-emerald-400 font-semibold">Bu hafta: {analysis.suggestion}</p>
+              {analysis.suggestion && <p className="text-xs text-emerald-400 font-semibold">Bu hafta: {analysis.suggestion}</p>}
             </div>
           ) : (
             <button

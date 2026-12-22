@@ -100,14 +100,15 @@ service cloud.firestore {
     }
 
     // Puan uydurulamasın: adım ve seri gerçekçi sınırlar içinde, puan ise uygulamanın formülünü
-    // (adım × 0,15 + seri × 50, yuvarlanmış) aşamaz. merge yazımında da belgenin son hâli denetlenir.
+    // (adım × 0,15 + en çok 30 günlük seri × 50, yuvarlanmış) aşamaz; src/utils/rankScore.ts ile aynı. merge yazımında da belgenin son hâli denetlenir.
     function isValidPublicProfile(d) {
       return d.keys().hasOnly(['displayName', 'score', 'streak', 'stepsCount', 'updatedAt'])
         && isShortString(d.displayName, 100)
-        && d.get('stepsCount', 0) is number && d.get('stepsCount', 0) >= 0 && d.get('stepsCount', 0) <= 100000
-        && d.get('streak', 0) is number && d.get('streak', 0) >= 0 && d.get('streak', 0) <= 3660
+        && d.get('stepsCount', 0) is number && d.get('stepsCount', 0) >= 0 && d.get('stepsCount', 0) <= 50000
+        && d.get('streak', 0) is number && d.get('streak', 0) >= 0 && d.get('streak', 0) <= 365
         && d.get('score', 0) is number && d.get('score', 0) >= 0
-        && d.get('score', 0) <= d.get('stepsCount', 0) * 0.15 + d.get('streak', 0) * 50 + 1;
+        && d.get('score', 0) <= d.get('stepsCount', 0) * 0.15 + (d.get('streak', 0) > 30 ? 30 : d.get('streak', 0)) * 50 + 1
+        && isShortString(d.get('updatedAt', ''), 40);
     }
 
     // ─── Hız sınırı: kişinin son paylaşım zamanları (yalnızca sahibi) ───
