@@ -137,7 +137,7 @@ export default function PeriodCycleTracker() {
           <div className="flex flex-wrap gap-2 text-xs font-mono">
             <div className="bg-[#0A0C10]/40 border border-white/5 px-3 py-1.5 rounded-xl flex items-center gap-1.5 select-none">
               <span className="text-gray-450">Son Regl:</span>
-              <input
+              <input aria-label="Son regl başlangıcı"
                 type="date"
                 value={lastPeriodDate}
                 onChange={e => saveSettings(e.target.value, cycleLength, periodLength)}
@@ -146,7 +146,7 @@ export default function PeriodCycleTracker() {
             </div>
             <div className="bg-[#0A0C10]/40 border border-white/5 px-3 py-1.5 rounded-xl flex items-center gap-1 select-none">
               <span className="text-gray-450">Süreç:</span>
-              <input
+              <input aria-label="Döngü süresi (gün)"
                 type="number"
                 min="20"
                 max="45"
@@ -258,7 +258,7 @@ export default function PeriodCycleTracker() {
           <div className="grid grid-cols-2 gap-2 text-xs font-mono">
             <div>
               <label className="text-[9px] text-gray-550 block mb-1">Kayıt Tarihi:</label>
-              <input
+              <input aria-label="Kayıt tarihi"
                 type="date"
                 value={logDate}
                 onChange={e => setLogDate(e.target.value)}
@@ -267,7 +267,7 @@ export default function PeriodCycleTracker() {
             </div>
             <div>
               <label className="text-[9px] text-gray-550 block mb-1">Ruh Hali Mod:</label>
-              <select
+              <select aria-label="Ruh hali"
                 value={currentMood}
                 onChange={e => setCurrentMood(e.target.value)}
                 className="w-full bg-[#0F1117] border border-white/10 rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none font-bold"

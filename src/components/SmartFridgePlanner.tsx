@@ -6,6 +6,7 @@ import { Recipe } from '../types';
 import { playPopSound } from '../utils/audio';
 import { callAI } from '../utils/aiClient';
 import toast from 'react-hot-toast';
+import { t } from '../i18n';
 
 interface SmartFridgePlannerProps {
   onAddRecipeToSuggested: (recipe: Recipe) => void;
@@ -145,17 +146,16 @@ export default function SmartFridgePlanner({ onAddRecipeToSuggested }: SmartFrid
       return;
     }
 
-    const text = `
-      Bulunan Tarifimiz: ${recipeResult.recipeName}. 
-      Hazırlama süresi: ${recipeResult.prepTime}. 
-      Besin Değeri: ${recipeResult.calories} kalori. 
-      ${recipeResult.protein} gram protein, 
-      ${recipeResult.carbs} gram karbonhidrat ve 
-      ${recipeResult.fat} gram yağ içeriyor. 
-      Gerekli malzemeler sırasıyla: ${recipeResult.ingredients.join(', ')}. 
-      Hazırlanış adımları: ${recipeResult.steps.join('. ')}. 
-      Diyetisyenimizin tavsiyesi: ${recipeResult.tips || ''}
-    `;
+    // Ekrana yazılmadan okunur: seçili dilde kurulur
+    const r = recipeResult;
+    const text = [
+      t(r.recipeName) + '.',
+      `${t('Hazırlama süresi')}: ${t(r.prepTime)}.`,
+      `${r.calories} kcal, ${t('Protein')} ${r.protein} g, ${t('Karbonhidrat')} ${r.carbs} g, ${t('Yağ')} ${r.fat} g.`,
+      `${t('Malzemeler')}: ${r.ingredients.map((x) => t(x)).join(', ')}.`,
+      ...r.steps.map((x) => t(x)),
+      r.tips ? t(r.tips) : '',
+    ].filter(Boolean).join(' ');
 
     setIsSpeaking(true);
     speakTts(text).finally(() => setIsSpeaking(false));
@@ -328,7 +328,7 @@ export default function SmartFridgePlanner({ onAddRecipeToSuggested }: SmartFrid
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
             <div>
               <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block mb-2 font-mono">☕ Öğün Tipi</label>
-              <select
+              <select aria-label="Öğün tipi"
                 value={mealType}
                 onChange={e => setMealType(e.target.value)}
                 className="w-full bg-[#0F1117] border border-white/10 rounded-xl px-3 py-3 text-xs text-white focus:outline-none focus:border-emerald-500"
@@ -341,7 +341,7 @@ export default function SmartFridgePlanner({ onAddRecipeToSuggested }: SmartFrid
             </div>
             <div>
               <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block mb-2 font-mono">🥗 Beslenme Türü</label>
-              <select
+              <select aria-label="Beslenme Türü"
                 value={dietType}
                 onChange={e => setDietType(e.target.value)}
                 className="w-full bg-[#0F1117] border border-white/10 rounded-xl px-3 py-3 text-xs text-white focus:outline-none focus:border-emerald-500"
@@ -355,7 +355,7 @@ export default function SmartFridgePlanner({ onAddRecipeToSuggested }: SmartFrid
             </div>
             <div>
               <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block mb-2 font-mono">🎯 Fitness Hedefiniz</label>
-              <select
+              <select aria-label="Fitness hedefi"
                 value={target}
                 onChange={e => setTarget(e.target.value)}
                 className="w-full bg-[#0F1117] border border-white/10 rounded-xl px-3 py-3 text-xs text-white focus:outline-none focus:border-emerald-500"

@@ -5,6 +5,7 @@ import { doc, setDoc } from 'firebase/firestore';
 import { db, auth } from '../firebase';
 import { computeTargets, ACTIVITY_LEVELS } from '../utils/bodyCalc';
 import { PROFILE_STORAGE_KEY } from '../utils/aiClient';
+import { PROFILE_EVENT } from '../utils/figureSex';
 import { checkAvailability, requestPermissions } from '../utils/health';
 import { getReminderSettings, saveReminderSettings, requestReminderPermission } from '../utils/reminders';
 import { tap, isNativeApp } from '../utils/native';
@@ -83,6 +84,7 @@ export default function Onboarding({ uid, initialName, onDone, onSkip }: Props) 
     localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify({
       uid, age: profile.age, gender, height: profile.height, weight: profile.weight, targetWeight: profile.targetWeight, activityLevel: activity,
     }));
+    window.dispatchEvent(new Event(PROFILE_EVENT));
     try {
       await setDoc(doc(db, 'users', uid), profile, { merge: true });
     } catch (e) {

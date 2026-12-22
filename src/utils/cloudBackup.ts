@@ -15,7 +15,7 @@ import { changedKeys, approxSize } from './backupDiff';
 const BACKUP_KEYS = [
   'vitacore_user_profile', 'vitacore_profile_macros', 'vitacore_current_weight', 'vitacore_weight_history',
   'vitacore_sleep_logs', 'vitacore_period_logs', 'vitacore_period_length', 'vitacore_cycle_length',
-  'vitacore_last_period_date', 'vitacore_fasting_start', 'vitacore_workout_tracker', 'vitacore_muscle_fatigue',
+  'vitacore_last_period_date', 'vitacore_workout_tracker', 'vitacore_muscle_fatigue',
   'vitacore_shopping_list', 'vitacore_custom_recipes', 'vitacore_supplements', 'vitacore_plan_settings',
   'vitacore_reminders', 'vitacore_voice_autoadd', 'vitacore_badges_seen', 'vitacore_wellness_points',
   'vitacore_weekly_report', 'vitacore_trend_analysis', 'vitacore_ai_health_report', 'vitacore_login_history',

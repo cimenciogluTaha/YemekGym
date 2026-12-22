@@ -329,7 +329,7 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
             
             <div className="flex-1 flex items-center gap-3">
               <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg ${
-                isCurrentUser ? 'bg-emerald-500 text-white' : 'bg-indigo-500/20 text-indigo-500'
+                isCurrentUser ? 'bg-emerald-500 text-black' : 'bg-indigo-500/20 text-indigo-400'
               }`}>
                 {user.displayName.charAt(0).toUpperCase()}
               </div>

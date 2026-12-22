@@ -13,6 +13,8 @@ import { initPush, clearPushToken } from '../utils/push';
 import { App as CapApp } from '@capacitor/app';
 import { useMobileGestures } from '../hooks/useMobileGestures';
 import { pullLogs, readLog, streak as logStreak } from '../utils/logStore';
+import WatchMove from './WatchMove';
+import { syncProfile } from '../utils/figureSex';
 import { PRELOADED_RECIPES, PRELOADED_WORKOUTS_LIST } from '../data';
 import { Recipe, Workout, DailyLog, ActiveTab, MuscleGroup, FoodLogItem, ExerciseLogItem } from '../types';
 
@@ -34,7 +36,6 @@ import { hasValidConsent } from '../utils/account';
 // Modular Healthy living child tabs
 import { recordSession, readLifts, readSetLog, STRENGTH_KEY, SET_LOG_KEY } from '../utils/training';
 import { markWorked } from '../utils/bodyRegions';
-import FastingTracker from './FastingTracker';
 import DailySupplements from './DailySupplements';
 
 // Ekstra modüller
@@ -419,6 +420,9 @@ export default function MainLayout() {
   const [activeWorkoutSession, setActiveWorkoutSession] = useState<Workout | null>(null);
 
   // Active custom filtered muscle group for preset workouts browser
+  // Program ya da koçtaki "izle": antrenman sekmesindeki figür o hareketi yapar
+  const [moveToShow, setMoveToShow] = useState<string | null>(null);
+  const showMove = (name: string) => { tap('light'); setMoveToShow(name); setActiveTab('workouts'); };
   const [activeWorkoutMuscleFilter, setActiveWorkoutMuscleFilter] = useState<string>('all');
 
   // Sparkle active notification messages
@@ -555,6 +559,7 @@ export default function MainLayout() {
         setGoalUnset(!data?.profileConfirmed);
         setOldDefaults(!!data?.profileConfirmed && looksLikeOldDefaults(data));
         if (data?.profileConfirmed) {
+          syncProfile(uid, data);
           localStorage.setItem(onboardedKey(uid), '1');
           // Kayıtlı kalori hedefini ve makroları bu cihaza uygula
           const goal = Number(data.calGoal || data.calorieGoal);
@@ -726,7 +731,8 @@ export default function MainLayout() {
       const data = await callAI('generate-workout', {
         targetRegion: aiWorkoutRegion,
         duration: aiWorkoutDuration,
-        difficulty: aiWorkoutLevel
+        difficulty: aiWorkoutLevel,
+        equipment: localStorage.getItem('yemekgym_equipment') || undefined
       });
       if (data.workout) {
         const workout: Workout = data.workout;
@@ -1166,7 +1172,7 @@ export default function MainLayout() {
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               
-              {/* LEFT SIDE: CALORIES, MACROS, FASTING, SUPPLEMENTS */}
+              {/* LEFT SIDE: CALORIES, MACROS, SUPPLEMENTS */}
               <div className="lg:col-span-4 flex flex-col gap-6">
               
               {/* calories ring */}
@@ -1254,7 +1260,7 @@ export default function MainLayout() {
                     <h4 className="text-base font-bold text-white flex items-center gap-2">
                       <Clipboard className="w-5 h-5 text-emerald-400" /> Günlük Aktivite & Besin Kaydı
                     </h4>
-                    <span className="text-xs text-gray-500 tracking-wider font-mono">{dailyLog.date}</span>
+                    <span className="text-xs text-gray-500 tracking-wider font-mono">{new Date(`${dailyLog.date}T12:00:00`).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' })}</span>
                   </div>
 
                   {/* Empty state conditional renderer */}
@@ -1350,7 +1356,6 @@ export default function MainLayout() {
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
               {showRamadan && <RamadanCard calorieGoal={dailyLog.calorieGoal} />}
-              <FastingTracker />
               <DailySupplements />
             </div>
 
@@ -1372,7 +1377,7 @@ export default function MainLayout() {
 
         {/* HAFTALIK PROGRAM */}
         <KeepAlive active={activeTab === 'plan'} className={`sage-tab ${slideDir > 0 ? 'sage-slide-r' : slideDir < 0 ? 'sage-slide-l' : ''}`}>
-          <div><Suspense fallback={<TabFallback />}><WeeklyPlanTab onAddFoods={handleAddParsedFoods} onLogWorkout={handleLogWorkout} calorieGoal={dailyLog.calorieGoal} onWeightUpdated={handleWeightUpdated} onApplyCalorieGoal={applyPlanCalories} /></Suspense></div>
+          <div><Suspense fallback={<TabFallback />}><WeeklyPlanTab onAddFoods={handleAddParsedFoods} onLogWorkout={handleLogWorkout} calorieGoal={dailyLog.calorieGoal} onWeightUpdated={handleWeightUpdated} onApplyCalorieGoal={applyPlanCalories} onShowMove={showMove} /></Suspense></div>
         </KeepAlive>
 
         <div key={activeTab} className={`sage-tab ${slideDir > 0 ? 'sage-slide-r' : slideDir < 0 ? 'sage-slide-l' : ''}`}>
@@ -1387,7 +1392,7 @@ export default function MainLayout() {
                 onClick={() => setRecipesSubTab('catalog')}
                 className={`flex items-center justify-center gap-2 py-3 rounded-xl text-[10px] sm:text-xs font-black tracking-wider uppercase transition-all duration-300 cursor-pointer ${
                   recipesSubTab === 'catalog'
-                    ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-[#090C12] shadow-md shadow-emerald-500/10'
+                    ? 'bg-emerald-500 text-black shadow-md shadow-emerald-500/10'
                     : 'text-gray-400 hover:text-white hover:bg-white/5'
                 }`}
               >
@@ -1398,7 +1403,7 @@ export default function MainLayout() {
                 onClick={() => setRecipesSubTab('fridge')}
                 className={`flex items-center justify-center gap-2 py-3 rounded-xl text-[10px] sm:text-xs font-black tracking-wider uppercase transition-all duration-300 cursor-pointer ${
                   recipesSubTab === 'fridge'
-                    ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-[#090C12] shadow-md shadow-emerald-500/10'
+                    ? 'bg-emerald-500 text-black shadow-md shadow-emerald-500/10'
                     : 'text-gray-400 hover:text-white hover:bg-white/5'
                 }`}
               >
@@ -1409,7 +1414,7 @@ export default function MainLayout() {
                 onClick={() => setRecipesSubTab('photo')}
                 className={`flex items-center justify-center gap-2 py-3 rounded-xl text-[10px] sm:text-xs font-black tracking-wider uppercase transition-all duration-300 cursor-pointer ${
                   recipesSubTab === 'photo'
-                    ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-[#090C12] shadow-md shadow-emerald-500/10'
+                    ? 'bg-emerald-500 text-black shadow-md shadow-emerald-500/10'
                     : 'text-gray-400 hover:text-white hover:bg-white/5'
                 }`}
               >
@@ -1420,7 +1425,7 @@ export default function MainLayout() {
                 onClick={() => setRecipesSubTab('community')}
                 className={`flex items-center justify-center gap-2 py-3 rounded-xl text-[10px] sm:text-xs font-black tracking-wider uppercase transition-all duration-300 cursor-pointer ${
                   recipesSubTab === 'community'
-                    ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-[#090C12] shadow-md shadow-emerald-500/10'
+                    ? 'bg-emerald-500 text-black shadow-md shadow-emerald-500/10'
                     : 'text-gray-400 hover:text-white hover:bg-white/5'
                 }`}
               >
@@ -1589,7 +1594,9 @@ export default function MainLayout() {
                           return (
                             <div 
                               key={index}
+                              role="button" tabIndex={0} aria-pressed={isCurViewing}
                               onClick={() => setSelectedRecipe(recipe)}
+                              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedRecipe(recipe); } }}
                               className={`p-3.5 rounded-2xl border cursor-pointer transition-all flex flex-col justify-between gap-1.5 ${
                                 isCurViewing 
                                   ? 'bg-gradient-to-r from-emerald-500/10 to-teal-500/10 border-emerald-500/30' 
@@ -1613,7 +1620,7 @@ export default function MainLayout() {
                                   <Flame className="w-3.5 h-3.5 text-orange-400" /> {recipe.calories} Kcal • 
                                   <span className="text-emerald-400 font-bold">{recipe.protein}g P</span>
                                 </p>
-                                <span className="text-[10px] text-gray-500 font-mono">C: {recipe.carbs}g • F: {recipe.fat}g</span>
+                                <span className="text-[10px] text-gray-500 font-mono">K: {recipe.carbs}g • Y: {recipe.fat}g</span>
                               </div>
                             </div>
                           );
@@ -1674,7 +1681,7 @@ export default function MainLayout() {
               <>
                 <div className="space-y-6">
                   <WorkoutTracker theme={theme} />
-                  <InteractiveBody3D theme={theme} onRegionSelect={setActiveWorkoutMuscleFilter}
+                  <InteractiveBody3D show={moveToShow} onShown={() => setMoveToShow(null)} theme={theme} onRegionSelect={setActiveWorkoutMuscleFilter}
                     onStartWorkout={(w) => { setActiveWorkoutSession(w); window.scrollTo({ top: 0 }); }} />
                 </div>
                 {/* Toggles */}
@@ -1702,7 +1709,7 @@ export default function MainLayout() {
             </div>
 
             {workoutSubTab === 'trainer' ? (
-              <FitnessTab 
+              <FitnessTab onShowMove={showMove}
                 onLogWorkout={handleLogWorkout} 
                 onStartWorkout={(w) => {
                   setActiveWorkoutSession(w);
@@ -1894,6 +1901,7 @@ export default function MainLayout() {
                               <span className="text-xs bg-white/5 text-gray-400 px-2 py-0.5 rounded font-bold font-mono shrink-0">{ex.setsReps}</span>
                             </div>
                             <p className="text-xs text-gray-500 mt-1.5 leading-relaxed">{ex.instructions}</p>
+                            <div className="mt-2 empty:hidden"><WatchMove name={ex.name} onShow={showMove} /></div>
                           </div>
                         </div>
                       ))}
@@ -2010,7 +2018,7 @@ export default function MainLayout() {
         {/* TAB 4.2: AI VOICE COACH */}
         {activeTab === 'voice' && (
           <div className="space-y-6">
-            <VoiceCoach 
+            <VoiceCoach onShowMove={showMove}
               onAddParsedFoods={handleAddParsedFoods}
               onRemoveFoods={handleRemoveFoods}
               triggerNotification={triggerNotification}
@@ -2221,7 +2229,7 @@ export default function MainLayout() {
             <form onSubmit={handleSaveSettings} className="space-y-4">
               <div>
                 <label className="text-xs font-semibold text-gray-400 block mb-1">Kullanıcı İsmi</label>
-                <input 
+                <input aria-label="Kullanıcı İsmi" 
                   type="text" 
                   className="w-full bg-[#0F1117] border border-white/10 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-emerald-500"
                   value={settingsForm.userName}
@@ -2231,7 +2239,7 @@ export default function MainLayout() {
 
               <div>
                 <label className="text-xs font-semibold text-gray-400 block mb-1">Günlük Kalori Hedefi (Kcal)</label>
-                <input 
+                <input aria-label="Günlük Kalori Hedefi (Kcal)" 
                   type="number" 
                   className="w-full bg-[#0F1117] border border-white/10 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-emerald-500"
                   value={settingsForm.calorieGoal}
@@ -2242,7 +2250,7 @@ export default function MainLayout() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="text-xs font-semibold text-gray-400 block mb-1">Günlük Su (ml)</label>
-                  <input 
+                  <input aria-label="Günlük Su (ml)" 
                     type="number" 
                     step="250"
                     className="w-full bg-[#0F1117] border border-white/10 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-emerald-500"
@@ -2252,7 +2260,7 @@ export default function MainLayout() {
                 </div>
                 <div>
                   <label className="text-xs font-semibold text-gray-400 block mb-1">Adım Hedefi</label>
-                  <input 
+                  <input aria-label="Adım Hedefi" 
                     type="number" 
                     step="1000"
                     className="w-full bg-[#0F1117] border border-white/10 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-emerald-500"

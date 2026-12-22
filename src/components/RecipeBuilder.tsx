@@ -4,14 +4,15 @@ import toast from 'react-hot-toast';
 import type { CatalogFood } from '../../lib/nutrition/catalog';
 import { useNutrition } from '../contexts/NutritionContext';
 import { searchFoods, recipePerPortion, importedIngredients, type Ingredient } from '../utils/recipeBuilder';
+import { loadCustomFoods, makeCustomFood, saveCustomFood, type CustomInput } from '../utils/customFoods';
 import { saveTemplate } from '../utils/mealTemplates';
 import { tap } from '../utils/native';
 import { callAI } from '../utils/aiClient';
 import { LANG } from '../i18n';
 
 const loadCatalog = (): Promise<CatalogFood[]> => LANG === 'en'
-  ? import('../../lib/nutrition/en').then(m => m.catalogEn())
-  : import('../../lib/nutrition/catalog').then(m => m.CATALOG);
+  ? import('../../lib/nutrition/en').then(m => [...loadCustomFoods(), ...m.catalogEn()])
+  : import('../../lib/nutrition/catalog').then(m => [...loadCustomFoods(), ...m.CATALOG]);
 
 const nowTime = () => new Date().toTimeString().slice(0, 5);
 
@@ -29,6 +30,7 @@ export default function RecipeBuilder({ onClose, onSaved }: { onClose: () => voi
   const [link, setLink] = useState('');
   const [importing, setImporting] = useState(false);
   const [imported, setImported] = useState<{ source: string; unmatched: string[] } | null>(null);
+  const [own, setOwn] = useState<(CustomInput & { line?: string }) | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -73,6 +75,21 @@ export default function RecipeBuilder({ onClose, onSaved }: { onClose: () => voi
       setImporting(false);
     }
   };
+
+  const openOwn = (nm: string, line?: string) => setOwn({ name: nm.slice(0, 40), kcal: '', protein: '', carbs: '', fat: '', line });
+  const addOwn = () => {
+    if (!own) return;
+    const r = makeCustomFood(own);
+    if ('error' in r) { toast.error(r.error); return; }
+    saveCustomFood(r.food);
+    setCatalog(prev => prev && [r.food, ...prev.filter(f => f.k !== r.food.k)]);
+    // Değerleri düzeltilen malzeme tarifte zaten varsa yenisiyle değişir
+    setItems(prev => prev.some(i => i.food.k === r.food.k) ? prev.map(i => i.food.k === r.food.k ? { ...i, food: r.food } : i) : [...prev, { food: r.food, grams: 100 }]);
+    if (own.line) skip(own.line);
+    setOwn(null); setQ('');
+    tap('success');
+  };
+  const skip = (line: string) => setImported(prev => prev && { ...prev, unmatched: prev.unmatched.filter(u => u !== line) });
 
   const setGrams = (k: string, v: string) => setItems(prev => prev.map(i => i.food.k === k ? { ...i, grams: Math.max(0, Math.min(5000, Number(v.replace(',', '.')) || 0)) } : i));
 
@@ -129,7 +146,16 @@ export default function RecipeBuilder({ onClose, onSaved }: { onClose: () => voi
             <div className="text-[10px] text-gray-400 space-y-1">
               {imported.source && <p>Kaynak: {imported.source}. Miktarlar tarifteki ölçülerden grama çevrildi; kontrol et.</p>}
               {imported.unmatched.length > 0 && (
-                <p className="text-amber-300/90">Tabloda bulunamadı, istersen aşağıdan benzerini ekle: {imported.unmatched.join(', ')}</p>
+                <div className="rounded-xl bg-amber-500/10 border border-amber-500/20 p-2.5 space-y-1.5">
+                  <p className="text-amber-200 text-[11px] font-bold">Bu malzemeler toplama dahil değil</p>
+                  {imported.unmatched.map((u, n) => (
+                    <div key={n} className="flex items-center gap-2">
+                      <span className="flex-1 min-w-0 text-[11px] text-gray-200 break-words">{u}</span>
+                      <button type="button" onClick={() => openOwn(u, u)} className="shrink-0 min-h-[36px] px-2.5 rounded-lg bg-amber-500 text-black text-[11px] font-bold">Değer gir</button>
+                      <button type="button" onClick={() => skip(u)} className="shrink-0 min-h-[36px] px-2.5 rounded-lg bg-white/5 text-gray-200 text-[11px] font-bold">Atla</button>
+                    </div>
+                  ))}
+                </div>
               )}
             </div>
           )}
@@ -163,7 +189,30 @@ export default function RecipeBuilder({ onClose, onSaved }: { onClose: () => voi
               ))}
             </ul>
           )}
-          {catalog && q.trim().length >= 2 && results.length === 0 && <p className="text-[11px] text-gray-400 mt-2">Tabloda bulunamadı; başka bir adla dene.</p>}
+          {catalog && q.trim().length >= 2 && results.length === 0 && !own && (
+            <div className="mt-2 flex items-center justify-between gap-2">
+              <p className="text-[11px] text-gray-400">Tabloda bulunamadı; başka bir adla dene ya da ambalajdaki değerleri gir.</p>
+              <button type="button" onClick={() => openOwn(q)} className="shrink-0 min-h-[40px] px-3 rounded-xl bg-amber-500 text-black text-xs font-bold">Değer gir</button>
+            </div>
+          )}
+          {own && (
+            <div className="mt-2 rounded-2xl bg-white/[0.03] border border-amber-500/30 p-3 space-y-2">
+              <p className="text-[11px] text-gray-300 font-bold">Ambalajdaki 100 g değerleri</p>
+              <input className={`${input} w-full`} value={own.name} maxLength={40} aria-label="Malzeme adı" placeholder="Malzeme adı" onChange={e => setOwn({ ...own, name: e.target.value })} />
+              <div className="grid grid-cols-2 gap-2">
+                {([['kcal', 'Kalori (kcal)'], ['protein', 'Protein (g)'], ['carbs', 'Karbonhidrat (g)'], ['fat', 'Yağ (g)']] as const).map(([k, label]) => (
+                  <label key={k} className="text-[11px] text-gray-400 font-bold">{label}
+                    <input className={`${input} w-full mt-1`} inputMode="decimal" value={own[k]} onChange={e => setOwn({ ...own, [k]: e.target.value.replace(/[^\d.,]/g, '').slice(0, 6) })} />
+                  </label>
+                ))}
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" onClick={() => setOwn(null)} className="min-h-[44px] rounded-xl bg-white/5 text-gray-200 text-xs font-bold">Vazgeç</button>
+                <button type="button" onClick={addOwn} className="min-h-[44px] rounded-xl bg-amber-500 text-black text-xs font-extrabold">Malzemeyi ekle</button>
+              </div>
+              <p className="text-[10px] text-gray-400">Telefonunda saklanır; bir dahaki aramada çıkar.</p>
+            </div>
+          )}
         </div>
 
         {items.length > 0 && (
@@ -187,6 +236,7 @@ export default function RecipeBuilder({ onClose, onSaved }: { onClose: () => voi
             <p className="text-[11px] font-bold text-amber-300 uppercase tracking-wider">1 porsiyon (~{per.grams} g) · {nPortions} porsiyondan</p>
             <p className="text-2xl font-black text-white mt-1">{per.calories} kcal</p>
             <p className="text-xs text-gray-300">Protein {per.protein} g · Karbonhidrat {per.carbs} g · Yağ {per.fat} g</p>
+            {!!imported?.unmatched.length && <p className="text-[11px] text-amber-200 mt-1">{imported.unmatched.length} malzeme eksik; gerçek değer daha yüksek olabilir.</p>}
           </div>
         )}
 
@@ -194,7 +244,7 @@ export default function RecipeBuilder({ onClose, onSaved }: { onClose: () => voi
           <button type="button" onClick={() => save(false)} className="min-h-[44px] rounded-xl bg-white/5 border border-white/10 text-sm font-bold text-gray-200">Şablona kaydet</button>
           <button type="button" onClick={() => save(true)} className="min-h-[44px] rounded-xl bg-amber-500 text-black text-sm font-extrabold">Kaydet + bugüne ekle</button>
         </div>
-        <p className="text-[10px] text-gray-400">Değerler USDA FoodData Central'dan; çiğ malzeme ağırlığıyla gir. Tarif, Hızlı ekle kartındaki şablonlarına eklenir.</p>
+        <p className="text-[10px] text-gray-400">Değerler USDA FoodData Central'dan ya da senin girdiğin ambalajdan; çiğ malzeme ağırlığıyla gir. Tarif, Hızlı ekle kartındaki şablonlarına eklenir.</p>
       </div>
     </div>
   );

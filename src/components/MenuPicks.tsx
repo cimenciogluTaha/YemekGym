@@ -43,9 +43,9 @@ export default function MenuPicks({ result, onLog }: { result: MenuResult; onLog
               </div>
               <div className="flex flex-wrap gap-x-3 gap-y-1 mt-2 text-[11px] font-mono">
                 <span className={over ? 'text-amber-300' : 'text-white'}>~{p.calories} kcal</span>
-                <span className="text-gray-400">P {p.protein} g</span>
-                <span className="text-gray-400">K {p.carbs} g</span>
-                <span className="text-gray-400">Y {p.fat} g</span>
+                <span className="text-gray-400">P: {p.protein} g</span>
+                <span className="text-gray-400">K: {p.carbs} g</span>
+                <span className="text-gray-400">Y: {p.fat} g</span>
               </div>
               {p.tip && (
                 <p className="text-[11px] text-sky-300 mt-2 flex items-start gap-1.5">

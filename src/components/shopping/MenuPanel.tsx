@@ -90,7 +90,7 @@ export default function MenuPanel({ items, pantry, onAddToList }: {
               <div>
                 <div className="flex items-center gap-1 text-[10px] font-bold text-amber-300 uppercase tracking-widest mb-1.5"><Clock className="w-3.5 h-3.5" /> Önce bunları kullan</div>
                 <div className="flex flex-wrap gap-1.5">
-                  {menu.useFirst.map((u, i) => <span key={i} className="text-[11px] text-amber-100 bg-amber-500/10 border border-amber-500/20 rounded-lg px-2 py-1">{u}</span>)}
+                  {menu.useFirst.map((u, i) => <span key={i} className="text-[11px] text-amber-200 bg-amber-500/10 border border-amber-500/20 rounded-lg px-2 py-1">{u}</span>)}
                 </div>
               </div>
             )}

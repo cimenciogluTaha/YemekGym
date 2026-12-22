@@ -8,6 +8,7 @@ import ThemeSwitch from './micro/ThemeSwitch';
 import AccountPrivacyCard from './AccountPrivacyCard';
 import Badges from './Badges';
 import { PROFILE_STORAGE_KEY } from '../utils/aiClient';
+import { PROFILE_EVENT } from '../utils/figureSex';
 import { computeTargets } from '../utils/bodyCalc';
 import { looksLikeOldDefaults } from '../utils/profileDefaults';
 import { LANG, setLang } from '../i18n';
@@ -71,6 +72,7 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
             age: data.age, gender: data.gender, height: data.height,
             weight: data.weight, targetWeight: data.targetWeight, activityLevel: data.activityLevel
           }));
+          window.dispatchEvent(new Event(PROFILE_EVENT));
         }
       } catch (err) {
         console.error('Error fetching firestore profile:', err);
@@ -119,6 +121,7 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
       age: profileObject.age, gender, height: profileObject.height, weight: profileObject.weight,
       targetWeight: profileObject.targetWeight, activityLevel
     }));
+    window.dispatchEvent(new Event(PROFILE_EVENT));
 
     // Save to Firestore if user logged in
     if (userId) {

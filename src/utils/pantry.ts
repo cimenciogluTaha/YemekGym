@@ -264,7 +264,9 @@ export function expiringSoon(items: PantryItem[], now = Date.now(), withinDays =
     .sort((a, b) => a.expiresAt - b.expiresAt);
 }
 
-export const daysLeft = (i: PantryItem, now = Date.now()) => Math.ceil((i.expiresAt - now) / DAY);
+/** Takvim günü farkı: 0 = bugün son gün, negatif = süresi doldu */
+export const daysLeft = (i: Pick<PantryItem, 'expiresAt'>, now = Date.now()) =>
+  i.expiresAt <= now ? -1 : Math.round((new Date(i.expiresAt).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / DAY);
 
 /** Ürünü kapatır: kullanıldı ya da çöpe gitti */
 export function closeItem(items: PantryItem[], id: string, wasted: boolean, now = Date.now()): PantryItem[] {

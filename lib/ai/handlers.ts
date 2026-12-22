@@ -5,7 +5,7 @@ import { currentLang } from "./lang.js";
 import { enName, parseWithCatalogEn } from "../nutrition/en.js";
 import type { CatalogFood } from "../nutrition/catalog.js";
 import { contextBlock, sanitizeContext, computeTargets, type UserContext } from "./context.js";
-import { BY_KEY, catalogForPrompt, parseWithCatalog, reconcileEstimate, resolve, toGrams } from "../nutrition/index.js";
+import { BY_KEY, catalogForPrompt, matchLine, parseWithCatalog, reconcileEstimate, resolve, toGrams } from "../nutrition/index.js";
 import {
   FALLBACK_WORKOUTS,
   FALLBACK_FITNESS_PLAN,
@@ -13,6 +13,9 @@ import {
   FALLBACK_WEEKLY_PLAN,
   pickStockImage,
 } from "./fallbacks.js";
+import { equipmentOf, matchExercise, namesFor } from "../training/names.js";
+import type { Equipment } from "../training/catalog.js";
+import { TRAINING_DAYS, fixPlan } from "./planCheck.js";
 import { honestScores } from "./reportScores.js";
 import { normalizeLabel } from "../nutrition/label.js";
 import { extractRecipeLd, fetchRecipePage, htmlToText, ImportError, parseYield } from "../recipes/importUrl.js";
@@ -116,7 +119,7 @@ const RECIPE_SCHEMA = S.obj({
 });
 
 const EXERCISE_SCHEMA = S.obj({
-  name: S.str("Hareketin Türkçe adı"),
+  name: S.str("Hareketin adı: izinli listeden harfi harfine, çevirmeden"),
   setsReps: S.str("Set x tekrar veya süre, örn. '3 Set x 12 Tekrar'"),
   instructions: S.str("Doğru form, nefes ve güvenlik ipucu"),
 });
@@ -221,7 +224,7 @@ const WEEKLY_PLAN_SCHEMA = S.obj({
         exercises: S.arr(S.str(), "Hareket + set x tekrar, örn. 'Squat 4x10'"),
       }),
       tip: S.str("O güne özel tek cümlelik ipucu"),
-    }),
+    }, undefined, ["tip", "focus"]),
     "Tam 7 gün, Pazartesi'den Pazar'a"
   ),
   shoppingList: S.arr(S.str(), "Haftalık alışveriş listesi (miktarlarıyla, en fazla 25 kalem)"),
@@ -264,12 +267,22 @@ const generateRecipe: Handler = async (body, ctx) => {
   return ok({ recipe: r.data, isAI: true, provider: r.provider });
 };
 
+/** Uygulamanın 3B figürle gösterebildiği hareketler: yapay zekâ yalnızca bunlardan seçer */
+const allowedMoves = (eq: Equipment) =>
+  `\nHAREKETLER YALNIZCA ŞU LİSTEDEN seçilsin; adı harfi harfine yazılsın, çevrilmesin, yanına açıklama eklenmesin: ${namesFor(eq).join(" | ")}.\n`;
+/** Yapay zekânın yazdığı adları kütüphane adına çevirir (tanınmayan ad olduğu gibi kalır; uygulama onu figürsüz gösterir) */
+function canonicalWorkout<T>(w: T): T {
+  const list = (w as any)?.exercises;
+  if (!Array.isArray(list)) return w;
+  return { ...w, exercises: list.map((e: any) => ({ ...e, name: matchExercise(e?.name)?.name ?? e?.name })) };
+}
+
 const generateWorkout: Handler = async (body, ctx) => {
   const region = text(body.targetRegion, "Tüm Vücut", 60);
   const prompt =
-    `Evde veya salonda yapılabilecek bir antrenman oluştur.\n` +
+    `${{ vucut: "Ekipmansız", dumbbell: "Evde dumbbell ile", salon: "Spor salonunda" }[equipmentOf(body.equipment, "dumbbell")]} yapılabilecek bir antrenman oluştur.\n` +
     `Hedef bölge: ${region}\nSüre: ${Number(body.duration) || 20} dakika\nZorluk: ${text(body.difficulty, "Orta", 30)}\n` +
-    `Bugünkü aktiviteyi (adım, yapılan egzersiz) dikkate alarak hacmi ayarla.` +
+    `Bugünkü aktiviteyi (adım, yapılan egzersiz) dikkate alarak hacmi ayarla.` + allowedMoves(equipmentOf(body.equipment, "dumbbell")) +
     contextBlock(ctx);
 
   const r = await withFallback(
@@ -284,7 +297,7 @@ const generateWorkout: Handler = async (body, ctx) => {
       return FALLBACK_WORKOUTS.karin;
     }
   );
-  return ok({ workout: r.data, isAI: r.isAI, provider: r.provider, error: r.error });
+  return ok({ workout: canonicalWorkout(r.data), isAI: r.isAI, provider: r.provider, error: r.error });
 };
 
 const analyzeMealPhoto: Handler = async (body, ctx) => {
@@ -450,7 +463,7 @@ const generateFitnessPlan: Handler = async (body, ctx) => {
   const prompt =
     `Seviye: ${level}. Hedef: ${goal}. Ekipman: ${equipment}.\n` +
     `Buna uygun, bir günlük profesyonel antrenman oluştur. Her hareket için set/tekrar ve sakatlanmadan yapmak için form ipuçları ver. ` +
-    `Yakılan kaloriyi kullanıcının kilosuna göre hesapla.` +
+    `Yakılan kaloriyi kullanıcının kilosuna göre hesapla.` + allowedMoves(equipmentOf(equipment)) +
     contextBlock(ctx);
 
   const r = await withFallback(
@@ -458,7 +471,7 @@ const generateFitnessPlan: Handler = async (body, ctx) => {
     () => generateJSON({ system: system("Görevin: kişiye özel günlük antrenman planı hazırlamak."), prompt, schema: WORKOUT_SCHEMA }),
     () => FALLBACK_FITNESS_PLAN(level, goal, equipment)
   );
-  return ok({ workout: r.data, isAI: r.isAI, provider: r.provider, error: r.error });
+  return ok({ workout: canonicalWorkout(r.data), isAI: r.isAI, provider: r.provider, error: r.error });
 };
 
 const generateRecipeImage: Handler = async (body) => {
@@ -523,6 +536,11 @@ function ruleBasedReport(body: any, ctx: UserContext) {
 }
 
 const generateHealthReport: Handler = async (body, ctx) => {
+  // Elle uyku girilmemişse saatten bugün gelen gerçek uyku süresi kullanılır
+  const watchSleep = Number(ctx.wearable?.sleepMinutes) || 0;
+  if (!(Array.isArray(body.sleepLogs) && body.sleepLogs.length) && watchSleep > 0) {
+    body = { ...body, sleepLogs: [{ duration: Math.round(watchSleep / 6) / 10, source: "saat" }] };
+  }
   const filled = (v: unknown) => Array.isArray(v) && v.length > 0;
   const has = { food: filled(body.foodLogs), sleep: filled(body.sleepLogs), activity: filled(body.exerciseLogs) || (ctx.today?.steps || ctx.wearable?.steps || 0) > 0 };
   if (!has.food && !has.sleep && !has.activity) return bad("Özet için önce öğün, uyku ya da hareket kaydı ekle.");
@@ -556,7 +574,7 @@ const voiceCoach: Handler = async (body, ctx) => {
     () =>
       generateJSON<{ reply: string; remember: string[] }>({
         system:
-          system("Görevin: kullanıcıyla sohbet eden kişisel koç olmak. Yanıtın sesli okunacak; en fazla 2-3 kısa cümle kur, madde işareti kullanma.") +
+          system("Görevin: kullanıcıyla sohbet eden kişisel koç olmak. Yanıtın sesli okunacak; en fazla 2-3 kısa cümle kur, madde işareti kullanma. Kullanıcı ağrı, sakatlık ya da rahatsızlıktan söz ederse ağrıtan hareketi bırakmasını ve ağrı sürerse doktora ya da fizyoterapiste görünmesini de söyle; teşhis koyma. Hareket önerirken mümkünse uygulamanın 3B figürle gösterdiği şu hareketlerden seç ve adını aynen yaz: " + namesFor("salon").join(", ") + ".") +
           contextBlock(ctx),
         prompt: message,
         history: sanitizeHistory(body.history),
@@ -574,6 +592,7 @@ const voiceCoach: Handler = async (body, ctx) => {
 };
 
 // ─── Haftalık diyet + antrenman programı ─────────────────────────
+const WEEK_DAYS = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
 const generateWeeklyPlan: Handler = async (body, ctx) => {
   const goal = text(body.goal, "", 100);
   const daysPerWeek = Math.min(7, Math.max(1, Number(body.trainingDays) || 4));
@@ -590,14 +609,16 @@ const generateWeeklyPlan: Handler = async (body, ctx) => {
     : formula;
   const prompt =
     `Bu kullanıcı için 7 günlük (Pazartesi-Pazar) diyet ve antrenman programı hazırla.\n` +
-    `Haftada ${daysPerWeek} antrenman günü, kalan günler dinlenme/aktif dinlenme. Seviye: ${level}. Ekipman: ${equipment}.\n` +
+    `Haftada TAM ${daysPerWeek} antrenman günü olsun: ${(TRAINING_DAYS[daysPerWeek] ?? []).map((i) => WEEK_DAYS[i]).join(", ")}. Kalan günler dinlenme/aktif dinlenme. Seviye: ${level}. Ekipman: ${equipment}.\n` +
     (goal ? `Kullanıcının hedefi: ${goal}.\n` : "") +
     (preferences ? `Beslenme tercihleri/kısıtlar: ${preferences}.\n` : "") +
-    `Kurallar: Türk mutfağına uygun, kolay bulunan malzemeler; her günün öğün kalorileri toplamı günlük hedefe ±%5 yakın olsun; ` +
+    `Kurallar: Türk mutfağına uygun, kolay bulunan malzemeler; her günün öğün kalorileri toplamı günlük hedefe ±%5 yakın olsun; her öğünde kalori = 4×protein + 4×karbonhidrat + 9×yağ tutsun; ` +
+    `öğün adını virgülle ayrılmış malzemeler olarak yaz, HER birinin miktarı olsun (pişmiş ağırlık; örn. "150 g ızgara tavuk göğsü, 150 g bulgur pilavı, 1 porsiyon çoban salata") ve değerler O porsiyonun gerçek besin değeri olsun; hedefi tutturmak için sayı şişirme, porsiyonu ya da yemeği değiştir (sebze yemeğinden 50 g protein, zeytinyağlı yemekten 0 g yağ çıkmaz); ` +
     `günler arasında yemek çeşitliliği olsun; antrenmanlar kas gruplarını dengeli dağıtsın ve aşamalı olsun; ` +
     `akıllı saat verisi (dinlenik nabız, uyku) toparlanmanın zayıf olduğunu gösteriyorsa yoğunluğu düşür. ` +
     `Koçun hatırladıklarındaki alerji, intolerans, sevmediği yiyecek ve sakatlıklara KESİNLİKLE uy (sevmediği yiyeceği hiçbir öğünde ve alışveriş listesinde kullanma; sakat bölgeye yük bindiren hareket yerine alternatif ver). ` +
-    `Yanıtı kısa tut: öğün adları kısa, her antrenmanda en fazla 6 hareket.` +
+    `Yanıtı kısa tut: öğün adları kısa, her antrenmanda en fazla 6 hareket.` + allowedMoves(equipmentOf(equipment, "salon")) +
+    `Dinlenme günlerinde listedekiler yerine yürüyüş, esneme gibi hafif aktivite yazabilirsin.` +
     contextBlock(ctx) +
     (adjusted ? `\n\nGÜNLÜK KALORİ HEDEFİ: ${adjusted} kcal. Bu değer kullanıcının tartı kayıtlarına göre ayarlandı; formülle hesaplanan kalori yerine BUNU esas al.` : "");
 
@@ -611,9 +632,15 @@ const generateWeeklyPlan: Handler = async (body, ctx) => {
         temperature: 0.6,
         timeoutMs: 50_000,
       }),
-    () => FALLBACK_WEEKLY_PLAN(targets, daysPerWeek)
+    () => FALLBACK_WEEKLY_PLAN(targets, daysPerWeek, equipmentOf(equipment, "salon"))
   );
-  return ok({ plan: r.data, isAI: r.isAI, provider: r.provider, error: r.error });
+  for (const d of Array.isArray(r.data?.days) ? r.data.days : [])
+    if (currentLang() === "tr" && Array.isArray(d?.workout?.exercises))
+      d.workout.exercises = d.workout.exercises.map((x: unknown) => {
+        const m = typeof x === "string" ? /^(.*?)\s+(\d+\s*x\s*\d.*)$/i.exec(x) : null, hit = m && matchExercise(m[1]);
+        return hit ? `${hit.name} ${m[2]}` : x;
+      });
+  return ok({ plan: fixPlan(r.data, daysPerWeek, targets?.calories ?? 0), isAI: r.isAI, provider: r.provider, error: r.error });
 };
 
 // ─── Akıllı saat eğilim yorumu ────────────────────────────────────
@@ -725,8 +752,8 @@ const pantryMenu: Handler = async (body, ctx) => {
     `Bu ürünlerle ${days} günlük menü hazırla. Kurallar:\n` +
     `- Ana malzemeler YALNIZCA bu listeden olsun; tuz, baharat, su ve az miktar sıvı yağ serbest.\n` +
     `- Toplam miktarları aşma: ürünü günlere paylaştır, ${days} günde tükenecek şekilde planla.\n` +
-    `- Çabuk bozulanları (et, balık, yeşillik, süt ürünleri) ilk günlere koy ve useFirst'e yaz.\n` +
-    (t ? `- Günlük hedef: yaklaşık ${t.calories} kcal ve ${t.protein} g protein; listeyle ulaşılamıyorsa missing'e eksikleri yaz.\n` : "") +
+    `- Çabuk bozulanları (et, balık, yeşillik, süt ürünleri) ilk günlere koy ve useFirst'e yaz. Yumurta ve kuru gıdalar çabuk bozulmaz, useFirst'e yazma. Gıda güvenliği: çiğ tavuk, kıyma ve balık buzdolabında en çok 1-2 gün, çiğ et 3-4 gün, pişmiş yemek 3-4 gün durur; daha sonraki günlere kalan kısmın ilk gün porsiyonlanıp dondurulmasını söyle.\n` +
+    (t ? `- Günlük hedef: yaklaşık ${t.calories} kcal ve ${t.protein} g protein; listeyle ulaşılamıyorsa missing'e eksik GIDALARI gerçekçi miktarla yaz; vitamin, ilaç ya da takviye önerme.\n` : "") +
     `- Türk mutfağına uygun, pratik yemekler; günler arasında çeşitlilik olsun.\n` +
     `- Koçun hatırladıklarındaki alerji ve sevmediği yiyeceklere kesinlikle uy.` +
     contextBlock(ctx);
@@ -964,8 +991,12 @@ const importRecipe: Handler = async (body) => {
   const unmatched: string[] = [];
   for (const it of (Array.isArray(r.data.items) ? r.data.items : []).slice(0, 40)) {
     const line = text(it?.line, "", 160);
-    const food = it?.key ? BY_KEY[String(it.key).trim()] : undefined;
-    const grams = food ? toGrams(food, Number(it.amount) || 0, String(it.unit || "")) ?? (Number(it.grams) > 0 ? Number(it.grams) : null) : null;
+    let food = it?.key ? BY_KEY[String(it.key).trim()] : undefined;
+    let grams = food ? toGrams(food, Number(it.amount) || 0, String(it.unit || "")) ?? (Number(it.grams) > 0 ? Number(it.grams) : null) : null;
+    if (!food || grams == null) {
+      const m = matchLine(line, parseWithCatalog, food?.k) ?? matchLine(line, parseWithCatalogEn, food?.k);
+      if (m) { food = BY_KEY[m.key]; grams = m.grams; }
+    }
     if (food && grams != null && grams > 0 && grams <= 5000) {
       const prev = items.find((x) => x.key === food.k);
       if (prev) prev.grams = Math.min(5000, prev.grams + Math.round(grams));

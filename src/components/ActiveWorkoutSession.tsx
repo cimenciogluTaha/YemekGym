@@ -13,6 +13,7 @@ import { speak, stopSpeaking, ttsSupported } from '../utils/tts';
 import { useKeepAwake } from '../utils/keepAwake';
 import { isBarbell } from '../utils/plates';
 import BarbellHelper from './BarbellHelper';
+import LivePace from './LivePace';
 import { VOICE_COACH_KEY, exerciseIntro, setDone, restOver, restWarning, REST_WARN_SEC } from '../utils/voiceCoach';
 
 interface Props {
@@ -23,6 +24,10 @@ interface Props {
 }
 
 interface Row { kg: string; reps: string; done: boolean; t: number }
+
+/** Süren seansın durumu: başka sekmeye geçip dönünce işaretli setler, süre ve dinlenme kaybolmasın */
+interface Draft { rows: Row[][]; idx: number; startedAt: number; pausedMs: number; pauseStart: number | null; restEnd: number | null }
+const drafts = new WeakMap<Workout, Draft>();
 
 const fmt = (secs: number) => `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`;
 const num = (s: string) => parseFloat(s.replace(',', '.'));
@@ -42,14 +47,16 @@ export default function ActiveWorkoutSession({ workout, onComplete, onCancel, tr
     return { ...p, sets, weighted, note: pre.note, kg: pre.kg, reps: pre.reps };
   }), [workout, lifts, deload]);
 
-  const [rows, setRows] = useState<Row[][]>(() => plan.map((p) =>
+  const [draft] = useState(() => drafts.get(workout));
+  const [rows, setRows] = useState<Row[][]>(() => draft?.rows ?? plan.map((p) =>
     Array.from({ length: p.sets }, () => ({ kg: p.kg != null ? String(p.kg) : '', reps: p.reps != null ? String(p.reps) : '', done: false, t: 0 }))));
-  const [idx, setIdx] = useState(0);
-  const [startedAt] = useState(() => Date.now());
-  const [pausedMs, setPausedMs] = useState(0);
-  const [pauseStart, setPauseStart] = useState<number | null>(null);
+  const [idx, setIdx] = useState(draft?.idx ?? 0);
+  const [startedAt] = useState(() => draft?.startedAt ?? Date.now());
+  const [pausedMs, setPausedMs] = useState(draft?.pausedMs ?? 0);
+  const [pauseStart, setPauseStart] = useState<number | null>(draft?.pauseStart ?? null);
   const [restDur, setRestDur] = useState(() => Number(localStorage.getItem('yemekgym_rest_sec')) || 90);
-  const [restEnd, setRestEnd] = useState<number | null>(null);
+  const [restEnd, setRestEnd] = useState<number | null>(draft?.restEnd ?? null);
+  useEffect(() => { drafts.set(workout, { rows, idx, startedAt, pausedMs, pauseStart, restEnd }); }, [workout, rows, idx, startedAt, pausedMs, pauseStart, restEnd]);
   const [now, setNow] = useState(Date.now());
   const [confirmCancel, setConfirmCancel] = useState(false);
   // Seans açıkken ekran kararmasın (kapanınca/bitince bırakılır)
@@ -101,7 +108,6 @@ export default function ActiveWorkoutSession({ workout, onComplete, onCancel, tr
     if (s < 0) return;
     say(exerciseIntro(workout.exercises[idx].name, plan[idx].sets, plan[idx].reps, num(rows[idx][s].kg) || plan[idx].kg, plan[idx].timed, idx === 0 && s === 0));
   }, [idx, voice]);
-  useEffect(() => () => { cancelRestEnd(); }, []);
 
   const elapsed = Math.max(0, Math.floor((now - startedAt - pausedMs - (pauseStart ? now - pauseStart : 0)) / 1000));
   const togglePause = () => {
@@ -158,6 +164,7 @@ export default function ActiveWorkoutSession({ workout, onComplete, onCancel, tr
       sets.push({ t: r.t || Date.now(), exercise: workout.exercises[e].name, kg: plan[e].weighted && r.kg ? num(r.kg) : 0, reps });
     }));
     cancelRestEnd();
+    drafts.delete(workout);
     const min = Math.max(1, Math.round(elapsed / 60));
     const ratio = Math.min(2, min / (workout.totalDuration || 30));
     onComplete(min, Math.round(workout.caloriesBurned * (ratio || 1)), sets);
@@ -241,6 +248,12 @@ export default function ActiveWorkoutSession({ workout, onComplete, onCancel, tr
           <p className="mt-2 text-[11px] text-sky-300 bg-sky-500/10 rounded-xl p-2 flex gap-1.5"><Lightbulb className="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden />{p.note}</p>
         )}
 
+        {(() => {
+          const s = rows[idx].findIndex((r) => !r.done);
+          return <LivePace name={ex.name} setsReps={ex.setsReps} set={s < 0 ? null : s} reps={s < 0 ? null : parseInt(rows[idx][s].reps, 10) || null}
+            timed={p.timed} paused={!!pauseStart} resting={!!restEnd} onStart={skipRest} say={say} />;
+        })()}
+
         {/* Set satırları */}
         <div className="mt-3 space-y-2">
           <div className={`grid gap-2 text-[10px] font-bold text-gray-500 uppercase px-1 ${cols}`}>
@@ -294,7 +307,7 @@ export default function ActiveWorkoutSession({ workout, onComplete, onCancel, tr
           return (
             <button key={i} type="button" aria-current={i === idx} onClick={() => setIdx(i)}
               className={`shrink-0 px-3 min-h-[36px] rounded-full text-[11px] font-bold border ${i === idx ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300' : 'bg-white/[0.03] border-white/10 text-gray-400'}`}>
-              {done === rows[i].length ? '✓ ' : ''}{e.name} <span className="opacity-70">{done}/{rows[i].length}</span>
+              {done === rows[i].length ? '✓ ' : ''}{e.name} <span>{done}/{rows[i].length}</span>
             </button>
           );
         })}
@@ -306,7 +319,7 @@ export default function ActiveWorkoutSession({ workout, onComplete, onCancel, tr
           <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 flex items-center justify-between gap-2">
             <span className="text-xs text-red-200 font-bold">Seans kaydedilmeden kapatılsın mı?</span>
             <div className="flex gap-2 shrink-0">
-              <button type="button" onClick={() => { cancelRestEnd(); onCancel(); }} className="px-3 min-h-[36px] rounded-lg bg-red-500 text-black text-xs font-extrabold">Evet</button>
+              <button type="button" onClick={() => { cancelRestEnd(); drafts.delete(workout); onCancel(); }} className="px-3 min-h-[36px] rounded-lg bg-red-500 text-black text-xs font-extrabold">Evet</button>
               <button type="button" onClick={() => setConfirmCancel(false)} className="px-3 min-h-[36px] rounded-lg bg-white/5 text-gray-300 text-xs font-bold">Vazgeç</button>
             </div>
           </div>

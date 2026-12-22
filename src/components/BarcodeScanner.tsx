@@ -350,7 +350,7 @@ export default function BarcodeScanner({ onAddFoodFromBarcode }: BarcodeScannerP
 
               <div className="space-y-1 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="text-gray-400 font-bold">Sağlıklı Yağ</span>
+                  <span className="text-gray-400 font-bold">Yağ</span>
                   <span className="text-rose-400 font-bold tracking-wider">{productResult.fat}g</span>
                 </div>
                 <div className="w-full bg-[#0F1117] h-2.5 rounded-full overflow-hidden border border-white/5">

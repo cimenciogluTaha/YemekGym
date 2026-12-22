@@ -54,10 +54,11 @@ export const S = {
   int: (description?: string): Schema => ({ type: Type.INTEGER, description }),
   num: (description?: string): Schema => ({ type: Type.NUMBER, description }),
   arr: (items: Schema, description?: string): Schema => ({ type: Type.ARRAY, items, description }),
-  obj: (properties: Record<string, Schema>, description?: string): Schema => ({
+  /** optional: model atlarsa cevap yine geçerli sayılır */
+  obj: (properties: Record<string, Schema>, description?: string, optional: string[] = []): Schema => ({
     type: Type.OBJECT,
     properties,
-    required: Object.keys(properties),
+    required: Object.keys(properties).filter((k) => !optional.includes(k)),
     description,
   }),
 };
@@ -72,6 +73,8 @@ function toJsonSchema(schema: Schema): Schema {
     } else if (k === "items") out.items = toJsonSchema(v);
     else out[k] = v;
   }
+  // Groq'un kesin şema modu: her nesnede fazladan alan yasak, bütün alanlar zorunlu
+  if (out.type === "object") { out.additionalProperties = false; out.required = Object.keys(out.properties ?? {}); }
   return out;
 }
 
@@ -208,7 +211,9 @@ async function viaGroq(req: JsonRequest): Promise<any | null> {
       ]
     : req.prompt;
 
-  const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+  // Kesin şema modunda model eksik alan bırakamaz (bir "tip" alanı eksik diye bütün haftalık program atılıyordu).
+  // Yalnızca gpt-oss destekler; istek reddedilirse serbest JSON ile bir kez daha denenir.
+  const call = (strict: boolean) => fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
     signal: AbortSignal.timeout(Math.max(REQUEST_TIMEOUT_MS, req.timeoutMs ?? 0)),
@@ -217,7 +222,9 @@ async function viaGroq(req: JsonRequest): Promise<any | null> {
       temperature: req.temperature ?? 0.6,
       // gpt-oss "akıl yürütme" modelidir; düşük seviye yanıtı ~0,5-1 sn'ye indirir
       ...(/gpt-oss/.test(model) ? { reasoning_effort: process.env.GROQ_REASONING_EFFORT || "low" } : {}),
-      response_format: { type: "json_object" },
+      response_format: strict
+        ? { type: "json_schema", json_schema: { name: "cevap", strict: true, schema: toJsonSchema(req.schema) } }
+        : { type: "json_object" },
       messages: [
         { role: "system", content: system },
         ...normalizeHistory(req.history).map((t) => ({ role: t.role, content: t.text })),
@@ -225,6 +232,19 @@ async function viaGroq(req: JsonRequest): Promise<any | null> {
       ],
     }),
   });
+  // Uzun çıktılarda (timeoutMs) kesin mod çıktı sınırına takılıp ücretsiz kotayı boşa harcıyor
+  const strict = /gpt-oss/.test(model) && !req.timeoutMs;
+  let res = await call(strict);
+  if (strict && res.status === 400) {
+    console.error("[ai] groq kesin şemayı reddetti:", (await res.text()).slice(0, 200));
+    res = await call(false);
+  }
+  // Ücretsiz dakikalık kota dolduysa ve bekleme kısaysa uzun işlerde (haftalık program) bir kez daha dene
+  const wait = Number(res.headers.get("retry-after"));
+  if (res.status === 429 && req.timeoutMs && wait > 0 && wait <= 15) {
+    await new Promise((r) => setTimeout(r, wait * 1000 + 300));
+    res = await call(strict);
+  }
   if (!res.ok) {
     throw new Error(`Groq ${res.status}: ${(await res.text()).slice(0, 300)}`);
   }
@@ -287,6 +307,7 @@ export function raceProviders<T>(req: JsonRequest, providers: readonly (readonly
           } catch (err) {
             settled = false;
             lastError = err;
+            console.error(`[ai] ${name} yanıtı şemaya uymadı:`, String((err as any)?.message ?? err).slice(0, 200));
             startNext();
           }
         },

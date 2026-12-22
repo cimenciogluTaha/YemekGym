@@ -168,3 +168,11 @@ test('cookReminderPlan: 17:30, yalnızca 2 gün içinde bozulacaklar', () => {
   assert.deepEqual(cookReminderPlan(later, late), { at: new Date(2026, 11, 10, 17, 30).getTime(), names: ['Tavuk'] });
   assert.equal(cookReminderPlan([{ name: 'Pirinç', expiresAt: evening + 200 * 86_400_000 }], morning), null);
 });
+
+test('kalan gün takvime göre sayılır', async () => {
+  const { daysLeft } = await import('../src/utils/pantry.ts');
+  const now = new Date(2026, 11, 22, 15, 45).getTime();
+  assert.equal(daysLeft({ expiresAt: expiryFromISO('2027-01-05', now)! }, now), 14);
+  assert.equal(daysLeft({ expiresAt: new Date(2026, 11, 22, 23, 59).getTime() }, now), 0);
+  assert.equal(daysLeft({ expiresAt: now - 1 }, now), -1);
+});

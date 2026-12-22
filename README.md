@@ -34,7 +34,7 @@ Antrenmanını planla, ilerlemeni izle, arkadaşlarınla yarış.
 - Set/tekrar takibiyle canlı antrenman, güç rekorları (tahmini 1RM)
 
 ### 📈 Takip
-- Günlük özet, su, adım, uyku, aralıklı oruç ve takviye takibi
+- Günlük özet, su, adım, uyku ve takviye takibi
 - Kilo eğilimi ve hedefe ulaşma tarihi tahmini
 - Haftalık rapor, rozetler, seri takibi
 - Arkadaşlar, liderlik tablosu ve düellolar; anlık bildirimler

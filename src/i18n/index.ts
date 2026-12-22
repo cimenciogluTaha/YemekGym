@@ -61,7 +61,7 @@ export function t(tr: string, params?: Record<string, string | number>): string 
 export const pct = (n: number | string) => (LANG === 'tr' ? `%${n}` : `${n}%`);
 
 /** Kalıbın içine giren parça: kendisi ya da virgüllü listeyse öğeleri çevrilir */
-const part = (s: string) => translateString(s) ?? s.split(', ').map((x) => dict[x] ?? x).join(', ');
+const part = (s: string) => translateString(s) ?? s.split(', ').map((x) => x.split(' + ').map((y) => dict[y] ?? y).join(' + ')).join(', ');
 
 /** Sözlükte birebir ya da kalıpla bulunan çeviri; yoksa null. Baştaki/sondaki boşluk korunur. */
 export function translateString(src: string): string | null {

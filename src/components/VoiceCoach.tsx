@@ -1,4 +1,7 @@
-import { useState, useEffect, useRef } from 'react';
+import { useCallback, useState, useEffect, useRef, useSyncExternalStore } from 'react';
+import { auth } from '../firebase';
+import WatchMove from './WatchMove';
+import { exercisesIn } from '../data/exercises';
 import { speak as speakTts, stopSpeaking as stopTts } from '../utils/tts';
 import { Mic, MicOff, Volume2, VolumeX, Send, User, Bot, HelpCircle, Check, Plus, Trash2, RefreshCw, AlertCircle, MessageSquare, Clipboard, Calculator } from 'lucide-react';
 import BrandMark from './BrandMark';
@@ -14,6 +17,29 @@ import BarcodeAdd, { type BarcodeFood } from './BarcodeAdd';
 import { ScanBarcode } from 'lucide-react';
 import { cleanMicros, scaleMicros, sumMicrosStrict, type Micros } from '../utils/micros';
 import { rememberFoods, type QuickFood } from '../utils/quickFoods';
+import { t } from '../i18n';
+
+// Sohbet, uygulama açık kaldıkça sekme değişse de durur ("izle"ye basınca kaybolmasın). Cihaza yazılmaz; hesap değişince sıfırlanır.
+let chat: { uid: string | undefined; list: ChatMessage[] } | null = null;
+const chatSubs = new Set<() => void>();
+const readChat = () => {
+  const uid = auth.currentUser?.uid;
+  if (!chat || chat.uid !== uid)
+    chat = { uid, list: [{ sender: 'coach', text: "Merhaba! Ben YemekGym koçunum. Beslenme, egzersiz ve sağlıklı yaşam hakkında bana sesli ya da yazılı danışabilirsiniz." }] };
+  return chat.list;
+};
+const useChat = () => {
+  const list = useSyncExternalStore((f) => { chatSubs.add(f); return () => { chatSubs.delete(f); }; }, readChat);
+  const uid = useRef(auth.currentUser?.uid);
+  // Cevap, soru sorulduktan sonra hesap değiştiyse yeni hesabın sohbetine düşmez
+  const set = useCallback((f: (prev: ChatMessage[]) => ChatMessage[]) => {
+    if (auth.currentUser?.uid !== uid.current) return;
+    const next = f(readChat());
+    chat = { uid: uid.current, list: next };
+    chatSubs.forEach((s) => s());
+  }, []);
+  return [list, set] as const;
+};
 
 interface ChatMessage {
   sender: 'user' | 'coach';
@@ -50,6 +76,7 @@ interface VoiceCoachProps {
   onAddParsedFoods?: (foods: ParsedFood[]) => void;
   onRemoveFoods?: (ids: string[]) => void;
   triggerNotification?: (msg: string) => void;
+  onShowMove?: (name: string) => void;
 }
 
 interface AddedSummary {
@@ -81,7 +108,7 @@ const PRESET_QUESTIONS = [
   "Spordan hemen sonra protein tozu almak şart mı?"
 ];
 
-export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNotification }: VoiceCoachProps) {
+export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNotification, onShowMove }: VoiceCoachProps) {
   // Master Tab Switch: 'chat' (AI Coach) or 'parser' (Sesle Logla)
   const [activeSubTab, setActiveSubTab] = useState<'chat' | 'parser'>('chat');
   // Koç hafızası: kullanıcının kalıcı bilgileri (hedef, sakatlık, alerji, tercih)
@@ -92,9 +119,7 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
   // --- TAB 1: AI COACH CHAT STATE ---
   const { theme } = useTheme();
   const light = theme === 'light';
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    { sender: 'coach', text: "Merhaba! Ben YemekGym koçunum. Beslenme, egzersiz ve sağlıklı yaşam hakkında bana sesli ya da yazılı danışabilirsiniz." }
-  ]);
+  const [messages, setMessages] = useChat();
   const [inputText, setInputText] = useState('');
   const [loadingCoach, setLoadingCoach] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
@@ -493,6 +518,11 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
                     : 'bg-[#1A1E29] border border-white/5 text-gray-200 rounded-tl-none'
                 }`}>
                   {msg.text}
+                  {msg.sender === 'coach' && !msg.pending && i > 0 && onShowMove && (
+                    <span className="flex flex-wrap gap-1.5 mt-2 empty:hidden">
+                      {exercisesIn(msg.text).map((e) => <span key={e.name}><WatchMove name={e.name} onShow={onShowMove} withName /></span>)}
+                    </span>
+                  )}
                 </div>
 
                 {msg.sender === 'user' && (
@@ -525,7 +555,7 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
               {PRESET_QUESTIONS.map((pq, i) => (
                 <button
                   key={i}
-                  onClick={() => handleSendMessage(pq)}
+                  onClick={() => handleSendMessage(t(pq))}
                   disabled={loadingCoach || isListeningCoach}
                   className="text-[10px] text-gray-300 bg-[#1A1E29] hover:bg-emerald-500/10 hover:text-emerald-400 border border-white/5 hover:border-emerald-500/20 py-1.5 px-2 rounded-lg text-left transition-all cursor-pointer truncate max-w-full"
                 >
@@ -716,7 +746,7 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
                     <div className="flex items-center gap-1.5">
                       <input
                         type="checkbox"
-                        checked={selectedIds.length === results.length}
+                        aria-label="Tümünü seç" checked={selectedIds.length === results.length}
                         onChange={toggleSelectAll}
                         className="w-3.5 h-3.5 rounded text-emerald-500 bg-[#15181F] border-white/10 cursor-pointer focus:ring-0"
                       />
@@ -776,7 +806,7 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
                           <div className="flex items-center gap-2">
                             <input
                               type="checkbox"
-                              checked={isChecked}
+                              aria-label={food.name} checked={isChecked}
                               onChange={() => {}} // Bubbled up to click
                               className="w-3.5 h-3.5 rounded text-emerald-500 bg-[#0F1117] border-white/10 cursor-pointer focus:ring-0"
                             />

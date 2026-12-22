@@ -19,3 +19,11 @@ export async function shareFile(name: string, data: Uint8Array, mime: string, ti
 
 /** Paylaşım menüsünü kapatmak hata değildir */
 export const isShareCancel = (e: any) => /cancel|abort/i.test(`${e?.name} ${e?.message}`);
+
+/** Metni telefonun paylaşım penceresiyle paylaşır; pencere yoksa panoya kopyalar. */
+export async function shareText(title: string, text: string): Promise<'shared' | 'copied'> {
+  if (Capacitor.isNativePlatform()) { await Share.share({ title, text }); return 'shared'; }
+  if (navigator.share) { await navigator.share({ title, text }); return 'shared'; }
+  await navigator.clipboard.writeText(text);
+  return 'copied';
+}

@@ -32,9 +32,9 @@ export interface Spec {
   nod?: number; turn?: number;
   L: ArmSpec; R: ArmSpec; legL: LegSpec; legR: LegSpec;
 }
-export interface Rest { rest: Record<string, Vector3>; across: V3[] }
+export interface Rest { rest: Record<string, Vector3>; across: V3[]; /** Başparmak ucunun dinlenme yönü */ thumb: V3[] }
 /** Çözülmüş poz: yerel dönüşler, kalça konumu ve ellerin tuttuğu noktalar */
-export interface Solved { q: Record<string, Quaternion>; hips: Vector3; grip: Record<Side, Vector3>; axis: Record<Side, Vector3>; world: Record<string, Vector3> }
+export interface Solved { q: Record<string, Quaternion>; hips: Vector3; grip: Record<Side, Vector3>; axis: Record<Side, Vector3>; world: Record<string, Vector3>; /** El ve ayağın hedefinden sapması (m); yalnızca denetim için */ miss: Record<string, number> }
 
 const orth = (a: Vector3, n: Vector3) => a.clone().addScaledVector(n, -a.dot(n)).normalize();
 const frame = (a: Vector3, h: Vector3) => { const o = orth(h, a); return new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(a, o, a.clone().cross(o))); };
@@ -46,7 +46,7 @@ const rz = (a: number) => new Quaternion().setFromAxisAngle(Z, a);
 
 const PARENT: Record<string, string> = { spine: 'hips', chest: 'spine', neck: 'chest', head: 'neck' };
 for (const s of ['L', 'R']) Object.assign(PARENT, {
-  [`clav${s}`]: 'chest', [`arm${s}`]: `clav${s}`, [`fore${s}`]: `arm${s}`, [`hand${s}`]: `fore${s}`, [`fing${s}`]: `hand${s}`, [`tips${s}`]: `fing${s}`,
+  [`clav${s}`]: 'chest', [`arm${s}`]: `clav${s}`, [`fore${s}`]: `arm${s}`, [`hand${s}`]: `fore${s}`, [`fing${s}`]: `hand${s}`, [`tips${s}`]: `fing${s}`, [`thum${s}`]: `hand${s}`, [`thut${s}`]: `thum${s}`,
   [`thigh${s}`]: 'hips', [`shin${s}`]: `thigh${s}`, [`foot${s}`]: `shin${s}`, [`toes${s}`]: `foot${s}`,
 });
 
@@ -63,6 +63,7 @@ export function solve(body: Rest, p: Spec): Solved {
   Q.neck = Q.chest.clone().multiply(nod()); place('neck');
   Q.head = Q.neck.clone().multiply(nod()); place('head');
 
+  const miss: Record<string, number> = {};
   const grip = {} as Record<Side, Vector3>, axis = {} as Record<Side, Vector3>;
   for (const [i, s] of (['L', 'R'] as Side[]).entries()) {
     const sg = s === 'L' ? 1 : -1, arm = p[s];
@@ -112,8 +113,14 @@ export function solve(body: Rest, p: Spec): Solved {
     const c0 = d0.clone().cross(n0).normalize();
     Q[fi] = hq.clone().multiply(new Quaternion().setFromAxisAngle(c0, 0.12 + curl * 1.25));
     Q[ti] = Q[fi].clone().multiply(new Quaternion().setFromAxisAngle(c0, 0.15 + curl * 1.55));
+    // Başparmak: tutuşta barın önünden dolanıp parmakların üstüne kapanır
+    const ac = orth(v(...body.across[i]), d0), b0 = rest[`thut${s}`].clone().sub(rest[`thum${s}`]).normalize(), b1 = v(...body.thumb[i]);
+    const wrap = (from: Vector3, to: Vector3) => new Quaternion().slerp(new Quaternion().setFromUnitVectors(from, to.normalize()), Math.min(1, curl));
+    Q[`thum${s}`] = hq.clone().multiply(wrap(b0, d0.clone().multiplyScalar(0.6).addScaledVector(n0, 0.62).addScaledVector(ac, -0.45)));
+    Q[`thut${s}`] = hq.clone().multiply(wrap(b1, d0.clone().multiplyScalar(0.1).addScaledVector(n0, 0).addScaledVector(ac, -1)));
     grip[s] = palmOff.clone().applyQuaternion(hq).add(P[ha]);
     axis[s] = c0.clone().applyQuaternion(hq);
+    miss[ha] = (curl > 0.5 ? grip[s] : P[ha]).distanceTo(goal);
 
     // Bacak
     const leg = s === 'L' ? p.legL : p.legR;
@@ -127,10 +134,11 @@ export function solve(body: Rest, p: Spec): Solved {
     P[sh] = P[th].clone().addScaledVector(u, m1); P[ft] = P[th].clone().addScaledVector(dir, D);
     Q[th] = between(t0.clone().normalize(), X, u, hinge);
     Q[sh] = between(s0.clone().normalize(), X, P[ft].clone().sub(P[sh]).normalize(), hinge);
+    miss[ft] = P[ft].distanceTo(leg.ankle);
     Q[ft] = ry(leg.yaw ?? sg * 0.12).multiply(rx(leg.pitch ?? 0));
     Q[tp] = leg.toesFlat ? ry(leg.yaw ?? sg * 0.12) : Q[ft].clone();
   }
   const q: Record<string, Quaternion> = { hips: Q.hips };
   for (const [b, a] of Object.entries(PARENT)) q[b] = Q[a].clone().invert().multiply(Q[b]);
-  return { q, hips: P.hips, grip, axis, world: P };
+  return { q, hips: P.hips, grip, axis, world: P, miss };
 }

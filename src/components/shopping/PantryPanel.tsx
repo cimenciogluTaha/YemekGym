@@ -88,15 +88,15 @@ export default function PantryPanel({ pantry, setPantry }: { pantry: PantryItem[
 
   const badge = (i: PantryItem) => {
     const d = daysLeft(i);
-    if (d <= 0) return <span className="text-[10px] font-bold text-red-300 bg-red-500/15 rounded-md px-1.5 py-0.5">Süresi doldu</span>;
-    if (d <= 2) return <span className="text-[10px] font-bold text-amber-200 bg-amber-500/15 rounded-md px-1.5 py-0.5">{d} gün</span>;
+    if (d < 0) return <span className="text-[10px] font-bold text-red-300 bg-red-500/15 rounded-md px-1.5 py-0.5">Süresi doldu</span>;
+    if (d <= 2) return <span className="text-[10px] font-bold text-amber-200 bg-amber-500/15 rounded-md px-1.5 py-0.5">{d === 0 ? 'Bugün' : `${d} gün`}</span>;
     return <span className="text-[10px] text-gray-400 bg-white/5 rounded-md px-1.5 py-0.5">{d > 60 ? 'uzun ömürlü' : `${d} gün`}</span>;
   };
 
   return (
     <div className="space-y-4">
       {expiring.length > 0 && (
-        <div className="flex items-start gap-2 p-3 rounded-2xl bg-red-500/10 border border-red-500/20 text-[12px] text-red-100">
+        <div className="flex items-start gap-2 p-3 rounded-2xl bg-red-500/10 border border-red-500/20 text-[12px] text-red-200">
           <AlertTriangle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
           <span><b>{expiring.map((i) => i.name).join(', ')}</b> {expiring.length > 1 ? 'bozulmak üzere' : 'bozulmak üzere'}. Menü sekmesinde "Kilerden" menü oluşturarak önce bunları kullan.</span>
         </div>

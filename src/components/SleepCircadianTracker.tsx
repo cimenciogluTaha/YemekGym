@@ -336,7 +336,7 @@ export default function SleepCircadianTracker() {
                   <Clock className="w-3.5 h-3.5" /> {selectedHour.toString().padStart(2, '0')}:00 {selectedHour >= 22 || selectedHour < 6 ? '💤' : '☀️'}
                 </span>
               </div>
-              <input 
+              <input aria-label="Saat"
                 type="range" 
                 min="0" 
                 max="23" 
@@ -404,7 +404,7 @@ export default function SleepCircadianTracker() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-[9px] font-bold text-gray-400 uppercase tracking-widest block mb-2 font-mono">🌙 Yatış Saati</label>
-              <input 
+              <input aria-label="Yatış saati"
                 type="time" 
                 value={bedTime}
                 onChange={e => setBedTime(e.target.value)}
@@ -413,7 +413,7 @@ export default function SleepCircadianTracker() {
             </div>
             <div>
               <label className="text-[9px] font-bold text-gray-400 uppercase tracking-widest block mb-2 font-mono">🌅 Kalkış Saati</label>
-              <input 
+              <input aria-label="Kalkış saati"
                 type="time" 
                 value={wakeTime}
                 onChange={e => setWakeTime(e.target.value)}

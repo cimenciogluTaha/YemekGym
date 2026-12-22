@@ -355,7 +355,9 @@ export async function fetchHistory(days: number): Promise<HistoryDay[]> {
     weight,
   ]);
 
-  const list = [...map.values()].map((d) => ({ ...d, eaten: eatenOn(d.date) }));
+  // Saatten adım gelmeyen günlerde uygulamaya elle girilen adım gösterilir (haftalık kartla aynı)
+  const own = new Map(historyFromLogs(days).map((d) => [d.date, d.steps]));
+  const list = [...map.values()].map((d) => ({ ...d, steps: d.steps ?? own.get(d.date), eaten: eatenOn(d.date) }));
   localStorage.setItem(HEALTH_HISTORY_KEY, JSON.stringify({ savedAt: new Date().toISOString(), days, list }));
   return list;
 }

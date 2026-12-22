@@ -12,7 +12,8 @@ import { shelfLifeDays } from '../src/utils/pantry';
 import { parseSetsReps } from '../src/utils/training';
 
 test('kaynaktaki her Türkçe arayüz metninin İngilizcesi var', () => {
-  const { statics, templates, where } = extract('src');
+  const ui = extract('src'), moves = extract('lib/training'); // hareket adları ve ipuçları sunucuyla ortak klasörde
+  const where = { ...moves.where, ...ui.where }, statics = [...ui.statics, ...moves.statics.filter((x) => !moves.where[x].endsWith('names.ts'))], templates = [...ui.templates, ...moves.templates];
   const skip = new Set(EN_SKIP);
   const missing = statics.filter((s) => EN[s] === undefined && !skip.has(s));
   assert.deepEqual(missing.map((s) => `${where[s]}: ${s}`), [], 'en.ts içine ekle');
@@ -57,6 +58,12 @@ test('sunucunun yedek içerikleri ve hata iletileri çevrilir', () => {
 test('tarihler ve günler çevrilir', () => {
   installDictionary(EN, EN_PATTERNS);
   assert.equal(translateString('30 Kas'), '30 Nov');
+  assert.equal(translateString('22 Ara'), '22 Dec'); // "Ara" düğmesi "Search" olsa da
+  assert.equal(translateString('22 Ara 2026'), '22 Dec 2026');
+  assert.equal(translateString('Ara'), 'Search');
+  assert.equal(translateString('16.12: Uyku yok'), '16.12: Sleep, no data');
+  assert.equal(translateString('Eggs 14 adet'), 'Eggs ×14');
+  assert.equal(translateString('Göğüs + Omuz antrenmanı (Göğüs, Omuz)'), 'Chest + Shoulders workout (Chest, Shoulders)');
   assert.equal(translateString('6 Aralık 2026'), '6 December 2026');
   assert.equal(translateString('Pzt'), 'Mon');
 });

@@ -1,59 +1,47 @@
 // Anahtar yokken veya sağlayıcılar hata verdiğinde kullanılan yerel yedek veriler.
 
+import { equipmentOf, matchExercise } from "../training/names.js";
+import { EXERCISES, equipmentAllows, type Equipment } from "../training/catalog.js";
+import { TRAINING_DAYS } from "./planCheck.js";
+
+/** Yedek programlar da yalnızca kütüphanedeki (3B figürün gösterebildiği) hareketlerden kurulur */
+const moves = (list: [name: string, setsReps: string][]) =>
+  list.map(([name, setsReps]) => ({ name, setsReps, instructions: matchExercise(name)!.tip }));
+
 export const FALLBACK_WORKOUTS: Record<string, any> = {
   karin: {
     workoutName: "Karın Kasları Güçlendirme (Abs Core)", totalDuration: 15, targetRegion: "Karın Bölgesi", difficulty: "Başlangıç/Orta", caloriesBurned: 120,
-    exercises: [
-      { name: "Crunch (Yarım Mekik)", setsReps: "3 set x 15 tekrar", instructions: "Sırtüstü uzanın, dizlerinizi bükün ve karın kaslarınızı sıkarak kürek kemiklerinizi yerden kaldırın." },
-      { name: "Plank", setsReps: "3 set x 45 saniye", instructions: "Dirsekleriniz ve ayak parmak uçlarınız üzerinde gövdenizi düz bir çizgi halinde tutarak karın bölgesini sıkı tutun." },
-      { name: "Lying Leg Raise", setsReps: "3 set x 12 tekrar", instructions: "Sırtüstü uzanıp ellerinizi kalçanızın altına koyun, bacakları bükmeden yukarı kaldırıp yavaşça indirin." }
-    ]
+    exercises: moves([["Crunch", "3 set x 15 tekrar"], ["Plank", "3 set x 45 saniye"], ["Leg Raise", "3 set x 12 tekrar"]]),
   },
   bacak: {
     workoutName: "Evde Alt Vücut ve Bacak Sıkılaştırma", totalDuration: 20, targetRegion: "Bacak ve Kalça", difficulty: "Orta", caloriesBurned: 180,
-    exercises: [
-      { name: "Squat (Çömelme)", setsReps: "4 set x 15 tekrar", instructions: "Ayaklar omuz genişliğinde açık, kalçayı geriye doğru vererek sandalyeye oturur gibi çömelin." },
-      { name: "Lunges (Adımlama)", setsReps: "3 set x 12 tekrar (bacak başına)", instructions: "Bir adım öne atıp her iki dizinizi 90 derece bükerek çömelin, ardından başlangıç pozisyonuna dönün." },
-      { name: "Glute Bridge (Kalça Kaldırma)", setsReps: "4 set x 20 tekrar", instructions: "Sırtüstü yatıp dizlerinizi bükün, ayak tabanları yerde olacak şekilde kalçanızı yukarı itip tepede sıkın." }
-    ]
+    exercises: moves([["Squat (Vücut ağırlığı)", "4 set x 15 tekrar"], ["Lunge", "3 set x 12 tekrar (bacak başına)"], ["Glute Köprü", "4 set x 20 tekrar"]]),
   },
   gogus: {
     workoutName: "Göğüs ve İtiş Gücü Geliştirme", totalDuration: 15, targetRegion: "Göğüs ve Arka Kol", difficulty: "Orta", caloriesBurned: 140,
-    exercises: [
-      { name: "Push-Up (Şınav)", setsReps: "4 set x 10 tekrar", instructions: "Vücudunuzu düz bir çizgide tutarak kollar yardımıyla gövdenizi yere yaklaştırıp tekrar itin." },
-      { name: "Incline Push-Up", setsReps: "3 set x 12 tekrar", instructions: "Şınav hareketini yükseltilmiş bir zemin kullanarak göğüs altını hedefleyecek şekilde uygulayın." },
-      { name: "Chair Dips (Arka Kol)", setsReps: "3 set x 12 tekrar", instructions: "Ellerinizi bir sandalyenin kenarına koyup kalçanızı öne çıkarın, dirsekleri bükerek inip tekrar yükselin." }
-    ]
+    exercises: moves([["Şınav", "4 set x 10 tekrar"], ["Sandalye Dips", "3 set x 12 tekrar"], ["Pike Şınav", "3 set x 8 tekrar"]]),
   },
   sirt: {
     workoutName: "Sırt Kasları ve Postür Egzersizleri", totalDuration: 18, targetRegion: "Sırt ve Kanat", difficulty: "Başlangıç", caloriesBurned: 110,
-    exercises: [
-      { name: "Superman Egzersizi", setsReps: "3 set x 15 tekrar", instructions: "Yüzüstü yatıp kollarınızı ve bacaklarınızı aynı anda yukarı kaldırarak sırt ve bel kaslarınızı sıkıştırın." },
-      { name: "Prone W-to-Y Raises", setsReps: "3 set x 12 tekrar", instructions: "Yüzüstü yatıp kollarınızı dirseklerden bükerek W şekli yapın, ileri doğru uzatarak Y şekli oluşturun." },
-      { name: "Dumbbell Row (Su Şişesi İle)", setsReps: "4 set x 15 tekrar", instructions: "Hafifçe öne eğilip elinizdeki ağırlıkları dirseklerinizi vücudunuza yakın tutarak yukarı çekin." }
-    ]
+    exercises: moves([["Superman", "3 set x 15 tekrar"], ["Ters Kürek (Masa altı)", "3 set x 12 tekrar"], ["Tek Kol Dumbbell Row", "4 set x 15 tekrar"]]),
   },
   omuz: {
     workoutName: "Omuz ve Kol Şekillendirme", totalDuration: 15, targetRegion: "Omuz ve Kollar", difficulty: "Başlangıç/Orta", caloriesBurned: 120,
-    exercises: [
-      { name: "Pike Push-Up", setsReps: "3 set x 8 tekrar", instructions: "Vücudunuzu ters V şeklinde getirip kalçayı havaya dikin. Başınızı ellerinizin arasına doğru yaklaştırıp kendinizi itin." },
-      { name: "Lateral Raise (Su Şişesi ile)", setsReps: "3 set x 15 tekrar", instructions: "Ayakta dik durup yanlara doğru kolları omuz hizasına kadar dümdüz açıp yavaşça indirin." },
-      { name: "Arm Circles (Kol Çevirme)", setsReps: "2 set x 45 saniye", instructions: "Kollarınızı yanlara doğru gergin uzatıp küçük ve kontrollü daireler çizecek şekilde çevirin." }
-    ]
-  }
+    exercises: moves([["Pike Şınav", "3 set x 8 tekrar"], ["Lateral Raise", "3 set x 15 tekrar"], ["Dumbbell Biceps Curl", "3 set x 12 tekrar"]]),
+  },
 };
 
+const PLAN_MOVES: Record<Equipment, [string, string][]> = {
+  vucut: [["Squat (Vücut ağırlığı)", "3 Set x 15 Tekrar"], ["Şınav", "3 Set x 10-12 Tekrar"], ["Glute Köprü", "3 Set x 20 Tekrar"], ["Plank", "3 Set x 30 Saniye"]],
+  dumbbell: [["Goblet Squat", "3 Set x 10-12 Tekrar"], ["Dumbbell Bench Press", "3 Set x 10-12 Tekrar"], ["Tek Kol Dumbbell Row", "3 Set x 10-12 Tekrar"], ["Plank", "3 Set x 30 Saniye"]],
+  salon: [["Squat", "3 Set x 10-12 Tekrar"], ["Bench Press", "3 Set x 10-12 Tekrar"], ["Lat Pulldown", "3 Set x 10-12 Tekrar"], ["Plank", "3 Set x 30 Saniye"]],
+};
 export const FALLBACK_FITNESS_PLAN = (level?: string, goal?: string, equipment?: string) => ({
   workoutName: `${goal || "Fit"} - ${level || "Başlangıç"} Rutini (${equipment || "Ekipmansız"})`,
   difficulty: level || "Başlangıç",
   targetRegion: goal || "Tüm Vücut",
   caloriesBurned: 240,
-  exercises: [
-    { name: "Vücut Ağırlığı Squat", setsReps: "3 Set x 15 Tekrar", instructions: "Ayaklar omuz genişliğinde, sırt dik; sandalyeye oturur gibi çömelin, topuklardan itin." },
-    { name: "Şınav (gerekirse dizüstü)", setsReps: "3 Set x 10-12 Tekrar", instructions: "Gövde düz, karın sıkı; göğsü yere yaklaştırıp kontrollü itin." },
-    { name: "Mountain Climbers", setsReps: "3 Set x 30 Saniye", instructions: "Plank pozisyonunda dizleri sırayla göğse çekin." },
-    { name: "Glute Bridge", setsReps: "3 Set x 20 Tekrar", instructions: "Sırtüstü, ayak tabanları yerde; kalçayı sıkarak yukarı kaldırın." }
-  ]
+  exercises: moves(PLAN_MOVES[equipmentOf(equipment)]),
 });
 
 const STOCK_IMAGES = [
@@ -105,21 +93,34 @@ const MEAL_TEMPLATES = {
 } as const;
 
 const WORKOUT_SPLIT = [
-  { focus: "Üst vücut (itiş)", exercises: ["Bench press 4x8", "Omuz press 3x10", "Eğimli dumbbell press 3x10", "Dips 3x10", "Triceps pushdown 3x12"] },
-  { focus: "Alt vücut", exercises: ["Squat 4x8", "Romanian deadlift 3x10", "Lunge 3x10", "Leg curl 3x12", "Calf raise 4x15"] },
-  { focus: "Üst vücut (çekiş)", exercises: ["Barfiks / Lat pulldown 4x8", "Barbell row 3x10", "Face pull 3x12", "Biceps curl 3x12", "Plank 3x45 sn"] },
-  { focus: "Tüm vücut + kardiyo", exercises: ["Deadlift 3x6", "Goblet squat 3x12", "Şınav 3x12", "Kettlebell swing 3x15", "20 dk tempolu yürüyüş"] },
+  { focus: "Üst vücut (itiş)", exercises: ["Bench Press 4x8", "Overhead Press 3x10", "Dumbbell Fly 3x12", "Dips 3x10", "Triceps Pushdown 3x12"] },
+  { focus: "Alt vücut", exercises: ["Squat 4x8", "Romanian Deadlift 3x10", "Lunge 3x10", "Leg Curl 3x12", "Calf Raise 4x15"] },
+  { focus: "Üst vücut (çekiş)", exercises: ["Lat Pulldown 4x8", "Barbell Row 3x10", "Face Pull 3x12", "Dumbbell Biceps Curl 3x12", "Plank 3x45 sn"] },
+  { focus: "Tüm vücut + kardiyo", exercises: ["Deadlift 3x6", "Goblet Squat 3x12", "Şınav 3x12", "Hip Thrust 3x12", "20 dk tempolu yürüyüş"] },
 ];
+
+/** Elde olmayan ekipmanı isteyen hareketi, aynı ana kası çalıştıran uygun bir hareketle değiştirir */
+function forEquipment(list: readonly string[], eq: Equipment): string[] {
+  const used = new Set<string>();
+  return list.flatMap((x) => {
+    const m = /^(.*?) (\d+x.*)$/.exec(x), def = m && matchExercise(m[1]);
+    if (!def) return [x];
+    const pool = [def, ...EXERCISES.filter((e) => e.regions[0] === def.regions[0]), ...EXERCISES.filter((e) => e.regions.includes(def.regions[0]))];
+    const hit = pool.find((e) => equipmentAllows(eq, e.equipment) && !used.has(e.name));
+    if (!hit) return [];
+    used.add(hit.name);
+    return [`${hit.name} ${hit === def ? m![2] : hit.setsReps}`];
+  });
+}
 
 export function FALLBACK_WEEKLY_PLAN(
   targets: { calories: number; protein: number; carbs: number; fat: number } | null,
-  trainingDays: number
+  trainingDays: number,
+  equipment: Equipment = "salon"
 ) {
   const t = targets ?? { calories: 2000, protein: 120, carbs: 230, fat: 65 };
   // Antrenman günlerini haftaya yay (örn. 4 gün → Pzt, Sal, Per, Cum)
-  const trainingSet = new Set(
-    ({ 1: [0], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] } as Record<number, number[]>)[trainingDays] ?? [0, 1, 3, 4]
-  );
+  const trainingSet = new Set(TRAINING_DAYS[trainingDays] ?? TRAINING_DAYS[4]);
   const meal = (type: string, tpl: readonly (string | number)[]) => {
     const [name, share, p, c, f] = tpl as [string, number, number, number, number];
     const kcal = Math.round(t.calories * share);
@@ -143,7 +144,7 @@ export function FALLBACK_WEEKLY_PLAN(
         meal("Ara öğün", MEAL_TEMPLATES.snack[i % 2]),
       ],
       workout: training
-        ? { title: split.focus, durationMin: 55, exercises: [...split.exercises] }
+        ? { title: split.focus, durationMin: 55, exercises: forEquipment(split.exercises, equipment) }
         : { title: "Aktif dinlenme", durationMin: 30, exercises: ["30 dk yürüyüş", "10 dk esneme"] },
       tip: training ? "Antrenmandan sonraki 2 saat içinde proteinli bir öğün ye." : "Bugün adım hedefini tamamla ve erken uyu.",
     };

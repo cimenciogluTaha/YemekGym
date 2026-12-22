@@ -42,6 +42,7 @@ function RemindersCard({ onChange, calorieGoal = 2000 }: { onChange?: () => void
       {ITEMS.map((it) => (
         <button
           key={it.key}
+          type="button" role="switch" aria-checked={!!settings[it.key]}
           onClick={() => toggle(it.key)}
           className="w-full flex items-center justify-between gap-3 bg-black/20 border border-white/5 rounded-2xl p-3 text-left cursor-pointer hover:border-white/10"
         >

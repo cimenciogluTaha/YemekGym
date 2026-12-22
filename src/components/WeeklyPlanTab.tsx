@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import WatchMove from './WatchMove';
 import {
   CalendarDays, RefreshCw, Utensils, Dumbbell, Plus, Check, ShoppingCart, Copy, Lightbulb, Watch, AlertCircle,
 } from 'lucide-react';
@@ -18,6 +19,7 @@ interface WeeklyPlanTabProps {
   calorieGoal: number;
   onWeightUpdated: (kg: number) => void;
   onApplyCalorieGoal: (kcal: number) => void;
+  onShowMove?: (name: string) => void;
 }
 
 
@@ -29,7 +31,7 @@ const LEVELS = ['Başlangıç', 'Orta', 'İleri'];
 
 const SETTINGS_KEY = 'vitacore_plan_settings';
 
-export default function WeeklyPlanTab({ onAddFoods, onLogWorkout, calorieGoal, onWeightUpdated, onApplyCalorieGoal }: WeeklyPlanTabProps) {
+export default function WeeklyPlanTab({ onAddFoods, onLogWorkout, calorieGoal, onWeightUpdated, onApplyCalorieGoal, onShowMove }: WeeklyPlanTabProps) {
   const [saved, setSaved] = useState<SavedPlan | null>(() => getPlanLocal());
   const [selectedDay, setSelectedDay] = useState(todayName());
   const [loading, setLoading] = useState(false);
@@ -284,6 +286,7 @@ export default function WeeklyPlanTab({ onAddFoods, onLogWorkout, calorieGoal, o
                   Saatine göre bugün planlanandan daha hareketlisin: öğünlerine yaklaşık +{bonus} kcal ekleyebilirsin (örn. ara öğünü büyüt).
                 </div>
               )}
+              <p className="text-[11px] text-gray-400">Öğün değerleri yaklaşıktır; bir kısmı yapay zekâ tahminidir.</p>
               {day.meals.map((m, i) => (
                 <div key={i} className="flex items-center justify-between gap-3 bg-black/20 border border-white/5 rounded-2xl p-3">
                   <div className="min-w-0">
@@ -309,7 +312,7 @@ export default function WeeklyPlanTab({ onAddFoods, onLogWorkout, calorieGoal, o
               </h3>
               <ul className="space-y-1.5">
                 {day.workout.exercises.map((ex, i) => (
-                  <li key={i} className="text-sm text-gray-200 bg-black/20 border border-white/5 rounded-xl px-3 py-2">{ex}</li>
+                  <li key={i} className="text-sm text-gray-200 bg-black/20 border border-white/5 rounded-xl px-3 py-2 flex items-center justify-between gap-2"><span>{ex}</span><WatchMove name={ex} onShow={onShowMove} /></li>
                 ))}
               </ul>
               <button
@@ -320,9 +323,9 @@ export default function WeeklyPlanTab({ onAddFoods, onLogWorkout, calorieGoal, o
               >
                 <Check className="w-4 h-4" /> {saved?.done?.includes(day.day) ? 'Tamamlandı (geri al)' : 'Antrenmanı tamamladım'}
               </button>
-              <div className="flex items-start gap-2 text-[11px] text-amber-200 bg-amber-500/10 border border-amber-500/20 rounded-xl p-2.5">
+              {day.tip && <div className="flex items-start gap-2 text-[11px] text-amber-200 bg-amber-500/10 border border-amber-500/20 rounded-xl p-2.5">
                 <Lightbulb className="w-4 h-4 shrink-0" /> {day.tip}
-              </div>
+              </div>}
             </div>
           </div>
 

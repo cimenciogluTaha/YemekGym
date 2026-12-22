@@ -1,5 +1,5 @@
 // three.js ile kaslarına dokunulabilen gerçekçi insan figürü: ön ve arka görünüm yan yana.
-// Model MakeHuman'dan (CC0) scripts/body/generate.py ile üretilir (body3d/human.bin); 24 kemikli iskeleti vardır.
+// Model MakeHuman'dan (CC0) scripts/body/generate.py ile üretilir (body3d/human.bin, woman.bin); 28 kemikli iskeleti vardır.
 // Figür nefes alır; `demo` verilince tek figür o egzersizi yapar (body3d/moves.ts).
 // Pil için: ekranda değilken, uygulama arka plandayken ve bir süre dokunulmayınca çizim durur; "hareketi azalt" açıksa figür sabittir.
 import { useEffect, useRef, useState } from 'react';
@@ -7,13 +7,15 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { fatigueScore, REGION_BY_ID, type RegionId, type LoadMap } from '../utils/bodyRegions';
 import { volumeLevel } from '../utils/training';
-import { loadAnatomy, SELECTED, heatColor, type Anatomy } from './body3d/anatomy';
+import { loadAnatomy, SELECTED, heatColor, type Anatomy, type Sex } from './body3d/anatomy';
 import { idle, moveFor, phase, type Move } from './body3d/moves';
 import { buildProps } from './body3d/props';
 import { solve, type Solved } from './body3d/rig';
 import { contactShadow } from './body3d/shadow';
 
 export interface Body3DProps {
+  /** Figür; değişince bileşen `key` ile yeniden kurulmalı */
+  sex?: Sex;
   selected: Set<RegionId>;
   load: LoadMap;
   /** 'fatigue': toparlanma ısısı; 'volume': son 7 günün set sayısı */
@@ -23,7 +25,10 @@ export interface Body3DProps {
   onError?: () => void;
   /** Figürün göstereceği egzersiz (ilk bölge ana kastır) */
   demo?: { name: string; regions: RegionId[] } | null;
+  /** Verilmezse hareketin adı ve "Haritaya dön" gösterilmez */
   onCloseDemo?: () => void;
+  /** Hareketin saati (sn): canlı seansta sayaçla aynı tempo. Eksi değerde başlangıç duruşu, null iken serbest döngü */
+  clock?: () => number | null;
 }
 
 const GAP = 0.44; // iki figürün merkezden uzaklığı (m)
@@ -35,13 +40,13 @@ const REST_AFTER_MS = 40_000; // dokunulmazsa bekleme hareketi durur
 type Demo = Body3DProps['demo'];
 type PaintArgs = [selected: Set<RegionId>, load: LoadMap, mode: 'fatigue' | 'volume', volume: Partial<Record<RegionId, number>>];
 
-export default function Body3D({ selected, load, mode = 'fatigue', volume = {}, onToggle, onError, demo = null, onCloseDemo }: Body3DProps) {
+export default function Body3D({ sex = 'man', selected, load, mode = 'fatigue', volume = {}, onToggle, onError, demo = null, onCloseDemo, clock }: Body3DProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const api = useRef<{ paint: (...a: PaintArgs) => void; resetZoom: () => void; show: (d: Demo) => void } | null>(null);
   const [label, setLabel] = useState<{ text: string; x: number; y: number; key: number } | null>(null);
   const [zoomed, setZoomed] = useState(false);
-  const cb = useRef({ onToggle, setLabel, setZoomed });
-  cb.current = { onToggle, setLabel, setZoomed };
+  const cb = useRef({ onToggle, setLabel, setZoomed, clock });
+  cb.current = { onToggle, setLabel, setZoomed, clock };
 
   useEffect(() => {
     const host = hostRef.current;
@@ -98,7 +103,7 @@ export default function Body3D({ selected, load, mode = 'fatigue', volume = {}, 
     let move: Move | null = null;
     let props: ReturnType<typeof buildProps> | null = null;
     let from: { q: Record<string, THREE.Quaternion>; hips: THREE.Vector3; f: THREE.Vector3; yaw: number; bx: number; dist: number; cy: number } | null = null;
-    let blend = 1, started = 0, dist = 5, camY = 0.88, yaw = 0;
+    let shownT = 0, poseAt = 0, blend = 1, started = 0, dist = 5, camY = 0.88, yaw = 0;
     const fit = (h: number, w: number) => { const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)); return Math.max(h / 2 / t, w / 2 / (t * camera.aspect)); };
     const lerp = THREE.MathUtils.lerp;
 
@@ -106,7 +111,11 @@ export default function Body3D({ selected, load, mode = 'fatigue', volume = {}, 
       if (!body) return;
       const sec = (now - started) / 1000, still = reduce.matches;
       const list = move?.props;
-      const t = !move ? 0 : still ? 1 : move.hold ? 0 : phase(Math.max(0, sec - 0.7));
+      const goal = !move ? 0 : still ? 1 : move.hold ? 0 : phase(Math.max(0, cb.current.clock?.() ?? sec - 0.7));
+      // Saat başlayınca/durunca poz sıçramasın: evre en çok saniyede 2,5 birim değişir (hareketin kendi hızı ~1,1)
+      const step = Math.min(0.1, Math.max(0, now - poseAt) / 1000) * 2.5;
+      const t = shownT = still || blend < 1 ? goal : shownT + Math.min(step, Math.max(-step, goal - shownT));
+      poseAt = now;
       const spec = move ? move.pose(t) : idle(still ? 0 : now / 1000);
       if (move?.hold && !still) spec.bend = (spec.bend ?? 0) - Math.sin(now / 640) * 0.012;
       const s: Solved = solve(body, spec);
@@ -335,7 +344,7 @@ export default function Body3D({ selected, load, mode = 'fatigue', volume = {}, 
     let wanted: Demo = null;
     api.current = { paint, resetZoom, show: (d) => { wanted = d; if (body) show(d); } };
 
-    loadAnatomy().then((a) => {
+    loadAnatomy(sex).then((a) => {
       if (disposed) { a.dispose(); return; }
       body = a;
       front.add(a.mesh());
@@ -382,21 +391,21 @@ export default function Body3D({ selected, load, mode = 'fatigue', volume = {}, 
       <div ref={hostRef} className="absolute inset-0 cursor-grab active:cursor-grabbing select-none" />
       {label && (
         <span key={label.key} aria-hidden
-          className="absolute pointer-events-none -translate-x-1/2 -translate-y-full px-2.5 py-1 rounded-full bg-black/75 text-white text-[11px] font-bold shadow animate-fade-in"
+          className="absolute pointer-events-none -translate-x-1/2 -translate-y-full px-2.5 py-1 rounded-full bg-black/75 text-[#fff] text-[11px] font-bold shadow animate-fade-in"
           style={{ left: label.x, top: label.y - 10 }}>
           {label.text}
         </span>
       )}
-      {demo && (
+      {demo && onCloseDemo && (
         <div className="absolute top-2 left-2 right-2 flex items-start justify-between gap-2 pointer-events-none">
-          <span className="px-3 py-2 rounded-full bg-black/60 text-white text-[11px] font-bold">{demo.name}</span>
+          <span className="px-3 py-2 rounded-full bg-black/60 text-[#fff] text-[11px] font-bold">{demo.name}</span>
           {!zoomed && <button type="button" onClick={onCloseDemo}
-            className="pointer-events-auto shrink-0 px-3 min-h-[32px] rounded-full bg-black/60 text-white text-[11px] font-bold">Haritaya dön</button>}
+            className="pointer-events-auto shrink-0 px-3 min-h-[32px] rounded-full bg-black/60 text-[#fff] text-[11px] font-bold">Haritaya dön</button>}
         </div>
       )}
       {zoomed && (
         <button type="button" onClick={() => api.current?.resetZoom()}
-          className="absolute top-2 right-2 px-3 min-h-[32px] rounded-full bg-black/60 text-white text-[11px] font-bold">
+          className="absolute top-2 right-2 px-3 min-h-[32px] rounded-full bg-black/60 text-[#fff] text-[11px] font-bold">
           Uzaklaştır
         </button>
       )}

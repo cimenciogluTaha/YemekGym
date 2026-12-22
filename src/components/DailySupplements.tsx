@@ -91,19 +91,21 @@ function DailySupplements() {
             </div>
             
             <div className="shrink-0 flex items-center gap-2">
-              <span
-                role="button"
+              <button
+                type="button"
                 aria-label={`${supp.name} sil`}
                 onClick={(e) => { e.stopPropagation(); removeSupplement(supp.id); }}
-                className="p-1 rounded-full text-gray-600 hover:text-rose-400"
+                className="p-2 rounded-full text-gray-500 hover:text-rose-400 cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
-              </span>
+              </button>
+              <button type="button" role="checkbox" aria-checked={supp.taken} aria-label={supp.name} onClick={(e) => { e.stopPropagation(); toggleSupplement(supp.id); }} className="rounded-full cursor-pointer">
               {supp.taken ? (
                 <CheckCircle2 className="w-6 h-6 text-emerald-400" />
               ) : (
                 <Circle className="w-6 h-6 text-gray-700" />
               )}
+              </button>
             </div>
           </div>
         ))}

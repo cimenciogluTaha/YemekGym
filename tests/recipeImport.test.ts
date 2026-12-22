@@ -76,3 +76,19 @@ test('aktarılan malzemeler katalogla eşlenir; geçersizler atlanır, tekrarlar
   assert.equal(list[0].grams, 150);
   assert.deepEqual(importedIngredients(CATALOG, 'dizi değil'), []);
 });
+
+test('yapay zekânın boş bıraktığı satır tablodan eşlenir', async () => {
+  const { matchLine, parseWithCatalog } = await import('../lib/nutrition/index.ts');
+  const { parseWithCatalogEn } = await import('../lib/nutrition/en.ts');
+  assert.deepEqual(matchLine('100g plain flour', parseWithCatalogEn), { key: 'un', grams: 100 });
+  assert.deepEqual(matchLine('2 su bardağı un', parseWithCatalog), { key: 'un', grams: 220 });
+  assert.equal(matchLine('lemon wedges to serve (optional)', parseWithCatalogEn), null);
+  assert.deepEqual(matchLine('1 tbsp sunflower or vegetable oil plus a little extra for frying', parseWithCatalogEn, 'aycicek_yagi'), { key: 'aycicek_yagi', grams: 13.6 });
+  assert.equal(matchLine('2 kinds of vegetable oil', parseWithCatalogEn), null); // miktar uydurulmaz
+  for (const l of ['100 g coconut flour', '200 ml coconut milk', '100 g keçiboynuzu unu', '100 g hindistan cevizi unu']) {
+    assert.equal(matchLine(l, parseWithCatalog), null, l); assert.equal(matchLine(l, parseWithCatalogEn), null, l); // başka besin sanılmaz
+  }
+  assert.equal(matchLine('100 g coconut flour', parseWithCatalogEn, 'sut_tam'), null);
+  assert.equal(matchLine('1 çay kaşığı tuz', parseWithCatalog), null); // çay değil, ölçü
+  assert.equal(parseWithCatalog('1 bardak çay').foods[0]?.key, 'cay');
+});

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Dumbbell, Plus, Check, RefreshCw, Zap, Shield, AlertCircle } from 'lucide-react';
 import { callAI } from '../utils/aiClient';
+import WatchMove from './WatchMove';
 
 interface Exercise {
   name: string;
@@ -20,9 +21,10 @@ interface FitnessTabProps {
   onLogWorkout: (workoutName: string, durationMin: number, caloriesBurn: number) => void;
   onStartWorkout?: (workout: any) => void;
   triggerNotification: (msg: string) => void;
+  onShowMove?: (name: string) => void;
 }
 
-export default function FitnessTab({ onLogWorkout, onStartWorkout, triggerNotification }: FitnessTabProps) {
+export default function FitnessTab({ onLogWorkout, onStartWorkout, triggerNotification, onShowMove }: FitnessTabProps) {
   const [level, setLevel] = useState('Orta Seviye');
   const [goal, setGoal] = useState('Yağ Yakımı & Kondisyon');
   const [equipment, setEquipment] = useState('Ekipmansız (Kendi Ağırlığınla)');
@@ -233,6 +235,7 @@ export default function FitnessTab({ onLogWorkout, onStartWorkout, triggerNotifi
                         </span>
                       </div>
                       <p className="text-xs text-gray-400 mt-2.5 bg-black/15 p-2 rounded-lg leading-relaxed">{ex.instructions}</p>
+                      <div className="mt-2 empty:hidden"><WatchMove name={ex.name} onShow={onShowMove} /></div>
                     </div>
                   ))}
                 </div>

@@ -1,8 +1,9 @@
-// Gerçek insan figürü (human.bin; scripts/body/generate.py, kaynak: MakeHuman CC0) ve 24 kemikli iskeleti.
+// Gerçek insan figürü (human.bin erkek, woman.bin kadın; scripts/body/generate.py, kaynak: MakeHuman CC0) ve 28 kemikli iskeleti.
 // Dosyada kaba yüzey durur; burada bir kez Catmull-Clark ile inceltilir (köşe sırası üreticiyle aynıdır).
 // Renkler köşe rengiyle verilir: bölge durumu değişince yalnızca renk dizisi güncellenir.
 import * as THREE from 'three';
-import bodyUrl from './human.bin?url';
+import manUrl from './human.bin?url';
+import womanUrl from './woman.bin?url';
 import { REGIONS, type RegionId } from '../../utils/bodyRegions';
 
 export const SELECTED = 0x12c98a;
@@ -17,8 +18,8 @@ export function heatColor(f: number): { color: number; glow: number } {
 }
 
 const SKIN = 0xa86f50, WARM = 0x8a3a28;
-// Üreticideki göz kodları: göz akı, iris, göz bebeği
-const EYE = [0, 0x9c938b, 0x3f2a1d, 0x0c0a09];
+// Üreticideki boya kodları: göz akı, iris, göz bebeği, dudak
+const EYE = [0, 0x9c938b, 0x3f2a1d, 0x0c0a09, 0x8f5243], LIP = 4;
 const PLAIN = 200; // üreticideki OTHER: kas olmayan gövde yüzeyi
 const HAIR = 0x1f1713, CLOTH = 0x20252e;
 
@@ -28,13 +29,15 @@ interface Data {
   tags: Uint8Array; ao: Uint8Array; paint: Uint8Array; edges: Int8Array; coarseIndex: Uint16Array; nv: number; n: number;
   bones: [string, number, number, number, number][];
   across: [number, number, number][];
+  thumb: [number, number, number][];
 }
 
-let cache: Promise<Data> | null = null;
-const loadData = () => (cache ??= fetch(bodyUrl).then((r) => {
+export type Sex = 'man' | 'woman';
+const cache: Partial<Record<Sex, Promise<Data>>> = {};
+const loadData = (sex: Sex) => (cache[sex] ??= fetch(sex === 'woman' ? womanUrl : manUrl).then((r) => {
   if (!r.ok) throw new Error(`body_${r.status}`);
   return r.arrayBuffer();
-}).then(decode).catch((e) => { cache = null; throw e; }));
+}).then(decode).catch((e) => { delete cache[sex]; throw e; }));
 
 /** Dosyayı açar ve yüzeyi inceltir. */
 export function decode(buf: ArrayBuffer): Data {
@@ -128,7 +131,7 @@ export function decode(buf: ArrayBuffer): Data {
   const nrm = g.getAttribute('normal').array as Float32Array;
   for (let i = 0; i < n * 3; i++) pos[i] += nrm[i] * (relief[(i / 3) | 0] / 127) * m.relief;
   g.computeVertexNormals();
-  return { pos, normal: nrm, index, skinIndex, skinWeight, tags, ao, paint, edges, coarseIndex, nv, n, bones: m.bones, across: m.across };
+  return { pos, normal: nrm, index, skinIndex, skinWeight, tags, ao, paint, edges, coarseIndex, nv, n, bones: m.bones, across: m.across, thumb: m.thumb };
 }
 
 export type ColorOf = (id: RegionId) => { color: number; glow: number } | null;
@@ -141,6 +144,7 @@ export interface Anatomy {
   rest: Record<BoneName, THREE.Vector3>;
   /** Sol ve sağ elde serçe → işaret parmağı yönü (avuç yönünü bulmak için) */
   across: [number, number, number][];
+  thumb: [number, number, number][];
   root: THREE.Bone;
   /** Poz değişince çağrılır */
   update: () => void;
@@ -153,8 +157,8 @@ export interface Anatomy {
   dispose: () => void;
 }
 
-export async function loadAnatomy(): Promise<Anatomy> {
-  const d = await loadData();
+export async function loadAnatomy(sex: Sex = 'man'): Promise<Anatomy> {
+  const d = await loadData(sex);
   const { n } = d;
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(d.pos, 3));
@@ -170,7 +174,7 @@ export async function loadAnatomy(): Promise<Anatomy> {
     cc.copy(p ? eye[p] : skin);
     if (!p) cc.lerp(warm, (1 - occ) * 0.4); // çukurlarda ten sıcak koyulaşır
     cc.toArray(col, i * 3);
-    glow[i * 4 + 3] = p ? 255 : d.ao[i];
+    glow[i * 4 + 3] = p && p !== LIP ? 255 : d.ao[i];
   }
   const tintAttr = new THREE.BufferAttribute(tint, 4, true), glowAttr = new THREE.BufferAttribute(glow, 4, true);
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -238,7 +242,7 @@ export async function loadAnatomy(): Promise<Anatomy> {
   };
 
   return {
-    bones, rest, root, setColors, across: d.across,
+    bones, rest, root, setColors, across: d.across, thumb: d.thumb,
     mesh: () => {
       const m = new THREE.SkinnedMesh(geo, mat);
       m.bindMode = THREE.DetachedBindMode; // iskelet sahneden bağımsız: iki gövde aynı pozu farklı yerde gösterir

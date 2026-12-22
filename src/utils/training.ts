@@ -4,6 +4,7 @@ import { estimate1RM, suggestNextSet, trainingBlock, deloadTarget, type BlockSta
 import { REGIONS, regionsForExercise, fatigueScore, type RegionId, type LoadMap } from './bodyRegions';
 import { EXERCISES, equipmentAllows, type Equipment, type ExerciseDef } from '../data/exercises';
 import type { Workout } from '../types';
+import { t } from '../i18n';
 
 export const STRENGTH_KEY = 'vitacore_strength_log';
 export const SET_LOG_KEY = 'yemekgym_set_log';
@@ -159,7 +160,7 @@ export function buildWorkout(selected: RegionId[], load: LoadMap, equipment: Equ
   }
   const list = picked.slice(0, 6);
   if (!list.length) return null;
-  const labels = targets.map((r) => REGIONS.find((x) => x.id === r)!.label);
+  const labels = targets.map((r) => t(REGIONS.find((x) => x.id === r)!.label));
   const minutes = list.reduce((m, e) => m + parseSetsReps(e.setsReps).sets * 2.5, 5);
   return {
     workoutName: `${labels.join(' + ')} antrenmanı`,

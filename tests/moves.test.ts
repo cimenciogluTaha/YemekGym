@@ -6,10 +6,14 @@ import { EXERCISES } from '../src/data/exercises';
 import { MOVE_OF, idle, moveFor, phase } from '../src/components/body3d/moves';
 import { solve, type Rest, type V3 } from '../src/components/body3d/rig';
 
-const buf = readFileSync(new URL('../src/components/body3d/human.bin', import.meta.url));
-const len = buf.readUInt32LE(0);
-const meta = JSON.parse(buf.subarray(4, 4 + len).toString());
-const body: Rest = { rest: Object.fromEntries(meta.bones.map((b: [string, number, ...V3]) => [b[0], new Vector3(b[2], b[3], b[4])])), across: meta.across };
+const load = (file: string): Rest => {
+  const buf = readFileSync(new URL(`../src/components/body3d/${file}`, import.meta.url));
+  const meta = JSON.parse(buf.subarray(4, 4 + buf.readUInt32LE(0)).toString());
+  return { rest: Object.fromEntries(meta.bones.map((b: [string, number, ...V3]) => [b[0], new Vector3(b[2], b[3], b[4])])), across: meta.across, thumb: meta.thumb };
+};
+const BODIES: [string, Rest][] = [['erkek', load('human.bin')], ['kadın', load('woman.bin')]];
+const body = BODIES[0][1];
+const TIMES = [0, 0.25, 0.5, 0.75, 1];
 
 test('her egzersizin hareketi var ve ad listeyle birebir aynı', () => {
   const names = EXERCISES.map((e) => e.name).sort();
@@ -19,10 +23,10 @@ test('her egzersizin hareketi var ve ad listeyle birebir aynı', () => {
 });
 
 test('bütün pozlar çözülür, kemikler yere batmaz', () => {
-  for (const name of Object.keys(MOVE_OF)) for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+  for (const [who, body] of BODIES) for (const name of Object.keys(MOVE_OF)) for (const t of TIMES) {
     const s = solve(body, moveFor(name)!.pose(t));
     for (const [b, q] of Object.entries(s.q)) assert.ok(Number.isFinite(q.x + q.y + q.z + q.w) && Math.abs(q.length() - 1) < 1e-3, `${name} ${b} ${t}`);
-    for (const [b, p] of Object.entries(s.world)) assert.ok(p.y > -0.01, `${name} ${t}: ${b} yerin altında (${p.y.toFixed(3)})`);
+    for (const [b, p] of Object.entries(s.world)) assert.ok(p.y > -0.01, `${who} ${name} ${t}: ${b} yerin altında (${p.y.toFixed(3)})`);
   }
 });
 
@@ -38,16 +42,13 @@ test('bekleme ve tekrar evresi sınırlar içinde', () => {
   for (let s = 0; s < 8; s += 0.1) { const p = phase(s); assert.ok(p >= 0 && p <= 1); solve(body, idle(s)); }
 });
 
-test('tutan eller hedefine ulaşır (bar elden kopmaz)', () => {
+test('iki figürde de bütün eller ve ayaklar hedefinde (bar elden kopmaz, ayak kaymaz)', () => {
   const bad: string[] = [];
-  for (const name of Object.keys(MOVE_OF)) for (const t of [0, 0.25, 0.5, 0.75, 1]) {
-    const sp = moveFor(name)!.pose(t), s = solve(body, sp);
-    for (const side of ['L', 'R'] as const) {
-      const arm = sp[side];
-      if ((arm.curl ?? 0) <= 0.5 || typeof arm.at === 'function') continue;
-      const d = s.grip[side].distanceTo(arm.at);
-      if (d > 0.02) bad.push(`${name} ${side} ${t}: ${(d * 100).toFixed(1)} cm`);
-    }
-  }
+  for (const [who, body] of BODIES) for (const name of Object.keys(MOVE_OF)) for (const t of TIMES)
+    for (const [b, d] of Object.entries(solve(body, moveFor(name)!.pose(t)).miss)) if (d > 0.02) bad.push(`${who} ${name} ${b} ${t}: ${(d * 100).toFixed(1)} cm`);
   assert.deepEqual(bad, []);
+});
+
+test('kadın figürün eklem yükseklikleri erkekle aynı (aynı pozlar ikisinde de yere basar)', () => {
+  for (const b of ['hips', 'thighL', 'shinL', 'footL', 'armL']) assert.ok(Math.abs(BODIES[0][1].rest[b].y - BODIES[1][1].rest[b].y) < 0.002, b);
 });

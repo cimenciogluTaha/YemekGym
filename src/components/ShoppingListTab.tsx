@@ -149,7 +149,7 @@ export default function ShoppingListTab({ calorieGoal = 2000 }: { calorieGoal?: 
             <t.icon className={`w-4 h-4 ${t.premium && section !== t.id ? 'text-amber-400' : ''}`} />
             {t.label}
             {!!t.badge && (
-              <span className={`absolute top-1 right-2 min-w-4 h-4 px-1 rounded-full text-[9px] leading-4 ${t.id === 'pantry' ? 'bg-red-500 text-white' : 'bg-white/10 text-gray-200'} ${section === t.id ? '!bg-black/20 !text-black' : ''}`}>
+              <span className={`absolute top-1 right-2 min-w-4 h-4 px-1 rounded-full text-[9px] leading-4 ${t.id === 'pantry' ? 'bg-red-500 text-white' : 'bg-white/10 text-gray-200'} ${section === t.id ? '!bg-[#fff] !text-[#14532d]' : ''}`}>
                 {t.badge}
               </span>
             )}

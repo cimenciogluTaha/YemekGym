@@ -48,6 +48,13 @@ function shownInJsx(node: ts.Node): boolean {
   return false;
 }
 
+/** Öğenin içinde doğrudan görünen metin ({x ? 'gizle' : 'göster'}): tek küçük sözcük de olsa çevrilmeli */
+function childText(node: ts.Node): boolean {
+  let p = node.parent;
+  while (p && (ts.isParenthesizedExpression(p) || ts.isConditionalExpression(p) || (ts.isBinaryExpression(p) && /^(\|\||&&|\?\?)$/.test(p.operatorToken.getText())))) p = p.parent;
+  return !!p && ts.isJsxExpression(p) && !!p.parent && !ts.isJsxAttribute(p.parent);
+}
+
 export function extract(root = 'src'): Extracted {
   const statics = new Set<string>();
   const templates = new Set<string>();
@@ -69,7 +76,7 @@ export function extract(root = 'src'): Extracted {
       if (ts.isJsxText(node)) {
         // JSX metni her zaman ekrandadır: "yaz.", "yorum" gibi tek küçük sözcükler de çevrilmeli
         const raw = node.getText().replace(/\s+/g, ' ').trim();
-        if (/[A-Za-zÇĞİÖŞÜçğıöşü]{2,}/.test(raw)) { statics.add(raw); where[raw] ??= file; }
+        if (/[A-Za-zÇĞİÖŞÜçğıöşü]{2,}|\b[KY]\b/.test(raw)) { statics.add(raw); where[raw] ??= file; }
       } else if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
         const p = node.parent;
         const text = node.text;
@@ -82,6 +89,8 @@ export function extract(root = 'src'): Extracted {
         else if (p && ts.isPropertyAssignment(p) && p.initializer === node && TEXT_PROPS.test(p.name.getText())) take = true;
         // import yolları, karşılaştırma ve anahtar olarak kullanılan metinler
         if (p && (ts.isImportDeclaration(p) || ts.isExportDeclaration(p) || ts.isLiteralTypeNode(p) || ts.isElementAccessExpression(p))) take = false;
+        if (!take && shownInJsx(node) && childText(node) && /[A-Za-zÇĞİÖŞÜçğıöşü]{2,}/.test(text)) { statics.add(text.trim()); where[text.trim()] ??= file; }
+        if (p && ts.isJsxAttribute(p) && p.name.getText() === 'placeholder' && /\b[KY]\b/.test(text)) { statics.add(text); where[text] ??= file; }
         if (take) add(statics, text, file);
       } else if (ts.isTemplateExpression(node)) {
         // `Önce ${a} sonra ${b}` → "Önce {0} sonra {1}"

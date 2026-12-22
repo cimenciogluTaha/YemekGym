@@ -16,10 +16,10 @@ const UNIT_ALIASES: Record<string, string> = {
   ml: "ml", mililitre: "ml", cl: "cl", lt: "l", l: "l", litre: "l",
   adet: "adet", tane: "tane", parça: "adet", piece: "adet",
   dilim: "dilim", "ince dilim": "dilim", "kalın dilim": "dilim",
-  "yemek kaşığı": "yemek kaşığı", yk: "yemek kaşığı", "y.k.": "yemek kaşığı", "kaşık": "yemek kaşığı", tbsp: "yemek kaşığı",
+  "yemek kaşığı": "yemek kaşığı", yk: "yemek kaşığı", "y.k.": "yemek kaşığı", "kaşık": "yemek kaşığı", tbsp: "yemek kaşığı", tablespoon: "yemek kaşığı", tablespoons: "yemek kaşığı",
   "tatlı kaşığı": "tatlı kaşığı", tk: "tatlı kaşığı",
-  "çay kaşığı": "çay kaşığı", ck: "çay kaşığı", tsp: "çay kaşığı",
-  "su bardağı": "su bardağı", sb: "su bardağı", bardak: "bardak", "bardağı": "bardak", cup: "su bardağı",
+  "çay kaşığı": "çay kaşığı", ck: "çay kaşığı", tsp: "çay kaşığı", teaspoon: "çay kaşığı", teaspoons: "çay kaşığı",
+  "su bardağı": "su bardağı", sb: "su bardağı", bardak: "bardak", "bardağı": "bardak", cup: "su bardağı", cups: "su bardağı",
   "çay bardağı": "çay bardağı",
   kase: "kase", "kâse": "kase", "çorba kasesi": "kase",
   porsiyon: "porsiyon", tabak: "tabak", avuç: "avuç", fincan: "fincan", kupa: "kupa", kepçe: "kepçe",
@@ -131,6 +131,8 @@ function findFood(seg: string): { food: CatalogFood; start: number; end: number 
     let m: RegExpExecArray | null;
     while ((m = re.exec(seg))) {
       const end = m.index + m[0].length;
+      // "1 çay kaşığı tuz" bir ölçüdür, çay değil
+      if (/^\s+(?:kaşı|barda|finca)/.test(seg.slice(end))) continue;
       if (!best || end > best.end || (end === best.end && len > best.len)) best = { end, len, food, start: m.index + m[1].length };
       if (re.lastIndex === m.index) re.lastIndex++;
     }
@@ -197,6 +199,22 @@ function leftoverWords(seg: string, start: number, end: number): number {
  * Metni tablodan ayrıştırır. Bulunamayanları ayrıca döndürür.
  * confident: her parça yalnızca "miktar + birim + yiyecek"ten oluşuyor; yapay zekâya gerek yok.
  */
+/**
+ * Yapay zekânın eşleyemediği tarif satırı tablodan bulunur. key yoksa satırda tanınmayan sözcük kalmamalı
+ * ("hindistan cevizi unu" düz un değildir); key verilmişse yalnızca o besinin eksik miktarı okunur.
+ */
+export function matchLine(line: string, parse: (t: string) => { foods: ResolvedFood[]; notes: string[]; confident: boolean }, key?: string): { key: string; grams: number } | null {
+  if (!/\d/.test(line)) return null;
+  const { foods, notes, confident } = parse(line);
+  const f = foods.length === 1 ? foods[0] : null;
+  if (!f?.key || (key ? f.key !== key : !confident)) return null;
+  if (!notes.length) return f.grams > 0 ? { key: f.key, grams: f.grams } : null;
+  // Ayrıştırıcı miktarı varsaydıysa kullanılmaz; yalnızca satır başındaki açık ölçü kabul edilir ("1 tbsp sunflower or vegetable oil")
+  const m = /^\s*(\d+(?:[.,]\d+)?)\s*((?:yemek|tatlı|çay) kaşığı|(?:su|çay) bardağı|[a-zçğıöşü]+)/.exec(lower(line));
+  const g = m && toGrams(BY_KEY[f.key], Number(m[1].replace(",", ".")), m[2]);
+  return g ? { key: f.key, grams: g } : null;
+}
+
 export function parseWithCatalog(text: string): { foods: ResolvedFood[]; unmatched: string[]; notes: string[]; confident: boolean } {
   let confident = true;
   const foods: ResolvedFood[] = [];

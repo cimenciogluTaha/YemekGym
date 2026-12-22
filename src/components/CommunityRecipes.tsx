@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useBackClose } from '../utils/backButton';
 import { Users, Heart, Share2, Search, Star, X, Send, MessageCircle, Trash2, Edit2 } from 'lucide-react';
+import { shareText } from '../utils/shareFile';
 import toast from 'react-hot-toast';
 import { collection, query, orderBy, getDocs, updateDoc, deleteDoc, doc, onSnapshot, serverTimestamp, limit, arrayUnion, arrayRemove, writeBatch, increment } from 'firebase/firestore';
 import { db } from '../firebase';
@@ -350,9 +351,12 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
                     {post.comments || 0} Yorum
                   </button>
                   <button 
-                    onClick={() => {
-                      navigator.clipboard.writeText(window.location.href);
-                      toast.success('Bağlantı kopyalandı!');
+                    onClick={async () => {
+                      // Uygulamada sayfa adresi "https://localhost": bağlantı değil tarifin kendisi paylaşılır
+                      const text = [post.title, post.description, post.macros].filter(Boolean).join('\n\n');
+                      try {
+                        if (await shareText(post.title, text) === 'copied') toast.success('Tarif kopyalandı!');
+                      } catch { /* paylaşım penceresi kapatıldı */ }
                     }}
                     className={`flex items-center gap-2 text-sm font-bold transition-colors ml-auto text-gray-400 hover:text-emerald-500`}
                   >
