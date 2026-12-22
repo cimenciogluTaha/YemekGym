@@ -3,8 +3,10 @@ import { auth } from '../firebase';
 import WatchMove from './WatchMove';
 import { exercisesIn } from '../data/exercises';
 import { speak as speakTts, stopSpeaking as stopTts } from '../utils/tts';
-import { Mic, MicOff, Volume2, VolumeX, Send, User, Bot, HelpCircle, Check, Plus, Trash2, RefreshCw, AlertCircle, MessageSquare, Clipboard, Calculator } from 'lucide-react';
+import { Mic, MicOff, Send, User, HelpCircle, Check, Plus, Trash2, RefreshCw, AlertCircle, MessageSquare, Clipboard, Calculator } from 'lucide-react';
 import BrandMark from './BrandMark';
+import CoachStage from './CoachStage';
+import Mascot, { MascotFace, type Mood } from './Mascot';
 import { callAI } from '../utils/aiClient';
 import { addMemories, getMemoryLocal, removeMemory, syncMemory, type MemoryItem } from '../utils/userData';
 import { Brain, X } from 'lucide-react';
@@ -25,7 +27,7 @@ const chatSubs = new Set<() => void>();
 const readChat = () => {
   const uid = auth.currentUser?.uid;
   if (!chat || chat.uid !== uid)
-    chat = { uid, list: [{ sender: 'coach', text: "Merhaba! Ben YemekGym koçunum. Beslenme, egzersiz ve sağlıklı yaşam hakkında bana sesli ya da yazılı danışabilirsiniz." }] };
+    chat = { uid, list: [{ sender: 'coach', text: "Merhaba! Ben Filiz, YemekGym koçunum. Beslenme, egzersiz ve sağlıklı yaşam hakkında bana sesli ya da yazılı danışabilirsiniz." }] };
   return chat.list;
 };
 const useChat = () => {
@@ -413,6 +415,9 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
     addFoods(results.filter(r => selectedIds.includes(r.id)), mealName, combineAsMeal);
   };
 
+  const coachMood: Mood = isListeningCoach ? 'listen' : loadingCoach ? 'think' : isSpeaking ? 'talk' : messages.at(-1)?.pending ? 'oops' : 'idle';
+  const parserMood: Mood = isListeningParser ? 'listen' : parsing ? 'think' : parserError ? 'oops' : lastAdded ? 'happy' : 'idle';
+
   return (
     <div className="bg-[#121620] border border-white/5 rounded-3xl p-6 relative overflow-hidden shadow-xl flex flex-col min-h-[550px] justify-between">
       <div className="absolute right-0 top-0 w-32 h-32 bg-emerald-500/5 blur-3xl rounded-full pointer-events-none" />
@@ -456,18 +461,6 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
       {activeSubTab === 'chat' && (
         <div className="flex-1 flex flex-col justify-between space-y-4">
           
-          {/* Active Speaking Indicator */}
-          {isSpeaking && (
-            <div className="self-end">
-              <button 
-                onClick={stopSpeaking}
-                className="flex items-center gap-1 text-[9px] font-bold text-rose-400 bg-rose-500/10 border border-rose-500/20 px-2.5 py-1 rounded-full animate-pulse cursor-pointer"
-              >
-                <VolumeX className="w-3 h-3" /> Koç Konuşuyor (Sesi Kapat)
-              </button>
-            </div>
-          )}
-
           {/* Koç hafızası */}
           <div className="bg-[#0A0C10]/30 border border-white/5 rounded-2xl p-2.5">
             <button
@@ -502,13 +495,16 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
             )}
           </div>
 
+          {/* Maskot: sohbet boşken büyük durur, konuşma başlayınca küçülüp mesajlara yer açar */}
+          <CoachStage mood={coachMood} small={messages.length > 1} onSay={speakText} onStop={isSpeaking ? stopSpeaking : undefined} />
+
           {/* Messages Feed */}
-          <div className="flex-1 overflow-y-auto space-y-3.5 pr-1 scrollbar-thin scrollbar-thumb-white/5 max-h-[290px] min-h-[250px] select-text">
-            {messages.map((msg, i) => (
+          {messages.length > 1 && <div className="flex-1 overflow-y-auto space-y-3.5 pr-1 scrollbar-thin scrollbar-thumb-white/5 max-h-[290px] min-h-[190px] select-text">
+            {messages.map((msg, i) => i > 0 && (
               <div key={i} className={`flex gap-2.5 ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
                 {msg.sender === 'coach' && (
-                  <div className="w-7 h-7 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0">
-                    <Bot className="w-4 h-4 text-emerald-400" />
+                  <div className="w-7 h-7 flex items-center justify-center shrink-0">
+                    <MascotFace />
                   </div>
                 )}
                 
@@ -532,21 +528,8 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
                 )}
               </div>
             ))}
-            {loadingCoach && (
-              <div className="flex gap-2.5 justify-start">
-                <div className="w-7 h-7 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0 animate-pulse">
-                  <Bot className="w-4 h-4 text-emerald-400" />
-                </div>
-                <div className="bg-[#1A1E29] border border-white/5 text-gray-400 p-3 rounded-2xl rounded-tl-none text-xs flex items-center gap-1 font-mono italic">
-                  <span className="w-1 bg-emerald-400 h-2 rounded animate-bounce"></span>
-                  <span className="w-1 bg-emerald-400 h-2 rounded animate-bounce [animation-delay:0.2s]"></span>
-                  <span className="w-1 bg-emerald-400 h-2 rounded animate-bounce [animation-delay:0.4s]"></span>
-                  <span className="ml-1 text-[10px]">Koç yanıt oluşturuyor...</span>
-                </div>
-              </div>
-            )}
             <div ref={endOfChatRef} />
-          </div>
+          </div>}
 
           {/* Preset Buttons */}
           <div className="bg-[#0A0C10]/20 p-3 rounded-2xl border border-white/5 mt-2">
@@ -855,7 +838,7 @@ export default function VoiceCoach({ onAddParsedFoods, onRemoveFoods, triggerNot
                 <>
                 <QuickFoods onAdd={addQuick} />
                 <div className="text-center py-10 flex flex-col items-center justify-center border border-dashed border-white/5 bg-[#0F1117]/80 rounded-2xl h-full select-none">
-                  <Mic className="w-8 h-8 text-gray-600 mb-2 animate-pulse" />
+                  <div className="w-24 h-24 mb-2"><Mascot mood={parserMood} /></div>
                   <p className="text-xs font-bold text-gray-400">Öğün Ayrıştırma Tablosu</p>
                   <p className="text-[9px] text-gray-500 mt-0.5 max-w-[190px] leading-relaxed mx-auto">Sesinizi kaydederek öğününüzün makro analizini buraya çıkartabilir, sağlıklı hedefinize hemen ekleyebilirsiniz.</p>
                 </div>

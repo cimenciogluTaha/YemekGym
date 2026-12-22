@@ -4,6 +4,8 @@ import toast from 'react-hot-toast';
 import { estimate1RM, suggestNextSet, deloadTarget } from '../utils/progress';
 import { currentBlock, BLOCK_RESTART_KEY } from '../utils/training';
 import { LOCALE } from '../i18n';
+import { tap } from '../utils/native';
+import CountUp from './CountUp';
 
 const KEY = 'vitacore_strength_log';
 const MAX_ENTRIES = 300;
@@ -32,6 +34,7 @@ export default function StrengthPRs() {
   const [kg, setKg] = useState('');
   const [reps, setReps] = useState('');
   const [open, setOpen] = useState<string | null>(null);
+  const [hit, setHit] = useState<string | null>(null); // az önce rekor kırılan hareket
 
   const save = (next: Lift[]) => { setLifts(next); localStorage.setItem(KEY, JSON.stringify(next)); };
 
@@ -60,6 +63,9 @@ export default function StrengthPRs() {
     const prev = groups.find(g => g.key === norm(name));
     const entry: Lift = { id: `${Date.now()}`, exercise: prev?.name ?? name, kg: w, reps: r, date: today() };
     save([entry, ...lifts].slice(0, MAX_ENTRIES));
+    const record = !!prev && rm > prev.bestRm;
+    setHit(record ? prev.key : null);
+    if (record) tap('success');
     if (prev && rm > prev.bestRm) toast.success(`Yeni rekor! ${entry.exercise}: tahmini 1RM ${rm} kg (önceki ${prev.bestRm})`, { icon: '🏆' });
     else if (!prev) toast.success(`${entry.exercise} eklendi. İlk rekorun: ${rm} kg`);
     else toast.success('Set kaydedildi.');
@@ -127,7 +133,7 @@ export default function StrengthPRs() {
       ) : (
         <ul className="space-y-2">
           {groups.map(g => (
-            <li key={g.key} className="rounded-2xl bg-white/[0.03] border border-white/5">
+            <li key={g.key === hit ? `${g.key}-${g.bestRm}` : g.key} className={`rounded-2xl bg-white/[0.03] border border-white/5 ${g.key === hit ? 'pr-hit' : ''}`}>
               <button type="button" onClick={() => setOpen(open === g.key ? null : g.key)} className="w-full flex items-center justify-between p-4 text-left" aria-expanded={open === g.key}>
                 <div>
                   <p className="text-sm font-black text-white">{g.name}</p>
@@ -135,7 +141,7 @@ export default function StrengthPRs() {
                 </div>
                 <div className="text-right">
                   <p className="text-[10px] text-amber-500 font-bold uppercase flex items-center gap-1 justify-end"><Trophy className="w-3 h-3" aria-hidden /> 1RM</p>
-                  <p className="text-lg font-black text-white">{g.bestRm} kg</p>
+                  <p className="text-lg font-black text-white"><CountUp value={g.bestRm} /> kg</p>
                 </div>
               </button>
               {open === g.key && (() => {
@@ -143,7 +149,7 @@ export default function StrengthPRs() {
                   ? { ...deloadTarget(g.list[0].kg, g.list[0].reps, 1), note: 'Deload haftası: hafif tut, tükenişe gitme; gelecek hafta kaldığın yerden devam.' }
                   : suggestNextSet(g.name, g.list);
                 return next ? (
-                  <div className="mx-4 mb-2 rounded-xl bg-violet-500/10 border border-violet-500/20 p-3">
+                  <div className="unfold mx-4 mb-2 rounded-xl bg-violet-500/10 border border-violet-500/20 p-3">
                     <p className="text-[11px] font-bold text-violet-300 flex items-center gap-1.5">
                       <TrendingUp className="w-3.5 h-3.5" aria-hidden /> Sonraki antrenman: {next.kg} kg × {next.reps}
                     </p>
@@ -156,7 +162,7 @@ export default function StrengthPRs() {
                 ) : null;
               })()}
               {open === g.key && (
-                <ul className="px-4 pb-3 space-y-1">
+                <ul className="unfold px-4 pb-3 space-y-1">
                   {g.list.slice(0, 10).map(l => (
                     <li key={l.id} className="flex items-center justify-between text-xs text-gray-300 py-1 border-t border-white/5">
                       <span>{fmt(l.date)} · {l.kg} kg × {l.reps} <span className="text-gray-500">(≈{estimate1RM(l.kg, l.reps)})</span></span>

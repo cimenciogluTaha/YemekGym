@@ -85,10 +85,17 @@ export function usePremium(): PremiumState {
         () => setState((s) => ({ ...s, loading: false }))
       );
     });
-    // Süre dolunca ekranı güncelle
-    const tick = setInterval(() => setState((s) => derive(s, s.loading)), 60_000);
-    return () => { unsubAuth(); unsubDoc?.(); clearInterval(tick); };
+    const onVisible = () => { if (!document.hidden) setState((s) => derive(s, s.loading)); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { unsubAuth(); unsubDoc?.(); document.removeEventListener('visibilitychange', onVisible); };
   }, []);
+
+  // Süre dolunca ekranı güncelle: dakikada bir yoklamak yerine bitiş anına (en çok 1 saate) kurulur
+  useEffect(() => {
+    if (!state.isPremium || state.expiresAt == null) return;
+    const id = setTimeout(() => setState((s) => derive(s, s.loading)), Math.min(3_600_000, Math.max(0, state.expiresAt - Date.now()) + 500));
+    return () => clearTimeout(id);
+  }, [state]);
 
   return state;
 }

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Moon, BatteryCharging, Watch, Dumbbell } from 'lucide-react';
-import { loadSnapshot, HEALTH_DATA_KEY } from '../utils/health';
+import { loadSnapshot, HEALTH_DATA_KEY, HEALTH_EVENT } from '../utils/health';
 import { recoveryScore, rhrBaseline, addRhr, trainingAdvice, RHR_HISTORY_KEY, type RhrHistory } from '../utils/recovery';
 import { mergeLoad, readLoad, overallFatigue, fatigueOf, REGION_BY_ID, type RegionId } from '../utils/bodyRegions';
 import { readLifts } from '../utils/training';
@@ -24,9 +24,10 @@ export default function SleepRecovery() {
   // Saat senkronu olunca (DeviceSync localStorage'a yazar) yenile
   useEffect(() => {
     const onStorage = (e: StorageEvent) => { if (e.key === HEALTH_DATA_KEY) setSnap(loadSnapshot()); };
-    const iv = setInterval(() => setSnap(loadSnapshot()), 15_000);
+    const onSync = () => setSnap(loadSnapshot());
+    window.addEventListener(HEALTH_EVENT, onSync);
     window.addEventListener('storage', onStorage);
-    return () => { clearInterval(iv); window.removeEventListener('storage', onStorage); };
+    return () => { window.removeEventListener(HEALTH_EVENT, onSync); window.removeEventListener('storage', onStorage); };
   }, []);
 
   const real = snap.data && snap.meta && !snap.meta.simulated ? snap.data : null;

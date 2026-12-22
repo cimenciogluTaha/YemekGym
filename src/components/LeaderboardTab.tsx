@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type CSSProperties } from 'react';
 import { Trophy, Star, Crown, Activity, Flame, UserPlus, Users, Globe, UserCheck, X, Check, Swords } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { collection, query, orderBy, getDocs, getDoc, updateDoc, deleteDoc, doc, writeBatch, onSnapshot, where, serverTimestamp, limit, documentId, getCountFromServer } from 'firebase/firestore';
@@ -6,6 +6,8 @@ import { db } from '../firebase';
 import { stampRate, rateWaitSeconds, markRate, rateWaitMessage } from '../utils/rateLimit';
 import { notifyEvent, requestPushPermission } from '../utils/push';
 import { LOCALE } from '../i18n';
+import { m as motion } from 'motion/react';
+import CountUp from './CountUp';
 import { rankScore } from '../utils/rankScore';
 import { todayScore, duelResult, type DuelProfile } from '../utils/duel';
 
@@ -331,8 +333,30 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
   const pendingReceived = friendRequests.filter(r => r.receiverId === currentUserId && r.status === 'pending');
   const pendingSent = friendRequests.filter(r => r.senderId === currentUserId && r.status === 'pending');
 
+  // Kürsü: gerçek ilk üç; üç kişiden azsa gösterilmez
+  const renderPodium = (list: LeaderboardUser[]) => {
+    const [a, b, c] = list;
+    if (!c || a.rank !== 1 || c.score <= 0) return null;
+    const steps = [[b, '3.5rem', '#C3CBD3', '.12s'], [a, '5rem', '#F2C46D', '.24s'], [c, '2.5rem', '#D9A074', '0s']] as const;
+    return (
+      <div className="podium" aria-hidden>
+        {steps.map(([u, h, color, d]) => (
+          <div key={u.uid} style={{ '--h': h, '--c': color, '--d': d } as CSSProperties}>
+            <div className="podium-who">
+              {u === a && <Crown className="crown-drop w-6 h-6 text-yellow-500" fill="currentColor" />}
+              <div className={`w-11 h-11 rounded-full flex items-center justify-center font-bold text-lg ${u.uid === currentUserId ? 'bg-emerald-500 text-black' : theme === 'light' ? 'bg-indigo-100 text-indigo-700' : 'bg-indigo-500/20 text-indigo-300'}`}>{u.displayName.charAt(0).toUpperCase()}</div>
+              <span data-i18n-skip className={`podium-name ${theme === 'light' ? 'text-zinc-900' : 'text-white'}`}>{u.displayName}</span>
+              <span className={`text-sm font-extrabold ${theme === 'light' ? 'text-zinc-700' : 'text-gray-300'}`}><CountUp value={u.score} delay={350} /></span>
+            </div>
+            <div className="podium-step">{u.rank}</div>
+          </div>
+        ))}
+      </div>
+    );
+  };
+
   const renderUsersList = (usersList: LeaderboardUser[], isFriendsTab: boolean) => (
-    <div className="divide-y divide-zinc-200 dark:divide-white/5">
+    <div className="row-in divide-y divide-zinc-200 dark:divide-white/5">
       {usersList.map((user) => {
         const isCurrentUser = user.uid === (currentUserId || 'current-user-id');
         const isTop3 = user.rank! <= 3;
@@ -384,7 +408,7 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
             </div>
 
             <div className={`w-20 sm:w-32 text-right text-lg font-black pr-2 sm:pr-4 ${isCurrentUser ? 'text-emerald-500' : (theme === 'light' ? 'text-indigo-600' : 'text-indigo-400')}`}>
-              {user.score.toLocaleString(LOCALE)}
+              <CountUp value={user.score} />
             </div>
 
             {!isCurrentUser && !isFriendsTab && (
@@ -447,23 +471,19 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
         <div className={`flex p-1 rounded-2xl ${theme === 'light' ? 'bg-zinc-100' : 'bg-[#15181F] border border-white/5'}`}>
           <button
             onClick={() => setActiveTab('global')}
-            className={`flex items-center gap-2 px-6 py-2.5 rounded-xl font-bold text-sm transition-all ${
-              activeTab === 'global'
-                ? 'bg-emerald-500 text-black shadow-lg'
-                : 'text-gray-500 hover:text-white'
-            }`}
+            aria-pressed={activeTab === 'global'}
+            className={`relative flex items-center gap-2 px-6 py-2.5 rounded-xl font-bold text-sm transition-colors ${activeTab === 'global' ? 'on-accent' : 'text-gray-500'}`}
           >
-            <Globe className="w-4 h-4" /> Genel Sıralama
+            {activeTab === 'global' && <motion.span layoutId="lb-tab" aria-hidden className="absolute inset-0 rounded-xl bg-emerald-500 shadow-lg" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
+            <Globe className="relative w-4 h-4" /> <span className="relative">Genel Sıralama</span>
           </button>
           <button
             onClick={() => setActiveTab('friends')}
-            className={`flex items-center gap-2 px-6 py-2.5 rounded-xl font-bold text-sm transition-all ${
-              activeTab === 'friends'
-                ? 'bg-indigo-500 text-white shadow-lg'
-                : 'text-gray-500 hover:text-white'
-            }`}
+            aria-pressed={activeTab === 'friends'}
+            className={`relative flex items-center gap-2 px-6 py-2.5 rounded-xl font-bold text-sm transition-colors ${activeTab === 'friends' ? 'on-accent' : 'text-gray-500'}`}
           >
-            <Users className="w-4 h-4" /> Arkadaşlarım
+            {activeTab === 'friends' && <motion.span layoutId="lb-tab" aria-hidden className="absolute inset-0 rounded-xl bg-emerald-500 shadow-lg" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
+            <Users className="relative w-4 h-4" /> <span className="relative">Arkadaşlarım</span>
           </button>
         </div>
       </div>
@@ -480,7 +500,7 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
         return (
           <div key={duel.id} className={`relative w-full rounded-3xl p-6 overflow-hidden border mb-6 ${light ? 'bg-rose-50 border-rose-200' : 'bg-gradient-to-br from-rose-900/30 to-black/60 border-rose-500/20 shadow-2xl'}`}>
             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 opacity-10">
-              <Swords className="w-48 h-48 text-rose-500" />
+              <Swords className="swords-in w-48 h-48 text-rose-500" />
             </div>
             
             <div className="relative z-10 flex flex-col items-center">
@@ -490,27 +510,31 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
               
               <div className="flex items-center justify-between w-full max-w-lg mx-auto">
                 {/* Me */}
-                <div className="flex flex-col items-center gap-3">
+                <div className="duel-l flex flex-col items-center gap-3">
                   <div className={`w-16 h-16 rounded-2xl flex items-center justify-center font-black text-2xl shadow-lg border-2 ${result === 'win' ? 'bg-emerald-500 text-white border-emerald-400' : 'bg-zinc-800 text-white border-zinc-600'}`}>
                     Ben
                   </div>
-                  <div className="text-3xl font-black text-white">{myScore === null ? '—' : myScore.toLocaleString(LOCALE)}</div>
+                  <div className="text-3xl font-black text-white">{myScore === null ? '—' : <CountUp value={myScore} delay={300} />}</div>
                 </div>
 
                 {/* VS */}
                 <div className="flex flex-col items-center">
-                  <span className={`font-black text-2xl italic ${light ? 'text-rose-700' : 'text-rose-500'}`}>VS</span>
+                  <span className={`duel-vs font-black text-2xl italic ${light ? 'text-rose-700' : 'text-rose-500'}`}>VS</span>
                 </div>
 
                 {/* Opponent */}
-                <div className="flex flex-col items-center gap-3">
+                <div className="duel-r flex flex-col items-center gap-3">
                   <div className={`w-16 h-16 rounded-2xl flex items-center justify-center font-black text-2xl shadow-lg border-2 ${result === 'lose' ? 'bg-emerald-500 text-white border-emerald-400' : 'bg-zinc-800 text-white border-zinc-600'}`}>
                     {opponentName.charAt(0)}
                   </div>
-                  <div className="text-3xl font-black text-white">{opScore === null ? '—' : opScore.toLocaleString(LOCALE)}</div>
+                  <div className="text-3xl font-black text-white">{opScore === null ? '—' : <CountUp value={opScore} delay={300} />}</div>
                   <span data-i18n-skip className={`text-xs font-bold ${light ? 'text-zinc-700' : 'text-gray-400'}`}>{opponentName}</span>
                 </div>
               </div>
+              {/* Güç çubuğu: yalnızca iki tarafın da bugünkü puanı varken */}
+              {myScore !== null && opScore !== null && myScore + opScore > 0 && (
+                <div className="duel-bar mt-5 max-w-lg" aria-hidden><i style={{ transform: `scaleX(${myScore / (myScore + opScore)})` }} /></div>
+              )}
               <p className={`mt-4 text-[11px] text-center ${light ? 'text-zinc-700' : 'text-gray-400'}`}>Bugünkü puanlar canlı güncellenir. "—" bugün kayıt yok demek.</p>
               <button type="button" onClick={() => handleFinishDuel(duel.id, myScore, opScore)}
                 className={`mt-3 px-4 py-2 rounded-xl text-xs font-bold active:scale-95 ${light ? 'bg-zinc-900 text-zinc-50' : 'bg-white/10 text-white'}`}>
@@ -601,6 +625,7 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
 
       {/* LEADERBOARD TABLE */}
       <div className={`rounded-3xl border overflow-hidden ${theme === 'light' ? 'bg-white border-zinc-200' : 'bg-[#15181F] border-white/5'}`}>
+        {renderPodium(activeTab === 'global' ? globalUsers : friendsUsers)}
         <div className={`p-4 border-b flex items-center font-bold text-xs uppercase tracking-widest ${theme === 'light' ? 'border-zinc-200 text-zinc-500' : 'border-white/5 text-gray-500'}`}>
           <div className="w-16 text-center">Sıra</div>
           <div className="flex-1">Kullanıcı</div>

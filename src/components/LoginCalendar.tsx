@@ -78,7 +78,7 @@ export default function LoginCalendar({ theme = 'dark' }: { theme?: 'light' | 'd
           return (
             <div 
               key={dayNum} 
-              className={`aspect-square flex flex-col items-center justify-center rounded-xl relative transition-all ${
+              className={`day-pop aspect-square flex flex-col items-center justify-center rounded-xl relative ${
                 isLogged 
                   ? (theme === 'light' ? 'bg-emerald-100 text-emerald-700 font-bold' : 'bg-emerald-500/20 text-emerald-400 font-bold')
                   : (theme === 'light' ? 'bg-zinc-50 text-zinc-400' : 'bg-white/5 text-gray-400')

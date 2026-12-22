@@ -1,3 +1,4 @@
+import { flyFood } from '../utils/flyFood';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChefHat, Search, Plus, Trash2, X, Loader2, Link2 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -106,6 +107,7 @@ export default function RecipeBuilder({ onClose, onSaved }: { onClose: () => voi
     saveTemplate(r.n, [r.item]);
     if (alsoAdd) {
       setDailyLog(prev => ({ ...prev, foodLogs: [...prev.foodLogs, { ...r.item, id: `r_${Date.now().toString(36)}`, time: nowTime() }] }));
+      flyFood(r.item.calories);
     }
     tap('success');
     toast.success(alsoAdd ? `${r.n} kaydedildi ve bugüne 1 porsiyon eklendi` : `${r.n} şablonlara kaydedildi`);

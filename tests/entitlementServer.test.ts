@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { expiresFromDoc, PREMIUM_ACTIONS, hasPremium } from '../lib/ai/entitlement.ts';
-import { toEntitlement } from '../src/utils/entitlement.ts';
+import { premiumMoment, toEntitlement } from '../src/utils/entitlement.ts';
 
 const DAY = 86_400_000;
 const doc = (plan: string, startedIso: string, days: number) => ({
@@ -33,4 +33,11 @@ test('geçersiz kullanıcı kimliği premium sayılmaz', async () => {
   } finally {
     if (saved === undefined) delete process.env.FIREBASE_SERVICE_ACCOUNT; else process.env.FIREBASE_SERVICE_ACCOUNT = saved;
   }
+});
+
+test('premium kutlaması yalnızca haktan önce premium olmadığı bilinen telefonda çıkar', () => {
+  assert.equal(premiumMoment('0', true), true);
+  assert.equal(premiumMoment(null, true), false); // güncellemeden önce zaten premium
+  assert.equal(premiumMoment('1', true), false);
+  assert.equal(premiumMoment('0', false), false);
 });

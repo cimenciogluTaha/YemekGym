@@ -1,7 +1,8 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
 @import "tailwindcss";
 @import "./styles/sage.css";
 @import "./styles/trackers.css";
+@import "./styles/motion.css";
+@import "./styles/mascot.css";
 @import "./styles/checkin.css";
 @import "./styles/theme-switch.css";
 
@@ -95,8 +96,6 @@ body {
    yeniden hesaplanır ve takılmaya yol açar. Dokunmatik cihazlarda kapatıp zemini biraz koyulaştırıyoruz. */
 @media (pointer: coarse) {
   [class*="backdrop-blur"] { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-  .yg-header.bg-\[\#0A0B0E\]\/80 { background-color: rgb(10 11 14 / 0.97) !important; }
-  .yg-header.bg-\[\#EDF0EE\]\/80 { background-color: rgb(237 240 238 / 0.97) !important; }
 }
 
 /* Klavye açıkken alt menü gizlenir (main.tsx yg-kb sınıfını yönetir) */

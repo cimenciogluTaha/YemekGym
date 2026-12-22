@@ -220,10 +220,14 @@ export async function fetchToday(): Promise<HealthSnapshot> {
   };
 }
 
+/** Yeni saat verisi kaydedilince yayımlanır */
+export const HEALTH_EVENT = 'yemekgym:health';
+
 export function saveSnapshot(snapshot: HealthSnapshot, simulated: boolean) {
   localStorage.setItem(HEALTH_DATA_KEY, JSON.stringify(snapshot));
   const meta: HealthMeta = { syncedAt: new Date().toISOString(), simulated, platform: currentPlatform() };
   localStorage.setItem(HEALTH_META_KEY, JSON.stringify(meta));
+  window.dispatchEvent(new Event(HEALTH_EVENT));
 }
 
 export function loadSnapshot(): { data: HealthSnapshot | null; meta: HealthMeta | null } {

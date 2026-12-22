@@ -1,7 +1,7 @@
 // "Hold to Delete" mikro etkileşimi: basılı tuttukça kırmızı halka dolar ve düğme hafifçe titrer;
 // dolunca siler. Kısa dokunuşta "Silmek için basılı tut" ipucu çıkar — yanlışlıkla silmeyi önler.
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { AnimatePresence, m as motion, useAnimationFrame, useMotionValue, useTransform } from 'motion/react';
+import { AnimatePresence, m as motion, useMotionValue, useTransform } from 'motion/react';
 import { Check, Trash2 } from 'lucide-react';
 import { tap } from '../../utils/native';
 
@@ -21,10 +21,12 @@ export default function HoldToDelete({ onDelete, label = 'Sil' }: { onDelete: ()
   const hintTimer = useRef<any>(null);
   const lastStep = useRef(0);
 
-  useEffect(() => () => clearTimeout(hintTimer.current), []);
+  // Döngü yalnızca basılıyken (ve bırakınca halka boşalana dek) çalışır: listedeki her satır boşta pil harcamasın
+  const raf = useRef(0);
+  useEffect(() => () => { clearTimeout(hintTimer.current); cancelAnimationFrame(raf.current); }, []);
 
-  useAnimationFrame(() => {
-    if (done) return;
+  const frame = () => {
+    raf.current = 0;
     if (holding.current) {
       const p = Math.min(1, (performance.now() - startT.current) / HOLD_MS);
       progress.set(p);
@@ -35,11 +37,14 @@ export default function HoldToDelete({ onDelete, label = 'Sil' }: { onDelete: ()
         setDone(true);
         tap('warning');
         setTimeout(onDelete, 380);
+        return;
       }
-    } else if (progress.get() > 0) {
+    } else {
       progress.set(Math.max(0, progress.get() - 0.08)); // bırakınca geri boşal
+      if (progress.get() <= 0) return;
     }
-  });
+    raf.current = requestAnimationFrame(frame);
+  };
 
   const down = (e: PointerEvent) => {
     if (done) return;
@@ -47,6 +52,7 @@ export default function HoldToDelete({ onDelete, label = 'Sil' }: { onDelete: ()
     holding.current = true;
     lastStep.current = 0;
     startT.current = performance.now() - progress.get() * HOLD_MS;
+    if (!raf.current) raf.current = requestAnimationFrame(frame);
   };
   const up = () => {
     if (!holding.current) return;

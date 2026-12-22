@@ -74,3 +74,11 @@ async function boot() {
   );
 }
 boot();
+
+// Yazı tipi ekranı bekletmez: ilk çizimden sonra iner (yavaş internette açılış takılmasın), gelene kadar telefonun yazı tipi görünür
+{
+  const font = document.createElement('link');
+  font.rel = 'stylesheet';
+  font.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap';
+  requestAnimationFrame(() => setTimeout(() => document.head.append(font), 0));
+}

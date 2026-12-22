@@ -2,7 +2,7 @@
 // Model MakeHuman'dan (CC0) scripts/body/generate.py ile üretilir (body3d/human.bin, woman.bin); 28 kemikli iskeleti vardır.
 // Figür nefes alır; `demo` verilince tek figür o egzersizi yapar (body3d/moves.ts).
 // Pil için: ekranda değilken, uygulama arka plandayken ve bir süre dokunulmayınca çizim durur; "hareketi azalt" açıksa figür sabittir.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { fatigueScore, REGION_BY_ID, type RegionId, type LoadMap } from '../utils/bodyRegions';
@@ -29,6 +29,10 @@ export interface Body3DProps {
   onCloseDemo?: () => void;
   /** Hareketin saati (sn): canlı seansta sayaçla aynı tempo. Eksi değerde başlangıç duruşu, null iken serbest döngü */
   clock?: () => number | null;
+  /** Model yüklenip çizilince bir kez çağrılır */
+  onReady?: () => void;
+  /** Figürün o anki görüntüsünü (saydam zemin) veren işlev buraya konur */
+  captureRef?: RefObject<(() => HTMLCanvasElement | null) | null>;
 }
 
 const GAP = 0.44; // iki figürün merkezden uzaklığı (m)
@@ -36,11 +40,11 @@ const VOLUME_COLOR = { low: 0x5b9cf0, ideal: 0xa3e635, high: 0xc084fc } as const
 const MAX_ZOOM = 2.6;
 const HELPER = 0x5b9cf0; // hareket gösteriminde yardımcı kas
 const FRAME_MS = 31; // ~30 kare/sn
-const REST_AFTER_MS = 40_000; // dokunulmazsa bekleme hareketi durur
+const REST_AFTER_MS = 15_000; // dokunulmazsa bekleme hareketi durur
 type Demo = Body3DProps['demo'];
 type PaintArgs = [selected: Set<RegionId>, load: LoadMap, mode: 'fatigue' | 'volume', volume: Partial<Record<RegionId, number>>];
 
-export default function Body3D({ sex = 'man', selected, load, mode = 'fatigue', volume = {}, onToggle, onError, demo = null, onCloseDemo, clock }: Body3DProps) {
+export default function Body3D({ sex = 'man', selected, load, mode = 'fatigue', volume = {}, onToggle, onError, demo = null, onCloseDemo, clock, onReady, captureRef }: Body3DProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const api = useRef<{ paint: (...a: PaintArgs) => void; resetZoom: () => void; show: (d: Demo) => void } | null>(null);
   const [label, setLabel] = useState<{ text: string; x: number; y: number; key: number } | null>(null);
@@ -146,21 +150,21 @@ export default function Body3D({ sex = 'man', selected, load, mode = 'fatigue', 
     };
 
     // Tek çizim döngüsü: hareket varken ~30 kare/sn, yoksa yalnızca istenince
-    let raf = 0, last = 0, dirty = false, onScreen = true, lastTouch = performance.now(), spin: { from: number; to: number; t0: number } | null = null;
+    let raf = 0, timer = 0, last = 0, onScreen = true, lastTouch = performance.now(), spin: { from: number; to: number; t0: number } | null = null;
     const moving = (now: number) => blend < 1 || !!spin || (!reduce.matches && (!!move || now - lastTouch < REST_AFTER_MS));
     const frame = (now: number) => {
       raf = 0;
       if (disposed || !onScreen || document.hidden) return;
-      const animate = moving(now);
-      if (animate && !dirty && now - last < FRAME_MS - 4) { raf = requestAnimationFrame(frame); return; }
+      const began = performance.now(), animate = moving(now);
       if (blend < 1) blend = Math.min(1, blend + Math.min(60, now - last) / 700);
       if (spin) { const k = Math.min(1, (now - spin.t0) / 550); rot = spin.from + (spin.to - spin.from) * (1 - Math.pow(1 - k, 3)); if (k === 1) { rot = 0; spin = null; } }
-      last = now; dirty = false;
+      last = now;
       pose(now);
       renderer.render(scene, camera);
-      if (animate) raf = requestAnimationFrame(frame);
+      // Ara karelerde (60/120 Hz) hiç uyanmadan bekler
+      if (animate) timer = window.setTimeout(() => { timer = 0; if (!raf) raf = requestAnimationFrame(frame); }, Math.max(0, FRAME_MS - 10 - (performance.now() - began)));
     };
-    const render = () => { dirty = true; if (!raf) raf = requestAnimationFrame(frame); };
+    const render = () => { clearTimeout(timer); if (!raf) raf = requestAnimationFrame(frame); };
     const wake = () => { lastTouch = performance.now(); render(); };
     const io = new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; if (onScreen) wake(); });
     io.observe(host);
@@ -351,12 +355,23 @@ export default function Body3D({ sex = 'man', selected, load, mode = 'fatigue', 
       back.add(a.mesh());
       if (pending) { pending(); pending = null; }
       if (wanted) show(wanted); else wake();
+      if (captureRef) captureRef.current = () => {
+        // Çizim tamponu saklanmadığı için aynı anda çizip kopyalanır
+        renderer.render(scene, camera);
+        const src = renderer.domElement, c = document.createElement('canvas');
+        c.width = src.width; c.height = src.height;
+        c.getContext('2d')?.drawImage(src, 0, 0);
+        return c;
+      };
+      onReady?.();
     }).catch(() => onError?.());
 
     return () => {
       api.current = null;
+      if (captureRef) captureRef.current = null;
       disposed = true;
       cancelAnimationFrame(raf);
+      clearTimeout(timer);
       clearTimeout(pulseTimer);
       ro.disconnect();
       io.disconnect();

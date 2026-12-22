@@ -52,12 +52,12 @@ export function Paywall({ onClose }: { onClose: () => void }) {
   // Satın alma açılana dek tek yol davet kodu: alan doğrudan görünür
   const [showCode, setShowCode] = useState(!BILLING_ENABLED);
 
-  const run = async (fn: () => Promise<unknown>, success: string) => {
+  const run = async (fn: () => Promise<unknown>, success?: string) => {
     if (busy) return;
     setBusy(true);
     try {
       await fn();
-      toast.success(success);
+      if (success) toast.success(success);
       onClose();
     } catch (e: any) {
       toast.error(e?.message || 'Bir hata oluştu.');
@@ -106,7 +106,7 @@ export function Paywall({ onClose }: { onClose: () => void }) {
         {showCode ? (
           <form
             className="flex gap-2"
-            onSubmit={(e) => { e.preventDefault(); run(async () => { const d = await redeemInviteCode(code); return d; }, '🎁 Davet kodu kabul edildi, Premium açıldı!'); }}
+            onSubmit={(e) => { e.preventDefault(); run(() => redeemInviteCode(code)); /* sonucu PremiumWelcome kutlar */ }}
           >
             <input
               value={code}

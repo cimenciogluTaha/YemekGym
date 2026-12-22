@@ -4,6 +4,7 @@ import {
   CalendarDays, RefreshCw, Utensils, Dumbbell, Plus, Check, ShoppingCart, Copy, Lightbulb, Watch, AlertCircle,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { m as motion } from 'motion/react';
 import { callAI } from '../utils/aiClient';
 import { getPlanLocal, savePlan, syncPlan, type SavedPlan, type WeeklyPlan, type PlanMeal } from '../utils/userData';
 import { addToList, readJSON, writeJSON, SHOPPING_KEY, type ShoppingItem } from '../utils/pantry';
@@ -34,6 +35,7 @@ const SETTINGS_KEY = 'vitacore_plan_settings';
 export default function WeeklyPlanTab({ onAddFoods, onLogWorkout, calorieGoal, onWeightUpdated, onApplyCalorieGoal, onShowMove }: WeeklyPlanTabProps) {
   const [saved, setSaved] = useState<SavedPlan | null>(() => getPlanLocal());
   const [selectedDay, setSelectedDay] = useState(todayName());
+  const [dir, setDir] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [settings, setSettings] = useState(() => {
@@ -255,19 +257,21 @@ export default function WeeklyPlanTab({ onAddFoods, onLogWorkout, calorieGoal, o
               return (
                 <button
                   key={d.day}
-                  onClick={() => setSelectedDay(d.day)}
-                  className={`shrink-0 px-3 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
-                    selectedDay === d.day ? 'bg-emerald-500 text-black border-emerald-500' : 'bg-[#15181F] text-gray-300 border-white/5 hover:border-emerald-500/30'
+                  onClick={() => { setDir(plan.days.indexOf(d) < plan.days.indexOf(day) ? -1 : 1); setSelectedDay(d.day); }}
+                  aria-pressed={selectedDay === d.day}
+                  className={`relative shrink-0 px-3 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+                    selectedDay === d.day ? 'on-accent border-emerald-500' : 'bg-[#15181F] text-gray-300 border-white/5 hover:border-emerald-500/30'
                   }`}
                 >
-                  {DAY_SHORT[d.day] ?? d.day.slice(0, 3)}{isToday ? ' •' : ''} {done ? '✓' : ''}
-                  <span className="block text-[9px] font-semibold opacity-70 max-w-[90px] truncate">{d.focus}</span>
+                  {selectedDay === d.day && <motion.span layoutId="plan-day" aria-hidden className="absolute inset-0 rounded-[11px] bg-emerald-500" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
+                  <span className="relative">{DAY_SHORT[d.day] ?? d.day.slice(0, 3)}{isToday ? ' •' : ''} {done ? '✓' : ''}</span>
+                  <span className="relative block text-[9px] font-semibold opacity-70 max-w-[90px] truncate">{d.focus}</span>
                 </button>
               );
             })}
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div key={day.day} data-dir={dir} className="step-in grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Öğünler */}
             <div className="bg-[#15181F] p-5 rounded-3xl border border-white/5 space-y-3">
               <h3 className="text-xs uppercase tracking-widest text-gray-400 font-semibold flex items-center justify-between">

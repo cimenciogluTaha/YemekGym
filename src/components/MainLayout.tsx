@@ -12,7 +12,7 @@ import { tap, listenShortcuts, updateWidget, takeWidgetWater } from '../utils/na
 import { initPush, clearPushToken } from '../utils/push';
 import { App as CapApp } from '@capacitor/app';
 import { useMobileGestures } from '../hooks/useMobileGestures';
-import { pullLogs, readLog, streak as logStreak } from '../utils/logStore';
+import { mergeDay, pullLogs, readLog, streak as logStreak } from '../utils/logStore';
 import WatchMove from './WatchMove';
 import { syncProfile } from '../utils/figureSex';
 import { PRELOADED_RECIPES, PRELOADED_WORKOUTS_LIST } from '../data';
@@ -25,6 +25,7 @@ import { doc as fsDoc, getDoc as fsGetDoc, setDoc as fsSetDoc } from 'firebase/f
 import { onboardedKey } from '../utils/onboarded';
 import { useBackClose, listenBackButton } from '../utils/backButton';
 import UpdateBanner from './UpdateBanner';
+import PremiumWelcomeWatcher from './PremiumWelcome';
 import toast from 'react-hot-toast';
 import LiquidNav from './LiquidNav';
 import ThemeSwitch from './micro/ThemeSwitch';
@@ -36,11 +37,14 @@ import { hasValidConsent } from '../utils/account';
 // Modular Healthy living child tabs
 import { recordSession, readLifts, readSetLog, STRENGTH_KEY, SET_LOG_KEY } from '../utils/training';
 import { markWorked } from '../utils/bodyRegions';
+import { summarize, type SessionSummary } from '../utils/sessionSummary';
 import DailySupplements from './DailySupplements';
 
 // Ekstra modüller
 import WaterTracker from './WaterTracker';
 import MacroVessels from './MacroVessels';
+import CalorieRing from './CalorieRing';
+import { flyFood } from '../utils/flyFood';
 import StepsTracker from './StepsTracker';
 import { macrosFor, type MacroGoals } from '../utils/planAdjust';
 import DeviceSync from './DeviceSync';
@@ -65,6 +69,7 @@ const Auth = lazy(() => import('./Auth'));
 const Onboarding = lazy(() => import('./Onboarding'));
 const ConsentGate = lazy(() => import('./ConsentGate'));
 const ActiveWorkoutSession = lazy(() => import('./ActiveWorkoutSession'));
+const WorkoutFinish = lazy(() => import('./WorkoutFinish'));
 const WeeklyPlanTab = lazy(() => import('./WeeklyPlanTab'));
 const ProfileTab = lazy(() => import('./ProfileTab'));
 const LeaderboardTab = lazy(() => import('./LeaderboardTab'));
@@ -223,7 +228,7 @@ export default function MainLayout() {
         try {
           const changed = await pullLogs(uid, 14);
           const today = dailyLog.date;
-          if (changed.includes(today)) { const f = readLog(today); if (f) setDailyLog(prev => ({ ...prev, ...f })); }
+          if (changed.includes(today)) { const f = readLog(today); if (f) setDailyLog(prev => mergeDay(prev, f)); }
         } catch { /* çevrimdışı */ }
       }
       await new Promise(r => setTimeout(r, 600));
@@ -420,6 +425,7 @@ export default function MainLayout() {
   const [selectedRecipe, setSelectedRecipe] = useState<Recipe | null>(recipesList[0] || null);
   const [selectedWorkout, setSelectedWorkout] = useState<Workout | null>(PRELOADED_WORKOUTS_LIST[0] || null);
   const [activeWorkoutSession, setActiveWorkoutSession] = useState<Workout | null>(null);
+  const [finished, setFinished] = useState<SessionSummary | null>(null);
 
   // Active custom filtered muscle group for preset workouts browser
   // Program ya da koçtaki "izle": antrenman sekmesindeki figür o hareketi yapar
@@ -619,6 +625,7 @@ export default function MainLayout() {
       ...prev,
       foodLogs: [logItem, ...prev.foodLogs]
     }));
+    flyFood(calories);
   };
 
   const handleAddParsedFoods = (foods: any[]) => {
@@ -637,6 +644,7 @@ export default function MainLayout() {
       ...prev,
       foodLogs: [...cleanFoods, ...prev.foodLogs]
     }));
+    flyFood(cleanFoods.reduce((sum, f) => sum + (Number(f.calories) || 0), 0));
   };
 
   const handleRemoveFoods = (ids: string[]) => {
@@ -680,6 +688,7 @@ export default function MainLayout() {
       foodLogs: [logItem, ...prev.foodLogs]
     }));
 
+    flyFood(recipe.calories);
     triggerNotification(`🍽️ Tabak hazır! "${recipe.recipeName}" (${recipe.calories} kcal) günlüğe kaydedildi.`);
   };
 
@@ -786,21 +795,6 @@ export default function MainLayout() {
     window.addEventListener(RAMADAN_EVENT, on);
     return () => window.removeEventListener(RAMADAN_EVENT, on);
   }, []);
-  const caloriesRemaining = Math.max(0, effectiveCalorieGoal - totalCaloriesEarned);
-  // Kalori hedefine bu eklemeyle ulaşıldıysa (hedefin %95–110'u) halka bir kez parlar
-  const ringRef = useRef<SVGSVGElement>(null);
-  const prevEaten = useRef(totalCaloriesEarned);
-  useEffect(() => {
-    const before = prevEaten.current; prevEaten.current = totalCaloriesEarned;
-    const lo = effectiveCalorieGoal * 0.95, hi = effectiveCalorieGoal * 1.1;
-    if (effectiveCalorieGoal > 0 && before < lo && totalCaloriesEarned >= lo && totalCaloriesEarned <= hi && ringRef.current) {
-      const el = ringRef.current;
-      el.classList.remove('ring-hit'); void el.getBoundingClientRect(); el.classList.add('ring-hit');
-      tap('success');
-      toast.success(t('Günlük kalori hedefine ulaştın.'), { id: 'kcal-goal' });
-    }
-  }, [totalCaloriesEarned, effectiveCalorieGoal]);
-  const calorieProgressPercentage = Math.min(100, Math.round((totalCaloriesEarned / effectiveCalorieGoal) * 100));
 
   // Akıllı hatırlatmalar: protein açığı ve adım durumuna göre akşam bildirimlerini güncelle
   const [remindersVersion, setRemindersVersion] = useState(0);
@@ -864,10 +858,6 @@ export default function MainLayout() {
     return () => clearTimeout(t);
   }, [dailyLog, userName, wearableActive, sensorSteps]);
 
-  // SVG dash offset calculation
-  const circleRadius = 58;
-  const circumference = 2 * Math.PI * circleRadius; // approx 364
-  const strokeDashoffset = circumference - (calorieProgressPercentage / 100) * circumference;
 
   const getNavTabClass = (tabId: ActiveTab) => {
     const isActive = activeTab === tabId;
@@ -1033,8 +1023,8 @@ export default function MainLayout() {
       {/* ÜST BAŞLIK */}
       <header
         style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 16px)' }}
-        className={`yg-header sticky top-0 z-40 shrink-0 pb-3 backdrop-blur-xl transition-colors duration-200 ${
-          theme === 'light' ? 'bg-[#EDF0EE]/80' : 'bg-[#0A0B0E]/80 border-b border-white/5'
+        className={`yg-header sticky top-0 z-40 shrink-0 pb-3 transition-colors duration-200 ${
+          theme === 'light' ? 'bg-[#EDF0EE]/97' : 'bg-[#0A0B0E]/97 border-b border-white/5'
         }`}
       >
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 md:pl-28 md:pr-8 flex items-center justify-between gap-3">
@@ -1189,16 +1179,7 @@ export default function MainLayout() {
                   <Flame className="w-4 h-4 text-orange-500" /> Günlük Kalori Durumu
                 </h3>
 
-                <div className="relative flex items-center justify-center">
-                  <svg ref={ringRef} onAnimationEnd={(e) => e.currentTarget.classList.remove('ring-hit')} className="w-40 h-40 transform -rotate-90">
-                    <circle cx="80" cy="80" r="74" stroke="currentColor" strokeWidth="6" fill="transparent" className="text-gray-800" />
-                    <circle cx="80" cy="80" r="74" stroke="currentColor" strokeWidth="8" fill="transparent" strokeDasharray={circumference * 1.3} strokeDashoffset={strokeDashoffset * 1.3} className="text-emerald-500 transition-all duration-700" />
-                  </svg>
-                  <div className="absolute inset-0 flex flex-col items-center justify-center">
-                    <span className="text-3xl font-extrabold tracking-tight text-white">{caloriesRemaining}</span>
-                    <span className="text-[10px] text-gray-500 uppercase font-bold tracking-widest">Kcal Kaldı</span>
-                  </div>
-                </div>
+                <CalorieRing eaten={totalCaloriesEarned} goal={effectiveCalorieGoal} onGoal={() => toast.success(t('Günlük kalori hedefine ulaştın.'), { id: 'kcal-goal' })} />
 
                 <div className="w-full mt-6 grid grid-cols-3 gap-2 text-center bg-black/20 p-3 rounded-2xl">
                   <div>
@@ -1342,7 +1323,7 @@ export default function MainLayout() {
                 <div className="mt-6 flex flex-wrap gap-3 items-center justify-between bg-emerald-500/5 p-4 rounded-2xl border border-emerald-500/10">
                   <div className="flex items-center gap-2">
                     <Info className="w-4 h-4 text-emerald-400 shrink-0" />
-                    <p className="text-xs text-gray-300">Net Kalori Dengesi: <b className="text-white">{(totalCaloriesEarned - totalCaloriesBurned)} kcal</b>{' · '}{caloriesRemaining > 0 ? t('hedefe {n} kcal kaldı', { n: caloriesRemaining }) : t('hedefe ulaştın')}</p>
+                    <p className="text-xs text-gray-300">Net Kalori Dengesi: <b className="text-white">{(totalCaloriesEarned - totalCaloriesBurned)} kcal</b>{' · '}{effectiveCalorieGoal > totalCaloriesEarned ? t('hedefe {n} kcal kaldı', { n: effectiveCalorieGoal - totalCaloriesEarned }) : t('hedefe ulaştın')}</p>
                   </div>
                   <button 
                     type="button"
@@ -1569,7 +1550,7 @@ export default function MainLayout() {
                       </div>
                     ) : (
                       <div className="bg-[#15181F]/40 p-10 rounded-3xl border border-white/5 text-center flex flex-col items-center justify-center py-20">
-                        <div className="w-12 h-12 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-400 mb-3 animate-pulse">
+                        <div className="w-12 h-12 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-400 mb-3 animate-pulse pulse-few">
                           <ChefHat className="w-6 h-6" />
                         </div>
                         <h4 className="text-sm font-bold text-white font-display">Yemek Seçilmedi veya Üretilmedi</h4>
@@ -1662,7 +1643,6 @@ export default function MainLayout() {
                     localStorage.setItem(SET_LOG_KEY, JSON.stringify(res.setLog));
                   } catch { /* depolama dolu: seans süresi yine de kaydedilir */ }
                   if (res.regions.length) markWorked(res.regions);
-                  res.prs.forEach((pr) => toast.success(`🏆 Yeni rekor: ${pr.exercise} ${pr.kg} kg × ${pr.reps}`, { duration: 5000 }));
                   const timeNow = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
                   const logItem: ExerciseLogItem = {
                     id: Date.now().toString(),
@@ -1676,7 +1656,7 @@ export default function MainLayout() {
                     exerciseLogs: [logItem, ...prev.exerciseLogs]
                   }));
                   setActiveWorkoutSession(null);
-                  triggerNotification(`🎉 Harika! Spor antrenmanınız kaydedildi: ${elapsedMin} dk, ${caloriesBurned} Kcal.`);
+                  setFinished(summarize(activeWorkoutSession, elapsedMin, sets, res.prs));
                 }}
                 onCancel={() => {
                   setActiveWorkoutSession(null);
@@ -2063,6 +2043,7 @@ export default function MainLayout() {
                   ...prev,
                   foodLogs: [...prev.foodLogs, newItem]
                 }));
+                flyFood(food.calories);
                 triggerNotification(`🟢 Barkodlu gıda başarıyla eklendi: ${food.name}`);
               }}
             />
@@ -2113,6 +2094,9 @@ export default function MainLayout() {
           }}
         />
       </nav>
+
+      <PremiumWelcomeWatcher onExplore={() => { setMoreOpen(false); goTab('premium'); }} />
+      {finished && <Suspense fallback={null}><WorkoutFinish summary={finished} onClose={() => setFinished(null)} /></Suspense>}
 
       {/* MOBİL "DAHA FAZLA" ALT SAYFASI */}
       <AnimatePresence>

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { Flame, Droplets, Beef, Footprints, NotebookPen, Zap, RotateCcw, Plus, CalendarCheck2, Loader2, Award, Lock, Share2, BookmarkPlus, X, ChefHat, MessageCircle } from 'lucide-react';
+import { Flame, Droplets, Beef, Footprints, Zap, RotateCcw, Plus, CalendarCheck2, Loader2, Award, Lock, Share2, BookmarkPlus, X, ChefHat, MessageCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { readAnalysis, type TrendAnalysis } from '../utils/trendAnalysis';
 import { useNutrition } from '../contexts/NutritionContext';
@@ -15,7 +15,9 @@ const RecipeBuilder = lazy(() => import('./RecipeBuilder'));
 import { getTemplates, saveTemplate, deleteTemplate, templateKcal, type MealTemplate } from '../utils/mealTemplates';
 import { LOCALE, t } from '../i18n';
 import Skeleton from './micro/Skeleton';
-import { useCountUp } from './Liquid';
+import CountUp from './CountUp';
+import StreakFlame from './StreakFlame';
+import { flyFood } from '../utils/flyFood';
 
 const nowTime = () => new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
 
@@ -43,7 +45,6 @@ export function StreaksCard() {
   }, [data]);
 
   const items = [
-    { label: 'Kayıt serisi', icon: NotebookPen, s: data.logged, tint: 'bg-[#DCE8DE] text-[#2E5B43]' },
     { label: 'Su hedefi', icon: Droplets, s: data.water, tint: 'bg-[#DDEBF2] text-[#1F6E96]' },
     { label: 'Protein', icon: Beef, s: data.protein, tint: 'bg-[#F6E7D4] text-[#B4641C]' },
     { label: 'Adım', icon: Footprints, s: data.steps, tint: 'bg-[#E7E1F5] text-[#6D4FC2]' },
@@ -63,14 +64,15 @@ export function StreaksCard() {
         <span className="text-[11px] font-bold text-gray-400">{unlocked}/{data.badges.length} rozet</span>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+      <StreakFlame days={data.logged.count} today={data.logged.today} protectedDays={data.logged.protected} />
+
+      <div className="grid grid-cols-3 gap-2.5">
         {items.map(it => (
           <div key={it.label} className="bg-[#0E1116] border border-white/5 rounded-2xl p-3 flex flex-col gap-2">
             <span className={`w-8 h-8 rounded-full flex items-center justify-center ${it.tint}`}><it.icon className="w-4 h-4" /></span>
             <div>
               <p className="text-2xl font-extrabold text-white leading-none"><CountUp value={it.s.count} /><span className="text-xs font-semibold text-gray-500 ml-1">gün</span></p>
               <p className="text-[11px] text-gray-400 mt-1">{it.label}{it.s.today ? ' · bugün ✓' : ''}</p>
-              {it.s.protected > 0 && <p className="text-[10px] text-sky-400 mt-0.5" title="7 günde 1 kaçırılan gün seriyi bozmaz">🛡️ {t('{n} koruma kullanıldı', { n: it.s.protected })}</p>}
             </div>
           </div>
         ))}
@@ -103,11 +105,6 @@ export function StreaksCard() {
   );
 }
 
-/** Sayı ilk görünüşte 0'dan yükselir */
-function CountUp({ value }: { value: number }) {
-  return <>{useCountUp(value)}</>;
-}
-
 // ─── Hızlı ekleme: sık yenenler ve dünkü öğünler ─────────────────
 export function QuickAddCard() {
   const { dailyLog, setDailyLog } = useNutrition();
@@ -124,6 +121,7 @@ export function QuickAddCard() {
       ...prev,
       foodLogs: [...prev.foodLogs, ...t.items.map((f, i) => ({ ...f, id: `t_${Date.now().toString(36)}_${i}`, time }))],
     }));
+    flyFood(templateKcal(t));
     tap('success');
     toast.success(`${t.name} eklendi (${templateKcal(t)} kcal)`);
   };
@@ -149,7 +147,7 @@ export function QuickAddCard() {
         ...(f.micros ? { micros: f.micros } : {}),
       }],
     }));
-    tap('light');
+    flyFood(f.calories);
     toast.success(`${f.name} eklendi (${f.calories} kcal)`);
   };
 
@@ -160,6 +158,7 @@ export function QuickAddCard() {
       ...prev,
       foodLogs: [...prev.foodLogs, ...yesterday.map((f, i) => ({ ...f, id: `y_${Date.now().toString(36)}_${i}`, time: t }))],
     }));
+    flyFood(yesterday.reduce((sum, f) => sum + (Number(f.calories) || 0), 0));
     tap('success');
     toast.success(`Dünkü ${yesterday.length} öğün eklendi`);
   };

@@ -56,6 +56,10 @@ export default function ActiveWorkoutSession({ workout, onComplete, onCancel, tr
   const [pauseStart, setPauseStart] = useState<number | null>(draft?.pauseStart ?? null);
   const [restDur, setRestDur] = useState(() => Number(localStorage.getItem('yemekgym_rest_sec')) || 90);
   const [restEnd, setRestEnd] = useState<number | null>(draft?.restEnd ?? null);
+  const [restTotal, setRestTotal] = useState(restDur); // halkanın tamamı
+  const lastIdx = useRef(draft?.idx ?? 0);
+  const dir = idx < lastIdx.current ? -1 : 1;
+  useEffect(() => { lastIdx.current = idx; }, [idx]);
   useEffect(() => { drafts.set(workout, { rows, idx, startedAt, pausedMs, pauseStart, restEnd }); }, [workout, rows, idx, startedAt, pausedMs, pauseStart, restEnd]);
   const [now, setNow] = useState(Date.now());
   const [confirmCancel, setConfirmCancel] = useState(false);
@@ -120,6 +124,7 @@ export default function ActiveWorkoutSession({ workout, onComplete, onCancel, tr
     ended.current = false;
     warned.current = sec <= REST_WARN_SEC + 5; // kısa dinlenmede uyarı gereksiz
     setRestEnd(at);
+    setRestTotal(sec);
     scheduleRestEnd(at, workout.exercises[idx]?.name);
   };
   const skipRest = () => { setRestEnd(null); cancelRestEnd(); };
@@ -214,12 +219,15 @@ export default function ActiveWorkoutSession({ workout, onComplete, onCancel, tr
       {/* Dinlenme sayacı */}
       {restEnd ? (
         <div className="mt-3 p-3 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-between" aria-live="polite">
-          <div className="flex items-center gap-2">
-            <Coffee className="w-5 h-5 text-amber-400" aria-hidden />
-            <div>
-              <p className="text-[11px] text-gray-300 font-semibold">Dinlenme</p>
-              <p className="text-2xl font-black font-mono text-amber-400 tabular-nums">{fmt(restLeft)}</p>
+          <div className="flex items-center gap-3">
+            <div className="rest-ring" data-soon={restLeft <= 3 || undefined}>
+              <svg viewBox="0 0 72 72" aria-hidden>
+                <circle className="track" cx="36" cy="36" r="32" />
+                <circle className="left" cx="36" cy="36" r="32" pathLength={100} strokeDasharray="100 100" strokeDashoffset={100 * (1 - Math.min(1, Math.max(0, (restEnd - now) / 1000 / restTotal)))} />
+              </svg>
+              <span className="text-lg font-black text-amber-400 tabular-nums">{fmt(restLeft)}</span>
             </div>
+            <p className="text-sm text-gray-300 font-semibold">Dinlenme</p>
           </div>
           <div className="flex gap-2">
             <button type="button" onClick={() => startRest(restLeft + 15)} className="px-3 min-h-[40px] rounded-xl bg-white/5 text-gray-200 text-xs font-bold">+15 sn</button>
@@ -241,7 +249,7 @@ export default function ActiveWorkoutSession({ workout, onComplete, onCancel, tr
       {/* Aktif hareket */}
       <div className="mt-4 p-4 rounded-2xl bg-[#181C25] border border-white/5">
         <span className="text-[10px] text-gray-500 font-bold">Hareket {idx + 1}/{workout.exercises.length}</span>
-        <h4 className="text-xl font-black text-white leading-snug">{ex.name}</h4>
+        <h4 key={idx} data-dir={dir} className="step-in text-xl font-black text-white leading-snug">{ex.name}</h4>
         <span className="text-xs text-emerald-400 font-bold">Hedef: {ex.setsReps}</span>
         {ex.instructions && <p className="text-xs text-gray-400 mt-2 leading-relaxed">{ex.instructions}</p>}
         {p.note && (
@@ -255,12 +263,12 @@ export default function ActiveWorkoutSession({ workout, onComplete, onCancel, tr
         })()}
 
         {/* Set satırları */}
-        <div className="mt-3 space-y-2">
+        <div key={`sets-${idx}`} data-dir={dir} className="step-in mt-3 space-y-2">
           <div className={`grid gap-2 text-[10px] font-bold text-gray-500 uppercase px-1 ${cols}`}>
             <span>Set</span>{p.weighted && <span className="text-center">kg</span>}<span className="text-center">{p.timed ? 'Süre' : 'Tekrar'}</span><span />
           </div>
           {rows[idx].map((r, s) => (
-            <div key={s} className={`grid gap-2 items-center ${cols}`}>
+            <div key={s} data-just={(r.done && now - r.t < 900) || undefined} className={`set-row grid gap-2 items-center ${cols}`}>
               <span className="text-sm font-black text-gray-400 text-center">{s + 1}</span>
               {p.weighted && (
                 <input inputMode="decimal" aria-label={`Set ${s + 1} ağırlık (kg)`} value={r.kg} disabled={r.done} placeholder="kg"
@@ -273,7 +281,7 @@ export default function ActiveWorkoutSession({ workout, onComplete, onCancel, tr
                   onChange={(e) => setRow(idx, s, { reps: e.target.value.replace(/\D/g, '').slice(0, 3) })} className={input} />
               )}
               <button type="button" onClick={() => completeSet(idx, s)} aria-pressed={r.done} aria-label={r.done ? `Set ${s + 1} tamamlandı, geri al` : `Set ${s + 1} tamamla`}
-                className={`w-12 h-11 rounded-xl flex items-center justify-center ${r.done ? 'bg-emerald-500 text-black' : 'bg-white/5 text-gray-300 border border-white/10'}`}>
+                className={`w-12 h-11 rounded-xl flex items-center justify-center ${r.done && now - r.t < 900 ? 'set-pop ' : ''}${r.done ? 'bg-emerald-500 text-black' : 'bg-white/5 text-gray-300 border border-white/10'}`}>
                 <Check className="w-5 h-5" />
               </button>
             </div>

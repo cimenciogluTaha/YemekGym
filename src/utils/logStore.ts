@@ -250,6 +250,15 @@ export async function pushLog(uid: string, log: DailyLog): Promise<void> {
   await setDoc(doc(db, 'users', uid, 'logs', log.date), { ...cleanLog(log), updatedAt: Date.now() });
 }
 
+/** Buluttan gelen günü ekrandakiyle birleştirir: indirme sürerken eklenen öğün kaybolmaz. */
+export const mergeDay = (shown: DailyLog, cloud: DailyLog): DailyLog => ({
+  ...shown, ...cloud,
+  foodLogs: byId(cloud.foodLogs, shown.foodLogs),
+  exerciseLogs: byId(cloud.exerciseLogs, shown.exerciseLogs),
+  waterConsumed: Math.max(shown.waterConsumed || 0, cloud.waterConsumed || 0),
+  stepsCount: Math.max(shown.stepsCount || 0, cloud.stepsCount || 0),
+});
+
 const byId = <T extends { id: string }>(a: T[] = [], b: T[] = []) => {
   const seen = new Set(a.map((x) => x.id));
   return [...a, ...b.filter((x) => !seen.has(x.id))];

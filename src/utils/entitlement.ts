@@ -32,6 +32,9 @@ export function genInviteCode(len = 12, rand: (n: Uint32Array) => Uint32Array = 
   return out.join('');
 }
 
+/** Kutlama anı: bu kullanıcı bu telefonda en son premium değildi ('0'), şimdi premium. Hiç kayıt yoksa (null) gösterilmez. */
+export const premiumMoment = (seen: string | null, isPremium: boolean): boolean => seen === '0' && isPremium;
+
 /** Hak belgesinin okunur durumu. */
 export function describeEntitlement(data: any, now = Date.now()): { label: string; active: boolean; daysLeft: number } {
   const e = toEntitlement(data);
