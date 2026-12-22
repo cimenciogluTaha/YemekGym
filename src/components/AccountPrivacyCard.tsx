@@ -7,6 +7,7 @@ import { KVKK_URL, PRIVACY_URL, deleteAccountAndData } from '../utils/account';
 import { auth } from '../firebase';
 import { pullLogs } from '../utils/logStore';
 import { readWeights } from '../utils/weightLog';
+import { PARTS, readMeasures } from '../utils/measurements';
 import { CSV_HEADER, allLogs, buildCsv } from '../utils/exportData';
 import { isShareCancel, shareFile } from '../utils/shareFile';
 
@@ -23,7 +24,8 @@ export default function AccountPrivacyCard() {
       const uid = auth.currentUser?.uid;
       if (uid) await pullLogs(uid, 365).catch(() => { /* çevrimdışı: cihazdakiler */ });
       const weights = readWeights().filter((w) => w.iso && Number.isFinite(w.weight)).map((w) => ({ iso: w.iso!, kg: w.weight }));
-      const csv = buildCsv(allLogs(), weights, CSV_HEADER.map((h) => t(h)), { food: t('Öğün'), exercise: t('Egzersiz'), day: t('Gün'), weight: t('Tartı') });
+      const csv = buildCsv(allLogs(), weights, CSV_HEADER.map((h) => t(h)), { food: t('Öğün'), exercise: t('Egzersiz'), day: t('Gün'), weight: t('Tartı') },
+        readMeasures().map((m) => ({ iso: m.iso, text: PARTS.flatMap((p) => (m.v[p.id] != null ? [`${t(p.name)} ${m.v[p.id]} cm`] : [])).join(', ') })), t('Ölçü'));
       const d = new Date();
       const name = `yemekgym-kayitlar-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.csv`;
       await shareFile(name, new TextEncoder().encode(csv), 'text/csv', t('YemekGym kayıtlarım'));

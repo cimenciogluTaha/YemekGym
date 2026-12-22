@@ -125,6 +125,10 @@ export function computeBadges(): BadgeDef[] {
 }
 
 const SEEN_KEY = 'vitacore_badges_seen';
+/** Bugüne kadar açılmış rozetler: seri bozulsa da kazanılan kıyafet geri alınmaz */
+export function seenBadges(): string[] {
+  try { const v = JSON.parse(localStorage.getItem(SEEN_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
+}
 /** Daha önce gösterilmemiş yeni açılan rozetleri döndürür ve işaretler. */
 export function takeNewBadges(badges: BadgeDef[]): BadgeDef[] {
   let seen: string[] = [];

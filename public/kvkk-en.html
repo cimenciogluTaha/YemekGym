@@ -18,7 +18,7 @@
 </head>
 <body>
   <h1>Notice on the Processing of Personal Data</h1>
-  <p class="muted">Under Article 10 of the Turkish Personal Data Protection Law No. 6698 (KVKK) · Version: 2026-12-22</p>
+  <p class="muted">Under Article 10 of the Turkish Personal Data Protection Law No. 6698 (KVKK) · Version: 2026-12-23</p>
   <p class="box">This page is a translation provided for convenience. The <a href="/kvkk.html">Turkish text</a> is the original; if the two differ, the Turkish text prevails.</p>
 
   <h2>1. Data controller</h2>
@@ -29,9 +29,9 @@
     <tr><th>Category</th><th>Data</th></tr>
     <tr><td>Identity and contact</td><td>Name (display name), email address</td></tr>
     <tr><td>Account security</td><td>Session information (Firebase Authentication)</td></tr>
-    <tr><td><b>Health data (special category)</b></td><td>Age, sex, height, weight, target weight, activity level; the meals you eat, calories and macros; water; workouts; if you allow it, steps, active calories, distance, heart rate, resting heart rate, sleep, weight and workout data from Health Connect / Apple Health; if you enter them, your sleep logs, supplement list, strength records, weekly workout goal and rest days, <b>menstrual cycle</b> dates and symptom notes; health information you write to the coach yourself (e.g. allergies, intolerances)</td></tr>
+    <tr><td><b>Health data (special category)</b></td><td>Age, sex, height, weight, target weight, activity level; the meals you eat, calories and macros; water; workouts; if you allow it, steps, active calories, distance, heart rate, resting heart rate, sleep, weight and workout data from Health Connect / Apple Health; if you enter them, your body measurements (waist, hips, chest, arm, leg), sleep logs, supplement list, strength records, weekly workout goal and rest days, <b>menstrual cycle</b> dates and symptom notes; health information you write to the coach yourself (e.g. allergies, intolerances)</td></tr>
     <tr><td>Images and audio</td><td>Photos of food, restaurant menus and packaging, and shopping receipts you send for analysis (not stored); the written transcript of your voice commands</td></tr>
-    <tr><td>Shopping</td><td>Your shopping list, the items in your pantry and their estimated expiry dates; the product, price, store name and date read from your receipts (card/customer number and cashier name are not read)</td></tr>
+    <tr><td>Shopping</td><td>Your shopping list; if you start or join a shared list, the items on it and the account numbers of the people on it or invited to it; the items in your pantry and their estimated expiry dates; the product, price, store name and date read from your receipts (card/customer number and cashier name are not read)</td></tr>
     <tr><td>Notifications and technical</td><td>Your device's notification token and language if you allow notifications; the type, start and duration of your Premium entitlement, the invite code you used; your daily AI request count and last sharing times; if the app fails, the error message, screen, platform and version (error reports contain no name, email or account number)</td></tr>
     <tr><td>Community</td><td>Recipes and comments you share, friend requests, the name, steps, streak and score shown on the leaderboard; if you turn on "Share my prices with the community", the product, store chain, price and grams from your receipts (without your name, email, receipt image, date or location; with a pseudonymous ID derived from your account number instead of the number itself — other users cannot see who shared it)</td></tr>
   </table>
@@ -42,7 +42,7 @@
     <li>Calculating your calorie and macro goals and providing nutrition, water, workout and activity tracking,</li>
     <li>Producing AI food analysis, coaching, weekly plans and summary reports,</li>
     <li>Syncing and backing up your data across your devices,</li>
-    <li>Providing community features such as the leaderboard, friends and recipe sharing,</li>
+    <li>Providing community features such as the leaderboard, friends, recipe sharing and shared shopping lists,</li>
     <li>Showing a median community price per store from the prices of users who chose to share (at least 3 people, last 30 days),</li>
     <li>Sending notifications (if you allow them): reminders such as water, meals and streaks are created on your device; friend request and duel notifications are sent from our server through Google Firebase Cloud Messaging,</li>
     <li>Finding errors and preventing misuse of the service.</li>
@@ -60,13 +60,14 @@
   <table>
     <tr><th>Provider</th><th>What for</th><th>What is transferred</th></tr>
     <tr><td>Google LLC – Firebase</td><td>Account, database, sync, push notifications</td><td>All account and log data; your device's notification token if you allow notifications</td></tr>
-    <tr><td>Google LLC – Gemini API, Groq Inc.</td><td>AI responses</td><td><b>Without</b> name and email; the meal, photo, receipt, shopping list, numerical health summaries, sleep logs, text you write to the coach and notes you asked the coach to remember that belong to the request. Your cycle records are not sent</td></tr>
+    <tr><td>Google LLC – Gemini API, Groq Inc.</td><td>AI responses</td><td><b>Without</b> name and email; the meal, photo, receipt, shopping list, numerical health summaries, sleep logs, text you write to the coach and notes you asked the coach to remember that belong to the request. Your cycle records and body measurements are not sent</td></tr>
     <tr><td>Vercel Inc.</td><td>Website and AI server</td><td>Data passing through during requests (not stored)</td></tr>
     <tr><td>Open Food Facts (France)</td><td>Product lookup when you scan a barcode</td><td>Only the scanned barcode number and the IP address of the connecting device; no name, email or health data is sent</td></tr>
     <tr><td>Google Fonts (USA)</td><td>Downloading fonts</td><td>Only the IP address of the connecting device</td></tr>
     <tr><td>Unsplash (USA)</td><td>Sample recipe image shown when the AI is unavailable</td><td>Only the IP address of the device loading the image</td></tr>
     <tr><td>GitHub, Inc. (USA)</td><td>Once-a-day update check, only in the sideloaded Android version</td><td>Only the IP address of the connecting device</td></tr>
   </table>
+  <p>If you use a shared shopping list, only the members of that list and the friends you invite can see its items and the display names of the people on it. We recommend not writing health information on a shared list. Your personal list is not shared.</p>
   <p>
     Health data is transferred abroad under KVKK Art. 9; where there is no adequacy decision or standard contract, the
     basis is the explicit consent you give with the <a href="/acik-riza-en.html">Explicit Consent text</a>. The free tiers of the AI providers may use the content sent to them to improve
@@ -80,8 +81,8 @@
   <h2>7. Retention and deletion</h2>
   <p>
     Data is kept for as long as the account is open. With <b>Profile &gt; Account and privacy &gt; Delete my account and data</b>
-    you can permanently delete your account, profile, all daily logs, cloud backup, recipes, comments, friend requests, duels, leaderboard entry,
-    notification token and the community prices you shared. Deletion starts right away; if you shared something just before, it can take a little over a minute. Turning off community price sharing also deletes the prices you shared; shared prices count
+    you can permanently delete your account, profile, all daily logs, cloud backup, recipes, comments, friend requests, duels, the shared shopping list you started, leaderboard entry,
+    notification token and the community prices you shared. You are also removed from shared lists started by others; items you added stay on those lists without showing who added them. Deletion starts right away; if you shared something just before, it can take a little over a minute. Turning off community price sharing also deletes the prices you shared; shared prices count
     towards the median for at most 30 days. If you cannot access the app, you can send your deletion request by email.
   </p>
   <p>

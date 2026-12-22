@@ -47,10 +47,10 @@ export default function ConsentGate({ onAccepted, onSignOut }: { onAccepted: () 
         {!declined ? (
           <>
             <p className="text-sm text-gray-300 leading-relaxed">
-              YemekGym; kilo, boy, beslenme, adım, uyku, nabız ve girersen regl kaydı gibi <b>sağlık verilerini</b> işler. Kanun gereği bunun için
+              YemekGym; kilo, boy, beslenme, adım, uyku, nabız ve girersen vücut ölçüleri ile regl kaydı gibi <b>sağlık verilerini</b> işler. Kanun gereği bunun için
               açık rızan gerekiyor. Veriler Google Firebase'de saklanır, yapay zekâ özellikleri için isim ve e-posta olmadan
               yapay zekâ sağlayıcısına gönderilir; bu sunucular yurt dışındadır.
-              Regl kayıtların yapay zekâya gönderilmez.
+              Regl kayıtların ve vücut ölçülerin yapay zekâya gönderilmez.
             </p>
             <a href={KVKK_URL} target="_blank" rel="noopener noreferrer" className="block text-xs text-emerald-400 font-bold underline">
               Aydınlatma Metni'ni oku

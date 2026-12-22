@@ -18,7 +18,7 @@
 </head>
 <body>
   <h1>Kişisel Verilerin İşlenmesine İlişkin Aydınlatma Metni</h1>
-  <p class="muted">6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) m.10 kapsamında · Sürüm: 2026-12-22</p>
+  <p class="muted">6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) m.10 kapsamında · Sürüm: 2026-12-23</p>
 
   <h2>1. Veri sorumlusu</h2>
   <p>
@@ -31,9 +31,9 @@
     <tr><th>Kategori</th><th>Veriler</th></tr>
     <tr><td>Kimlik ve iletişim</td><td>Ad (görünen ad), e-posta adresi</td></tr>
     <tr><td>Hesap güvenliği</td><td>Oturum bilgileri (Firebase Authentication)</td></tr>
-    <tr><td><b>Sağlık verileri (özel nitelikli)</b></td><td>Yaş, cinsiyet, boy, kilo, hedef kilo, aktivite seviyesi; yediğin öğünler, kalori ve makrolar; su; antrenmanlar; izin verirsen Health Connect / Apple Sağlık'tan adım, aktif kalori, mesafe, nabız, dinlenik nabız, uyku, kilo ve antrenman verileri; kendin girersen uyku kayıtların, takviye listen, güç kayıtların, haftalık antrenman hedefin ve dinlenme günlerin, <b>regl döngüsü</b> tarihleri ve belirti notların; koça kendi yazdığın sağlık bilgileri (ör. alerji, intolerans)</td></tr>
+    <tr><td><b>Sağlık verileri (özel nitelikli)</b></td><td>Yaş, cinsiyet, boy, kilo, hedef kilo, aktivite seviyesi; yediğin öğünler, kalori ve makrolar; su; antrenmanlar; izin verirsen Health Connect / Apple Sağlık'tan adım, aktif kalori, mesafe, nabız, dinlenik nabız, uyku, kilo ve antrenman verileri; kendin girersen vücut ölçülerin (bel, kalça, göğüs, kol, bacak), uyku kayıtların, takviye listen, güç kayıtların, haftalık antrenman hedefin ve dinlenme günlerin, <b>regl döngüsü</b> tarihleri ve belirti notların; koça kendi yazdığın sağlık bilgileri (ör. alerji, intolerans)</td></tr>
     <tr><td>Görsel ve işitsel</td><td>Analiz için gönderdiğin yemek, restoran menüsü ve ambalaj fotoğrafları ile market fişleri (saklanmaz); sesli komutların yazıya dökülmüş hâli</td></tr>
-    <tr><td>Alışveriş</td><td>Alışveriş listen, kilerindeki ürünler ve son kullanma tahminleri; fişlerinden okunan ürün, fiyat, market adı ve tarih (kart/müşteri numarası ve kasiyer adı okunmaz)</td></tr>
+    <tr><td>Alışveriş</td><td>Alışveriş listen; ortak liste açarsan ya da bir ortak listeye katılırsan listedeki ürünler, listedeki ve davet edilen kişilerin hesap numaraları; kilerindeki ürünler ve son kullanma tahminleri; fişlerinden okunan ürün, fiyat, market adı ve tarih (kart/müşteri numarası ve kasiyer adı okunmaz)</td></tr>
     <tr><td>Bildirim ve teknik</td><td>Bildirim izni verirsen cihazının bildirim belirteci ve dili; Premium hakkının türü, başlangıcı ve süresi, kullandığın davet kodu; günlük yapay zekâ istek sayın ve son paylaşım zamanların; uygulama hata verirse hata mesajı, ekran, platform ve sürüm (hata raporunda ad, e-posta ve hesap numarası bulunmaz)</td></tr>
     <tr><td>Topluluk</td><td>Paylaştığın tarifler ve yorumlar, arkadaşlık istekleri, liderlik tablosunda görünen ad, adım, seri ve puan; "Fiyatlarımı toplulukla paylaş" seçeneğini açarsan fişlerinden ürün, market zinciri, fiyat ve gram (adın, e-postan, fiş görseli, tarih ve konum olmadan; hesap numaran yerine ondan türetilen takma kimlikle — diğer kullanıcılar kimin paylaştığını göremez)</td></tr>
   </table>
@@ -44,7 +44,7 @@
     <li>Kalori ve makro hedeflerini hesaplamak, beslenme, su, antrenman ve aktivite takibini sunmak,</li>
     <li>Yapay zekâ ile yemek analizi, koçluk, haftalık program ve özet raporu üretmek,</li>
     <li>Verilerini cihazların arasında eşitlemek ve yedeklemek,</li>
-    <li>Liderlik tablosu, arkadaşlık ve tarif paylaşımı gibi topluluk özelliklerini sunmak,</li>
+    <li>Liderlik tablosu, arkadaşlık, tarif paylaşımı ve ortak alışveriş listesi gibi topluluk özelliklerini sunmak,</li>
     <li>Paylaşmayı seçen kullanıcıların fiyatlarından market başına ortanca topluluk fiyatı göstermek (en az 3 kişi, son 30 gün),</li>
     <li>Bildirim göndermek (izin verirsen): su, öğün ve seri gibi hatırlatmalar cihazında oluşturulur; arkadaşlık isteği ve düello bildirimleri sunucumuzdan Google Firebase Cloud Messaging ile gönderilir,</li>
     <li>Hataları bulmak ve hizmetin kötüye kullanılmasını önlemek.</li>
@@ -62,13 +62,14 @@
   <table>
     <tr><th>Sağlayıcı</th><th>Ne için</th><th>Aktarılan</th></tr>
     <tr><td>Google LLC – Firebase</td><td>Hesap, veritabanı, eşitleme, anlık bildirim</td><td>Tüm hesap ve kayıt verileri; bildirim izni verirsen cihazının bildirim belirteci</td></tr>
-    <tr><td>Google LLC – Gemini API, Groq Inc.</td><td>Yapay zekâ cevapları</td><td>İsim ve e-posta <b>olmadan</b>; isteğe ait öğün, fotoğraf, fiş, alışveriş listesi, sayısal sağlık özetleri, uyku kayıtların, koça yazdığın metin ve koçun hatırlamasını istediğin notlar. Regl kayıtların gönderilmez</td></tr>
+    <tr><td>Google LLC – Gemini API, Groq Inc.</td><td>Yapay zekâ cevapları</td><td>İsim ve e-posta <b>olmadan</b>; isteğe ait öğün, fotoğraf, fiş, alışveriş listesi, sayısal sağlık özetleri, uyku kayıtların, koça yazdığın metin ve koçun hatırlamasını istediğin notlar. Regl kayıtların ve vücut ölçülerin gönderilmez</td></tr>
     <tr><td>Vercel Inc.</td><td>Web sitesi ve yapay zekâ sunucusu</td><td>İstekler sırasında geçen veriler (saklanmaz)</td></tr>
     <tr><td>Open Food Facts (Fransa)</td><td>Barkod okutunca ürün bilgisi sorgulanır</td><td>Yalnızca okuttuğun barkod numarası ve bağlantıyı kuran cihazın IP adresi; isim, e-posta ya da sağlık verisi gönderilmez</td></tr>
     <tr><td>Google Fonts (ABD)</td><td>Yazı tiplerini indirmek</td><td>Yalnızca bağlantıyı kuran cihazın IP adresi</td></tr>
     <tr><td>Unsplash (ABD)</td><td>Yapay zekâ erişilemezse örnek tarif görseli gösterilir</td><td>Yalnızca görseli yükleyen cihazın IP adresi</td></tr>
     <tr><td>GitHub, Inc. (ABD)</td><td>Yalnızca mağaza dışından kurulan Android sürümünde günde bir kez güncelleme kontrolü</td><td>Yalnızca bağlantıyı kuran cihazın IP adresi</td></tr>
   </table>
+  <p>Ortak alışveriş listesini kullanırsan listedeki ürünleri ve listedekilerin görünen adlarını yalnızca o listenin üyeleri ve davet ettiğin arkadaşların görebilir. Ortak listeye sağlık bilgisi yazmamanı öneririz. Kişisel listen paylaşılmaz.</p>
   <p>
     Sağlık verilerinin yurt dışına aktarımı KVKK m.9 kapsamında yapılır; yeterlilik kararı veya standart sözleşme
     bulunmayan durumlarda dayanak, <a href="/acik-riza.html">Açık Rıza Metni</a> ile verdiğin açık rızandır. Yapay zekâ sağlayıcılarının ücretsiz katmanları, kendilerine
@@ -83,8 +84,8 @@
   <h2>7. Saklama süresi ve silme</h2>
   <p>
     Veriler hesabın açık kaldığı sürece saklanır. <b>Profil &gt; Hesap ve gizlilik &gt; Hesabımı ve verilerimi sil</b>
-    adımıyla hesabını, profilini, tüm günlük kayıtlarını, bulut yedeğini, tariflerini, yorumlarını, arkadaşlık isteklerini, düellolarını, liderlik kaydını,
-    bildirim belirtecini ve paylaştığın topluluk fiyatlarını kalıcı olarak silebilirsin. İşlem hemen başlar; az önce paylaşım yaptıysan bir dakikadan biraz uzun sürebilir. Topluluk fiyatı paylaşımını kapatman da
+    adımıyla hesabını, profilini, tüm günlük kayıtlarını, bulut yedeğini, tariflerini, yorumlarını, arkadaşlık isteklerini, düellolarını, açtığın ortak alışveriş listesini, liderlik kaydını,
+    bildirim belirtecini ve paylaştığın topluluk fiyatlarını kalıcı olarak silebilirsin. Başkasının açtığı ortak listelerden de çıkarılırsın; oraya eklediğin ürünler, kimin eklediği belli olmadan o listede kalır. İşlem hemen başlar; az önce paylaşım yaptıysan bir dakikadan biraz uzun sürebilir. Topluluk fiyatı paylaşımını kapatman da
     paylaştığın fiyatları siler; paylaşılan fiyatlar en fazla 30 gün boyunca ortancaya katılır. Uygulamaya erişemiyorsan silme talebini e-postayla iletebilirsin.
   </p>
   <p>

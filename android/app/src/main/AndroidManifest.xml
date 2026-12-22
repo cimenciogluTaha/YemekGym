@@ -53,6 +53,8 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/today_widget_info" />
         </receiver>
 
+        <receiver android:name=".MealSkipReceiver" android:exported="false" />
+
         <!-- Health Connect gizlilik/izin ekranları @capgo/capacitor-health eklentisinin manifest'inden gelir -->
 
         <provider

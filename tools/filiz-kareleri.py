@@ -7,6 +7,7 @@ from PIL import Image
 W, H, N = 252, 240, 8
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / 'android/app/src/main/res/drawable-nodpi'
+GIF = ROOT / 'public/filiz'  # iPhone bildirimlerinin eki
 CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe'
 
 MOUTH = {
@@ -18,6 +19,18 @@ MOUTH = {
     'none': '',
 }
 
+PAIR = '<path d="M70 25C52 27 41 18 39 3c17-2 30 6 31 22z" fill="#12B77A"/><path d="M71 23C72 10 82 2 98 4c0 14-11 22-27 19z" fill="#4BE6A4"/>'
+
+def yapraklar(stage):  # src/components/FilizParts.tsx Leaves ile aynı
+    s = f'<path d="{"M70 42C69 32 69 22 71 8" if stage > 3 else "M70 42C69 32 69 27 71 20"}" stroke="#0B8A5B" stroke-width="5" stroke-linecap="round" fill="none"/>'
+    s += f'<g transform="translate(70 34) scale(.6) translate(-70 -24)">{PAIR}</g>' if stage == 1 else PAIR
+    if stage >= 3: s += '<path d="M70 37C58 40 48 35 45 25c12-2 22 3 25 12z" fill="#0FA36C"/><path d="M71 36c3-9 12-14 24-12-3 10-12 15-24 12z" fill="#2FD795"/>'
+    if stage == 4: s += '<path d="M71 11c-7-3-9-11 0-20 9 9 7 17 0 20z" fill="#FF8FB3"/><path d="M71 12c-6 0-8-4-8-8 4 1 6 3 8 5 2-2 4-4 8-5 0 4-2 8-8 8z" fill="#0B8A5B"/>'
+    if stage >= 5: s += ''.join(f'<ellipse cx="71" cy="-5" rx="5.5" ry="7.5" fill="#FF8FB3" transform="rotate({a} 71 4)"/>' for a in range(0, 360, 60)) + '<circle cx="71" cy="4" r="5.5" fill="#FFD54A"/>'
+    return s
+
+STAGE = 2
+
 def filiz(all_='', leaves=0, l=0, r=0, eyes=1, px=0, py=0, pupil=6, mouth='smile', feet=(0, 0), behind='', hand_l='', hand_r='', front='', bell=None):
     if eyes < .3:  # gülen kapalı göz
         e = '<path d="M43 77c4-8 16-8 20 0M77 77c4-8 16-8 20 0" stroke="#0F1D2B" stroke-width="4.5" stroke-linecap="round" fill="none"/>'
@@ -27,8 +40,7 @@ def filiz(all_='', leaves=0, l=0, r=0, eyes=1, px=0, py=0, pupil=6, mouth='smile
         <circle cx="57.5" cy="73.5" r="2" fill="#fff"/><circle cx="87.5" cy="73.5" r="2" fill="#fff"/></g>'''
     b = '' if bell is None else f'<g transform="translate(0 {bell})"><path d="M34 32h72" stroke="#C9D2DE" stroke-width="5"/><path d="M30 20v24M110 20v24" stroke="#4B55E0" stroke-width="9" stroke-linecap="round"/><path d="M20 25v14M120 25v14" stroke="#7C86FF" stroke-width="7" stroke-linecap="round"/></g>'
     return f'''{behind}<g transform="{all_}">
-      <g transform="rotate({leaves} 70 36)"><path d="M70 42C69 32 69 27 71 20" stroke="#0B8A5B" stroke-width="5" stroke-linecap="round" fill="none"/>
-      <path d="M70 25C52 27 41 18 39 3c17-2 30 6 31 22z" fill="#12B77A"/><path d="M71 23C72 10 82 2 98 4c0 14-11 22-27 19z" fill="#4BE6A4"/></g>
+      <g transform="rotate({leaves} 70 36)">{yapraklar(STAGE)}</g>
       <path d="M53 {126+feet[0]}v9M87 {126+feet[1]}v9" stroke="#0B8A5B" stroke-width="11" stroke-linecap="round"/>
       <path d="M70 38c27 0 43 20 43 48 0 29-17 46-43 46S27 115 27 86c0-28 16-48 43-48z" fill="#1CCB86"/>
       <path d="M70 99c16 0 26 6 28 17-7 10-16 14-28 14s-21-4-28-14c2-11 12-17 28-17z" fill="#8CF2C4"/>
@@ -83,19 +95,44 @@ def selam(k):
 
 SCENES = dict(su=su, ogun=ogun, kaldir=kaldir, kos=kos, seri=seri, selam=selam)
 
+# Widget: tek kare, 5 evre
+def susuz(): return filiz(leaves=24, mouth='open', py=3, l=6, r=-6, front='<path d="M64 98h12v7a6 6 0 0 1-12 0z" fill="#FF7A6B"/><path d="M112 50c5 7 6 9 6 12a6 6 0 0 1-12 0c0-3 1-5 6-12z" fill="#54C2FF"/>')
+WIDGET = dict(selam=lambda: selam(7), susuz=susuz, ac=lambda: ogun(6), telas=lambda: seri(1), mutlu=lambda: filiz(l=125, r=-125, eyes=.1, mouth='open'))
+
+def widget_cells(y0):
+    global STAGE
+    out = ''
+    for j, fn in enumerate(WIDGET.values()):
+        for k in range(5):
+            STAGE = k + 1
+            out += f'<svg x="{k*W}" y="{y0+j*H}" width="{W}" height="{H}" viewBox="-18 -18 176 168">{fn()}</svg>'
+    STAGE = 2
+    return out
+
 def main():
-    cells = ''.join(f'<svg x="{k*W}" y="{j*H}" width="{W}" height="{H}" viewBox="-14 -12 168 160">{fn(k)}</svg>' for j, fn in enumerate(SCENES.values()) for k in range(N))
+    rows = len(SCENES) + len(WIDGET)
+    cells = ''.join(f'<svg x="{k*W}" y="{j*H}" width="{W}" height="{H}" viewBox="-14 -12 168 160">{fn(k)}</svg>' for j, fn in enumerate(SCENES.values()) for k in range(N)) + widget_cells(H * len(SCENES))
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
         page, png = pathlib.Path(d, 'p.html'), pathlib.Path(d, 'p.png')
-        page.write_text(f'<body style="margin:0;background:transparent"><svg xmlns="http://www.w3.org/2000/svg" width="{W*N}" height="{H*len(SCENES)}" style="display:block">{cells}</svg>', encoding='utf-8')
+        page.write_text(f'<body style="margin:0;background:transparent"><svg xmlns="http://www.w3.org/2000/svg" width="{W*N}" height="{H*rows}" style="display:block">{cells}</svg>', encoding='utf-8')
         subprocess.run([CHROME, '--headless=new', '--disable-gpu', '--hide-scrollbars', f'--user-data-dir={d}/u', '--default-background-color=00000000',
-                        f'--window-size={W*N},{H*len(SCENES)+200}', f'--screenshot={png}', page.as_uri()], check=True, capture_output=True, timeout=60)
+                        f'--window-size={W*N},{H*rows+200}', f'--screenshot={png}', page.as_uri()], check=True, capture_output=True, timeout=60)
         sheet = Image.open(png).convert('RGBA')
     OUT.mkdir(exist_ok=True)
     for j, name in enumerate(SCENES):
         for k in range(N):
             sheet.crop((k*W, j*H, (k+1)*W, (j+1)*H)).save(OUT / f'fz_{name}_{k}.webp', quality=82, method=6)
+    for j, name in enumerate(WIDGET):
+        for k in range(5):
+            y = (len(SCENES) + j) * H
+            sheet.crop((k*W, y, (k+1)*W, y+H)).save(OUT / f'w_{name}_{k+1}.webp', quality=85, method=6)
+    GIF.mkdir(exist_ok=True)
+    for j, name in enumerate(SCENES):
+        fr = []
+        for k in range(N):
+            f = Image.new('RGBA', (W, H), '#E4F6EC'); f.alpha_composite(sheet.crop((k*W, j*H, (k+1)*W, (j+1)*H))); fr.append(f.convert('RGB').quantize(64))
+        fr[0].save(GIF / f'{name}.gif', save_all=True, append_images=fr[1:], duration=150, loop=0, optimize=True)
     if len(sys.argv) > 1:
-        bg = Image.new('RGBA', sheet.size, '#2B2F36'); bg.alpha_composite(sheet); bg.crop((0, 0, W*N, H*len(SCENES))).convert('RGB').resize((W*N*2//3, H*len(SCENES)*2//3)).save(sys.argv[1])
+        bg = Image.new('RGBA', sheet.size, '#2B2F36'); bg.alpha_composite(sheet); bg.crop((0, H*len(SCENES), W*5, H*rows)).convert('RGB').resize((W*5*2//3, H*len(WIDGET)*2//3)).save(sys.argv[1])
 
 main()

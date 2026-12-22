@@ -10,6 +10,7 @@ import { getReminderSettings, requestReminderPermission, saveReminderSettings } 
 import { useBackClose } from '../utils/backButton';
 import { useDarkStage } from '../utils/darkStage';
 import { tap } from '../utils/native';
+import { growFiliz } from '../utils/filiz';
 import { t } from '../i18n';
 import { reducedMotion } from './Liquid';
 import CountUp from './CountUp';
@@ -28,7 +29,9 @@ export default function StreakPartyWatcher({ onReminders }: { onReminders: () =>
       if (!uid) return;
       // Başka bir pencere ya da antrenman açıkken araya girmez
       if (document.hidden || document.querySelector('[aria-modal="true"], .workout-live')) { id = window.setTimeout(check, 4000); return; }
-      const s = streak('logged'), key = partyKey(uid), last = Number(localStorage.getItem(key)) || 0;
+      const s = streak('logged');
+      growFiliz(s.count);
+      const key = partyKey(uid), last = Number(localStorage.getItem(key)) || 0;
       const step = partyStep(last, s.count, s.today);
       if (step.last !== last) try { localStorage.setItem(key, String(step.last)); } catch { /* depolama dolu */ }
       if (step.party) setDays(step.party);

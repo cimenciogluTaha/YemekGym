@@ -1,5 +1,5 @@
 import { useState, lazy, Suspense } from 'react';
-import { Scale, Moon, Scan, ShoppingBag, FileText, Heart, Crown, Target, Dumbbell, Leaf, LayoutGrid, Camera } from 'lucide-react';
+import { Scale, Moon, Scan, ShoppingBag, FileText, Heart, Crown, Target, Dumbbell, Leaf, LayoutGrid, Camera, Ruler } from 'lucide-react';
 import PremiumGate from './PremiumGate';
 import { useDeepLink } from '../utils/deepLink';
 import { PREMIUM_FEATURES, usePremium } from '../utils/premium';
@@ -13,6 +13,7 @@ const GoalProjection = lazy(() => import('./GoalProjection'));
 const MicroNutrients = lazy(() => import('./MicroNutrients'));
 const StrengthPRs = lazy(() => import('./StrengthPRs'));
 const ProgressPhotos = lazy(() => import('./ProgressPhotos'));
+const Measurements = lazy(() => import('./Measurements'));
 import type { Micros } from '../utils/micros';
 import { FoodLogItem, ExerciseLogItem } from '../types';
 
@@ -28,7 +29,7 @@ interface PremiumHubProps {
   onAddFoodFromBarcode: (food: { name: string; calories: number; protein: number; carbs: number; fat: number; micros?: Micros }) => void;
 }
 
-type PremiumSection = 'charts' | 'photos' | 'micros' | 'projection' | 'strength' | 'sleep' | 'barcode' | 'shopping' | 'report' | 'cycle';
+type PremiumSection = 'charts' | 'photos' | 'measure' | 'micros' | 'projection' | 'strength' | 'sleep' | 'barcode' | 'shopping' | 'report' | 'cycle';
 
 export default function PremiumHub({
   currentWeight,
@@ -50,6 +51,7 @@ export default function PremiumHub({
   const SECTIONS = [
     { id: 'charts', label: 'Biyometrik Grafikler', desc: 'Ağırlık & Kalori Dengesi', icon: Scale, color: 'text-emerald-400 border-emerald-500/10' },
     { id: 'photos', label: 'Gelişim Fotoğrafları', desc: 'Önce/sonra, yalnızca telefonda', icon: Camera, color: 'text-emerald-400 border-emerald-500/10' },
+    { id: 'measure', label: 'Vücut Ölçüleri', desc: 'Bel, kalça, göğüs, kol, bacak', icon: Ruler, color: 'text-emerald-400 border-emerald-500/10' },
     { id: 'micros', label: 'Mikro Besinler', desc: 'Lif, tuz, vitamin, mineral', icon: Leaf, color: 'text-lime-400 border-lime-500/10' },
     { id: 'projection', label: 'Hedef Tahmini', desc: 'Hedef kiloya varış tarihi', icon: Target, color: 'text-emerald-400 border-emerald-500/10' },
     { id: 'strength', label: 'Güç Rekorları', desc: 'Tahmini 1RM & rekorlar', icon: Dumbbell, color: 'text-violet-400 border-violet-500/10' },
@@ -125,6 +127,7 @@ export default function PremiumHub({
         )}
 
         {activeSection === 'photos' && <ProgressPhotos />}
+        {activeSection === 'measure' && <Measurements />}
 
         {activeSection === 'micros' && (
           <PremiumGate feature="micros"><MicroNutrients foodLogs={foodLogs} calorieGoal={calorieGoal} /></PremiumGate>

@@ -8,6 +8,7 @@
 //    böylece yeni/boş bir telefon buluttaki yedeği silemez.
 //  - Yalnızca veri değiştiğinde ve en sık 20 sn'de bir yazılır (ücretsiz kota içinde kalır).
 //  - Yalnızca değişen anahtarlar gönderilir (tüm belge yeniden yüklenmez; mobil veri ve pil korunur).
+import { mergeBadges, mergeFiliz } from './filizCore';
 import { doc, getDoc, setDoc, deleteDoc, updateDoc, FieldPath } from 'firebase/firestore';
 import { db } from '../firebase';
 import { changedKeys, approxSize } from './backupDiff';
@@ -20,7 +21,7 @@ const BACKUP_KEYS = [
   'vitacore_reminders', 'vitacore_voice_autoadd', 'vitacore_badges_seen', 'vitacore_wellness_points',
   'vitacore_weekly_report', 'vitacore_trend_analysis', 'vitacore_ai_health_report', 'vitacore_login_history',
   'vitacore_theme_v2', 'yemekgym_quick_foods', 'vitacore_strength_log', 'yemekgym_meal_templates', 'yemekgym_muscle_load', 'yemekgym_set_log',
-  'yemekgym_pantry', 'yemekgym_prices', 'yemekgym_list_analysis', 'yemekgym_list_menu', 'yemekgym_equipment', 'yemekgym_rhr_history', 'yemekgym_block_restart', 'yemekgym_week_goal', 'yemekgym_rest_days',
+  'yemekgym_pantry', 'yemekgym_prices', 'yemekgym_list_analysis', 'yemekgym_list_menu', 'yemekgym_equipment', 'yemekgym_rhr_history', 'yemekgym_block_restart', 'yemekgym_week_goal', 'yemekgym_rest_days', 'yemekgym_filiz', 'yemekgym_measurements', 'yemekgym_reminder_times',
 ];
 const MAX_BYTES = 800_000; // Firestore belge sınırı 1 MB; pay bırak
 const MIN_INTERVAL_MS = 20_000;
@@ -49,6 +50,11 @@ async function restore(uid: string): Promise<{ written: number; cloud: Record<st
       localStorage.setItem(k, v);
       written++;
     }
+  }
+  // Yeni telefonda uygulama yedekten önce küçük bir değer yazmış olabilir: buluttaki kazanım kaybolmasın
+  for (const [k, merge] of [['yemekgym_filiz', mergeFiliz], ['vitacore_badges_seen', mergeBadges]] as const) {
+    const l = localStorage.getItem(k), c = cloud[k];
+    if (l != null && typeof c === 'string') { const m = merge(l, c); if (m !== l) localStorage.setItem(k, m); }
   }
   return { written, cloud, exists: snap.exists() };
 }

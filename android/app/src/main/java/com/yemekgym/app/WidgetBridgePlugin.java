@@ -31,6 +31,7 @@ public class WidgetBridgePlugin extends Plugin {
         e.putInt("protein", call.getInt("protein", 0));
         e.putInt("proteinGoal", call.getInt("proteinGoal", 0));
         e.putInt("streak", call.getInt("streak", 0));
+        e.putInt("stage", call.getInt("stage", 1));
         e.putString("lang", call.getString("lang", "tr"));
         e.apply();
         TodayWidget.refreshAll(ctx);
@@ -47,6 +48,21 @@ public class WidgetBridgePlugin extends Plugin {
         r.put("oldMl", p.getInt("pendingWaterOld", 0));
         r.put("oldDate", p.getString("pendingDateOld", ""));
         p.edit().putInt("pendingWater", 0).putInt("pendingWaterOld", 0).apply();
+        call.resolve(r);
+    }
+
+    /** Sessiz saatler (0–23): geç kalan hatırlatma bu aralığa denk gelirse gösterilmez */
+    @PluginMethod
+    public void setQuietHours(PluginCall call) {
+        ReminderGuard.setQuiet(getContext(), call.getInt("from", 0), call.getInt("to", 0));
+        call.resolve();
+    }
+
+    /** Bildirimdeki "Yemedim" düğmesine uygulama kapalıyken basılanlar: "2102:2026-12-23,..." (alınca silinir) */
+    @PluginMethod
+    public void takeMealSkips(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("skips", MealSkipReceiver.take(getContext()));
         call.resolve(r);
     }
 

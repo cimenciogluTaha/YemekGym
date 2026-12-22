@@ -6,7 +6,7 @@ import { auth, db } from '../firebase';
 import { LANG_KEY, LANG } from '../i18n';
 
 /** Metinler değişirse sürümü artır: kullanıcılardan yeniden onay istenir. */
-export const CONSENT_VERSION = '2026-12-22';
+export const CONSENT_VERSION = '2026-12-23';
 const SITE = 'https://yemek-gym.vercel.app';
 // İngilizce sayfalar çeviridir; bağlayıcı olan Türkçe metindir. Biri değişirse diğeri de güncellenmeli.
 const SUFFIX = LANG === 'en' ? '-en' : '';
@@ -70,6 +70,8 @@ export async function deleteAccountAndData(): Promise<void> {
   if (!u) throw new Error('Oturum bulunamadı.');
   const uid = u.uid;
 
+  // En başta: başkalarının ortak listelerinden çıkılamazsa (ör. internet yok) hiçbir şey silinmeden durur
+  await import('./sharedList').then((m) => m.forgetSharedLists(uid));
   await deleteCloudBackup(uid).catch(() => {});
   // Topluluk fiyat katkıları (paylaşım hiç açılmadıysa sunucuda kayıt yoktur)
   await import('./communityPrices').then((m) => m.deleteContributions()).catch(() => {});

@@ -30,6 +30,8 @@ final class ReminderGuard {
     private static final long MIN = 60_000L;
     private static final long GAP = 45 * MIN;
     private static final String LAST = "lastReminderAt";
+    /** Su dışındaki son hatırlatma: su saatini kişi seçer, öğün/protein/seri hatırlatmasını susturamaz */
+    private static final String LAST_MAIN = "lastMainReminderAt";
 
     private ReminderGuard() {}
 
@@ -48,6 +50,21 @@ final class ReminderGuard {
 
     private static SharedPreferences prefs(Context c) {
         return c.getSharedPreferences("reminder_guard", Context.MODE_PRIVATE);
+    }
+
+    /** Set arası dinlenme ve sahur/iftar sessiz saatte de gelir */
+    private static boolean respectsQuiet(int id) { return id != 2301 && !(id >= 2600 && id <= 2699); }
+
+    static void setQuiet(Context c, int from, int to) {
+        if (from < 0 || from > 23 || to < 0 || to > 23) return;
+        prefs(c).edit().putInt("quietFrom", from).putInt("quietTo", to).apply();
+    }
+
+    private static boolean quietNow(Context c) {
+        int from = prefs(c).getInt("quietFrom", 0), to = prefs(c).getInt("quietTo", 0);
+        int h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+        if (from == to) return false;
+        return from < to ? h >= from && h < to : h >= from || h < to;
     }
 
     private static boolean waterGoalMet(Context c) {
@@ -101,9 +118,9 @@ final class ReminderGuard {
             long limit = maxLate(id);
             if (limit < 0) { inner.onReceive(c, i); return; }
             long now = System.currentTimeMillis();
-            boolean drop = now - dueAt(c, i, id, now) > limit || (isWater(id) && waterGoalMet(c));
+            boolean drop = now - dueAt(c, i, id, now) > limit || (isWater(id) && waterGoalMet(c)) || (respectsQuiet(id) && quietNow(c));
             if (!drop && spaced(id)) {
-                long since = now - prefs(c).getLong(LAST, 0);
+                long since = now - prefs(c).getLong(isWater(id) ? LAST : LAST_MAIN, 0);
                 drop = since >= 0 && since < GAP;
             }
             if (drop) { skip(c, i, id); return; }
@@ -111,10 +128,12 @@ final class ReminderGuard {
                 // Ekranda tek hatırlatma kalsın: bakılmamış eski su bildirimleri kalkar
                 NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
                 for (int w = 1000; w <= 1005; w++) if (w != id) nm.cancel(w);
-                prefs(c).edit().putLong(LAST, now).apply();
+                SharedPreferences.Editor e = prefs(c).edit().putLong(LAST, now);
+                if (!isWater(id)) e.putLong(LAST_MAIN, now);
+                e.apply();
             }
             Notification n = i.getParcelableExtra(TimedNotificationPublisher.NOTIFICATION_KEY);
-            if (n != null) i.putExtra(TimedNotificationPublisher.NOTIFICATION_KEY, FilizNote.animate(c, id, n));
+            if (n != null) i.putExtra(TimedNotificationPublisher.NOTIFICATION_KEY, FilizNote.animate(c, id, MealSkipReceiver.attach(c, id, n)));
             inner.onReceive(c, i);
         }
     }

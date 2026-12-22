@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { Plus, Trash2, ShoppingBag, ListChecks, CheckSquare, Square, Tag, Flame, Beef, PackageCheck, RefreshCw, Utensils, Archive, Crown, AlertTriangle } from 'lucide-react';
+import { Plus, Trash2, ShoppingBag, ListChecks, CheckSquare, Square, Tag, Flame, Beef, PackageCheck, RefreshCw, Utensils, Archive, Crown, AlertTriangle, Store, Users } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { callAI } from '../utils/aiClient';
 import { scheduleExpiryReminder, scheduleCookReminder } from '../utils/reminders';
@@ -11,10 +11,14 @@ import {
 import PremiumGate from './PremiumGate';
 import { card, btn } from './shopping/ui';
 import { LOCALE } from '../i18n';
+import { addShared, removeShared, toggleShared, useSharedLists } from '../utils/sharedList';
+import { byAisle } from '../utils/aisles';
+import SharedListBar from './shopping/SharedListBar';
 
 const MenuPanel = lazy(() => import('./shopping/MenuPanel'));
 const PantryPanel = lazy(() => import('./shopping/PantryPanel'));
 const PricesPanel = lazy(() => import('./shopping/PricesPanel'));
+const MarketMode = lazy(() => import('./shopping/MarketMode'));
 
 type Section = 'list' | 'menu' | 'pantry' | 'prices';
 
@@ -35,10 +39,17 @@ function proteinGoalFor(calorieGoal: number): number {
 export default function ShoppingListTab({ calorieGoal = 2000 }: { calorieGoal?: number }) {
   const [section, setSection] = useState<Section>('list');
   useDeepLink(1, true, (seg) => { if (seg === 'menu' || seg === 'pantry') setSection(seg); });
-  const [items, setItems] = useState<ShoppingItem[]>(() => readJSON<ShoppingItem[]>(SHOPPING_KEY, []));
+  const [own, setItems] = useState<ShoppingItem[]>(() => readJSON<ShoppingItem[]>(SHOPPING_KEY, []));
   const [pantry, setPantryState] = useState<PantryItem[]>(() => readJSON<PantryItem[]>(PANTRY_KEY, []));
   const [analysis, setAnalysis] = useState<ListAnalysis | null>(() => readJSON<ListAnalysis | null>(LIST_ANALYSIS_KEY, null));
   const [analyzing, setAnalyzing] = useState(false);
+  // Ortak liste ayrı durur: telefondaki listeye ve yedeğe karışmaz
+  const [together, setTogether] = useState(false);
+  const [picked, setPicked] = useState('');
+  const [market, setMarket] = useState(false);
+  const shared = useSharedLists(section === 'list' || together);
+  const sharedList = together ? shared.lists?.find((l) => l.id === picked) ?? shared.lists?.[0] ?? null : null;
+  const items: ShoppingItem[] = together ? sharedList?.items ?? [] : own;
   const [newItemName, setNewItemName] = useState('');
   const [newItemCategory, setNewItemCategory] = useState('Kişisel Eklemeler');
 
@@ -54,6 +65,7 @@ export default function ShoppingListTab({ calorieGoal = 2000 }: { calorieGoal?: 
     scheduleCookReminder(capped).catch(() => {});
   };
   const addNames = (names: string[], group: string) => {
+    if (together) return sharedList ? addShared(sharedList, names) : 0;
     const next = addToList(items, names, group);
     saveItems(next);
     return next.length - items.length;
@@ -76,23 +88,30 @@ export default function ShoppingListTab({ calorieGoal = 2000 }: { calorieGoal?: 
     setNewItemName('');
   };
 
-  const toggleItem = (id: string) => saveItems(items.map((i) => (i.id === id ? { ...i, completed: !i.completed } : i)));
+  const toggleItem = (id: string) => (sharedList ? toggleShared(sharedList, id) : saveItems(items.map((i) => (i.id === id ? { ...i, completed: !i.completed } : i))));
   const deleteItem = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    saveItems(items.filter((i) => i.id !== id));
+    if (sharedList) removeShared(sharedList, [id]);
+    else saveItems(items.filter((i) => i.id !== id));
   };
 
   const moveBoughtToPantry = () => {
     const bought = items.filter((i) => i.completed);
     if (!bought.length) return;
     setPantry([...pantry, ...toPantry(bought.map((i) => i.name), analysis?.foods ?? [])]);
-    saveItems(items.filter((i) => !i.completed));
+    if (sharedList) removeShared(sharedList, bought.map((i) => i.id));
+    else saveItems(items.filter((i) => !i.completed));
     toast.success(`${bought.length} ürün kilere taşındı`);
   };
 
   const clearAll = () => {
-    if (window.confirm('Alışveriş listenizdeki TÜM ürünleri silmek istediğinize emin misiniz?')) saveItems([]);
+    if (sharedList) {
+      if (window.confirm('Ortak listedeki bütün ürünler herkes için silinsin mi?')) removeShared(sharedList, items.map((i) => i.id));
+    } else if (window.confirm('Alışveriş listenizdeki TÜM ürünleri silmek istediğinize emin misiniz?')) saveItems([]);
   };
+
+  // Listeden çıkarılırsan ya da liste silinirse market ekranı boş kalmaz
+  useEffect(() => { if (market && !items.length) setMarket(false); }, [market, items.length]);
 
   const signature = useMemo(() => signatureOf(items), [items]);
   const stale = !!analysis && analysis.signature !== signature;
@@ -121,7 +140,8 @@ export default function ShoppingListTab({ calorieGoal = 2000 }: { calorieGoal?: 
   };
 
   const grouped: Record<string, ShoppingItem[]> = {};
-  for (const item of items) (grouped[item.recipeName] ??= []).push(item);
+  if (together) for (const g of byAisle<ShoppingItem>(items)) grouped[g.aisle] = g.items;
+  else for (const item of items) (grouped[item.recipeName] ??= []).push(item);
   const totalCount = items.length;
   const completedCount = items.filter((i) => i.completed).length;
   const progressPercent = totalCount ? Math.round((completedCount / totalCount) * 100) : 0;
@@ -167,6 +187,7 @@ export default function ShoppingListTab({ calorieGoal = 2000 }: { calorieGoal?: 
         )}
       </Suspense>
 
+      {market && <Suspense fallback={null}><MarketMode items={items} onToggle={toggleItem} onClose={() => setMarket(false)} /></Suspense>}
       {section === 'list' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
           <div className={`lg:col-span-5 ${card} space-y-5`}>
@@ -184,7 +205,17 @@ export default function ShoppingListTab({ calorieGoal = 2000 }: { calorieGoal?: 
               </button>
             )}
 
-            <form onSubmit={handleAddItem} className="space-y-3">
+            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#0F1117]" role="group" aria-label="Hangi liste">
+              {[false, true].map((v) => (
+                <button key={String(v)} type="button" aria-pressed={together === v} onClick={() => setTogether(v)} className={`relative ${btn} ${together === v ? 'bg-emerald-500 text-black' : 'text-gray-400'}`}>
+                  {v ? <Users className="w-4 h-4" /> : <ListChecks className="w-4 h-4" />} {v ? 'Ortak liste' : 'Benim listem'}
+                  {v && shared.invites.length > 0 && <span className="min-w-4 h-4 px-1 rounded-full text-[10px] leading-4 bg-red-500 text-white">{shared.invites.length}</span>}
+                </button>
+              ))}
+            </div>
+            {together && <SharedListBar {...shared} list={sharedList} onPick={setPicked} />}
+
+            {(!together || sharedList) && <form onSubmit={handleAddItem} className="space-y-3">
               <div>
                 <label htmlFor="shop-item" className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block mb-2">Alınacak ürün</label>
                 <textarea
@@ -198,7 +229,7 @@ export default function ShoppingListTab({ calorieGoal = 2000 }: { calorieGoal?: 
                 />
               </div>
               <div className="flex gap-2">
-                <select
+                {!together && <select
                   aria-label="Grup"
                   value={newItemCategory}
                   onChange={(e) => setNewItemCategory(e.target.value)}
@@ -208,12 +239,12 @@ export default function ShoppingListTab({ calorieGoal = 2000 }: { calorieGoal?: 
                   <option value="Haftalık Alışveriş">Haftalık Alışveriş</option>
                   <option value="Aylık Alışveriş">Aylık Alışveriş</option>
                   <option value="Sağlıklı Atıştırmalıklar">Sağlıklı Atıştırmalıklar</option>
-                </select>
+                </select>}
                 <button type="submit" className={`${btn} bg-emerald-500 hover:bg-emerald-400 text-black px-4`}>
                   <Plus className="w-4 h-4" /> Ekle
                 </button>
               </div>
-            </form>
+            </form>}
 
             {/* Besin özeti */}
             <div className="p-4 rounded-2xl bg-[#0A0C10]/50 border border-white/5 space-y-3">
@@ -265,6 +296,11 @@ export default function ShoppingListTab({ calorieGoal = 2000 }: { calorieGoal?: 
               <div className="bg-gradient-to-r from-emerald-500 to-teal-500 h-full rounded-full transition-all duration-300" style={{ width: `${progressPercent}%` }} />
             </div>
 
+            {totalCount > 0 && (
+              <button type="button" onClick={() => setMarket(true)} className={`${btn} w-full mb-4 bg-emerald-500 text-black`}>
+                <Store className="w-4 h-4" /> Market modunu aç
+              </button>
+            )}
             {totalCount > 0 ? (
               <div className="space-y-4 max-h-[420px] overflow-y-auto pr-1">
                 {Object.keys(grouped).map((categoryName) => (

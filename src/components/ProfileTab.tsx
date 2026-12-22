@@ -7,6 +7,7 @@ import LoginCalendar from './LoginCalendar';
 import ThemeSwitch from './micro/ThemeSwitch';
 import AccountPrivacyCard from './AccountPrivacyCard';
 import Badges from './Badges';
+import FilizCard from './FilizCard';
 import { PROFILE_STORAGE_KEY } from '../utils/aiClient';
 import { PROFILE_EVENT } from '../utils/figureSex';
 import { computeTargets } from '../utils/bodyCalc';
@@ -455,6 +456,7 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
           </div>
         </div>
       </div>
+      <FilizCard />
       <PremiumStatusCard />
       <AccountPrivacyCard />
     </div>

@@ -2,9 +2,9 @@
 // diğerlerinde tarayıcının Screen Wake Lock'u. Seans bitince/kapatılınca bırakılır; uygulama arka plana geçince
 // sistem kilidi zaten bırakır, öne gelince yeniden alınır.
 import { useEffect } from 'react';
-import { Capacitor, registerPlugin } from '@capacitor/core';
+import { WidgetBridge as Bridge } from './widgetBridge';
+import { Capacitor } from '@capacitor/core';
 
-const Bridge = registerPlugin<{ setKeepAwake(o: { on: boolean }): Promise<void> }>('WidgetBridge');
 
 type Sentinel = { release(): Promise<void>; released?: boolean };
 

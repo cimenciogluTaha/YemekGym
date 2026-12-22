@@ -6,7 +6,7 @@ import { Capacitor } from '@capacitor/core';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { App } from '@capacitor/app';
 import { LocalNotifications } from '@capacitor/local-notifications';
-import { registerReminderActions, WATER_ADD_ACTION } from './reminders';
+import { registerReminderActions, skipMeal, MEAL_SKIP_ACTION, WATER_ADD_ACTION } from './reminders';
 
 export const isNativeApp = () => Capacitor.isNativePlatform();
 
@@ -56,6 +56,7 @@ export function listenShortcuts(onAction: (a: ShortcutAction, source: ActionSour
   // Bildirime dokunma: ilgili ekranı aç; "+250 ml içtim" düğmesi: su ekle
   LocalNotifications.addListener('localNotificationActionPerformed', (e) => {
     if (e.actionId === WATER_ADD_ACTION) { onAction('water', 'notification'); return; }
+    if (e.actionId === MEAL_SKIP_ACTION) { skipMeal(Number(e.notification?.id), e.notification?.extra?.day); return; }
     const a = parseAction(`yemekgym://action/${e.notification?.extra?.action ?? 'dashboard'}`);
     onAction(a ?? 'dashboard', 'notification');
   }).then((h) => { notifHandle = h; }).catch(() => {});
@@ -65,22 +66,19 @@ export function listenShortcuts(onAction: (a: ShortcutAction, source: ActionSour
 }
 
 // ─── Android ana ekran widget'ı ──────────────────────────────────
-import { registerPlugin } from '@capacitor/core';
+import { WidgetBridge } from './widgetBridge';
 import { LANG } from '../i18n';
 
-interface WidgetData {
+export interface WidgetData {
   date: string; kcalEaten: number; kcalGoal: number; water: number; waterGoal: number;
   steps: number; stepsGoal: number; protein: number; proteinGoal: number;
   /** Kayıt serisi (gün); eski APK alanı yok sayar */
   streak?: number;
+  /** Filiz'in evresi 1–5 (widget resmi) */
+  stage?: number;
   /** Widget etiketlerinin dili; eski APK yok sayar */
   lang?: string;
 }
-const WidgetBridge = registerPlugin<{
-  update(d: WidgetData): Promise<void>;
-  takePendingWater(): Promise<{ ml: number; date: string; oldMl: number; oldDate: string }>;
-  setSystemBars(o: { color: string; light: boolean }): Promise<void>;
-}>('WidgetBridge');
 
 /** Telefonun saat/pil çubuğunu ve alt gezinme çubuğunu temaya uydurur. */
 export function setSystemBars(color: string, light: boolean) {

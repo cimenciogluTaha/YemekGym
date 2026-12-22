@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { reducedMotion } from './Liquid';
+import { useFiliz } from '../utils/filiz';
+import { stageOf } from '../utils/filizCore';
+import { Leaves, OutfitArt } from './FilizParts';
 
 export type Mood = 'idle' | 'talk' | 'listen' | 'think' | 'happy' | 'oops';
 type Act = 'blink' | 'look' | 'wave' | 'lift' | 'hop';
@@ -15,6 +18,7 @@ export default function Mascot({ mood = 'idle', poke = 0 }: { mood?: Mood; poke?
   const ref = useRef<SVGSVGElement>(null);
   const [act, setAct] = useState<Act | null>(null);
   const [visible, setVisible] = useState(false);
+  const { best, wear } = useFiliz();
 
   useEffect(() => {
     if (!ref.current || typeof IntersectionObserver === 'undefined') return;
@@ -40,9 +44,7 @@ export default function Mascot({ mood = 'idle', poke = 0 }: { mood?: Mood; poke?
       <ellipse cx="70" cy="140" rx="34" ry="4.5" fill="#000" opacity=".22" />
       <g className="m-all">
         <g className="m-leaves">
-          <path d="M70 42C69 32 69 27 71 20" stroke="#0B8A5B" strokeWidth="5" strokeLinecap="round" fill="none" />
-          <path d="M70 25C52 27 41 18 39 3c17-2 30 6 31 22z" fill="#12B77A" />
-          <path d="M71 23C72 10 82 2 98 4c0 14-11 22-27 19z" fill="#4BE6A4" />
+          <Leaves stage={stageOf(best)} />
         </g>
         <path d="M53 126v9M87 126v9" stroke="#0B8A5B" strokeWidth="11" strokeLinecap="round" />
         <path d="M70 38c27 0 43 20 43 48 0 29-17 46-43 46S27 115 27 86c0-28 16-48 43-48z" fill="#1CCB86" />
@@ -61,6 +63,7 @@ export default function Mascot({ mood = 'idle', poke = 0 }: { mood?: Mood; poke?
         ) : (
           <path d={mood === 'oops' ? 'M61 95c5-6 13-6 18 0' : mood === 'think' ? 'M64 93h11' : 'M59 89c5 8 17 8 22 0'} stroke="#0F1D2B" strokeWidth="4" strokeLinecap="round" fill="none" />
         )}
+        {wear && <OutfitArt id={wear} />}
         <g className="m-bell"><path d="M34 32h72" stroke="#C9D2DE" strokeWidth="5" /><path d="M30 20v24M110 20v24" stroke="#4B55E0" strokeWidth="9" strokeLinecap="round" /><path d="M20 25v14M120 25v14" stroke="#7C86FF" strokeWidth="7" strokeLinecap="round" /></g>
         <path className="m-arm-l" d="M32 88c-9 6-12 14-11 23" stroke="#12B77A" strokeWidth="11" strokeLinecap="round" fill="none" />
         <path className="m-arm-r" d="M108 88c9 6 12 14 11 23" stroke="#12B77A" strokeWidth="11" strokeLinecap="round" fill="none" />

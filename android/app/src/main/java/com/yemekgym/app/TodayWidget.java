@@ -11,6 +11,7 @@ import android.net.Uri;
 import android.widget.RemoteViews;
 import android.widget.Toast;
 import java.text.SimpleDateFormat;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.Locale;
 
@@ -77,6 +78,24 @@ public class TodayWidget extends AppWidgetProvider {
         return Math.max(0, Math.min(100, Math.round(v * 100f / goal)));
     }
 
+    private static final int[][] FILIZ = {
+        { R.drawable.w_selam_1, R.drawable.w_selam_2, R.drawable.w_selam_3, R.drawable.w_selam_4, R.drawable.w_selam_5 },
+        { R.drawable.w_susuz_1, R.drawable.w_susuz_2, R.drawable.w_susuz_3, R.drawable.w_susuz_4, R.drawable.w_susuz_5 },
+        { R.drawable.w_ac_1, R.drawable.w_ac_2, R.drawable.w_ac_3, R.drawable.w_ac_4, R.drawable.w_ac_5 },
+        { R.drawable.w_telas_1, R.drawable.w_telas_2, R.drawable.w_telas_3, R.drawable.w_telas_4, R.drawable.w_telas_5 },
+        { R.drawable.w_mutlu_1, R.drawable.w_mutlu_2, R.drawable.w_mutlu_3, R.drawable.w_mutlu_4, R.drawable.w_mutlu_5 },
+    };
+
+    /** Filiz'in hâli: 0 normal, 1 susuz, 2 aç, 3 seri tehlikede, 4 su hedefi tamam. Resim durağandır (pil). */
+    static int mood(int hour, int eaten, int water, int waterGoal, int streak) {
+        if (streak >= 2 && eaten <= 0 && hour >= 20) return 3;
+        // 08–22 arasına eşit yayılan su hedefinin yarısından azı içildiyse
+        if (waterGoal > 0 && hour >= 11 && water < waterGoal * Math.min(1f, (hour - 8) / 14f) * 0.5f) return 1;
+        if (eaten <= 0 && hour >= 13) return 2;
+        if (waterGoal > 0 && water >= waterGoal) return 4;
+        return 0;
+    }
+
     static RemoteViews build(Context ctx) {
         SharedPreferences p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
@@ -112,6 +131,12 @@ public class TodayWidget extends AppWidgetProvider {
         v.setTextViewText(R.id.w_protein, protein + (proteinGoal > 0 ? " / " + proteinGoal + " g" : " g"));
         v.setProgressBar(R.id.w_protein_bar, 100, pct(protein, proteinGoal), false);
 
+        int m = goal > 0 ? mood(Calendar.getInstance().get(Calendar.HOUR_OF_DAY), eaten, water, waterGoal, streak) : 0;
+        v.setImageViewResource(R.id.w_filiz, FILIZ[m][Math.max(1, Math.min(5, p.getInt("stage", 1))) - 1]);
+        String[] say = en
+            ? new String[] { "Filiz", "Filiz is thirsty", "Filiz is waiting for a meal", "Filiz is worried about your streak", "Filiz is happy, water goal met" }
+            : new String[] { "Filiz", "Filiz susadı", "Filiz öğün bekliyor", "Filiz serin için telaşlı", "Filiz mutlu, su hedefi tamam" };
+        v.setContentDescription(R.id.w_filiz, say[m]);
         v.setTextViewText(R.id.w_title, streak >= 2
             ? (fresh && eaten > 0 ? "YemekGym · 🔥 " + streak + (en ? "-day streak" : " gün seri") : "🔥 " + (en ? "Keep your " + streak + "-day streak" : streak + " günlük seriyi koru"))
             : (en ? "YemekGym · Today" : "YemekGym · Bugün"));

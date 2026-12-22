@@ -368,6 +368,60 @@ service cloud.firestore {
     }
     // pushSent/{id}: sunucunun tekrar bildirim kaydı — istemciye kapalı (varsayılan kural)
 
+    // ─── Ortak alışveriş listesi: yalnızca sahibi, üyeleri ve davet edilen görür ──
+    // Belge kimliği sahibin kimliğidir: kişi başına bir liste. Sahip yalnızca KABUL EDİLMİŞ arkadaşını davet
+    // eder, davet edilen kendisi onaylamadan üye olmaz. Üye yalnızca ürünleri değiştirir ya da listeden çıkar.
+    // Ürünler "0Süt" / "1Süt" (alındı) biçiminde metindir; toplam boyut burada, tek tek biçim okurken denetlenir.
+    match /sharedLists/{ownerId} {
+      function me() { return request.auth.uid; }
+      function before() { return resource.data; }
+      function after() { return request.resource.data; }
+
+      function areFriends(a, b) {
+        return (exists(/databases/$(database)/documents/friendRequests/$(a + '_' + b))
+            && get(/databases/$(database)/documents/friendRequests/$(a + '_' + b)).data.status == 'accepted')
+          || (exists(/databases/$(database)/documents/friendRequests/$(b + '_' + a))
+            && get(/databases/$(database)/documents/friendRequests/$(b + '_' + a)).data.status == 'accepted');
+      }
+
+      function validList() {
+        return after().keys().hasOnly(['members', 'invited', 'items', 'updatedAt'])
+          && after().members is list && after().members.size() >= 1 && after().members.size() <= 6
+          && after().invited is list && after().invited.size() <= 6
+          && ownerId in after().members
+          && after().items is map && after().items.size() <= 150
+          && after().items.keys().join('').size() <= 3000 && after().items.keys().join('').matches('^[a-z0-9]*$')
+          && after().items.values().join('').size() <= 12000
+          && after().updatedAt == request.time;
+      }
+
+      function newInvites() { return after().invited.removeAll(before().invited); }
+
+      allow read: if isSignedIn() && (me() in resource.data.members || me() in resource.data.invited);
+      allow create: if isOwner(ownerId) && isValidId(ownerId) && validList()
+        && after().members == [me()] && after().invited == [];
+      allow update: if isSignedIn() && validList() && (
+        // Üye (sahip dahil): yalnızca ürünler
+        (me() in before().members && onlyChanges(['items', 'updatedAt']))
+        // Davet edilen: yalnızca kendini üye yapar (arkadaşlık sürüyorsa)
+        || (me() in before().invited && onlyChanges(['members', 'invited', 'updatedAt'])
+            && after().invited == before().invited.removeAll([me()])
+            && after().members == before().members.concat([me()])
+            && areFriends(ownerId, me()))
+        // Üye ya da davetli: yalnızca kendini çıkarır
+        || (me() != ownerId && (me() in before().members || me() in before().invited)
+            && onlyChanges(['members', 'invited', 'updatedAt'])
+            && after().invited == before().invited.removeAll([me()])
+            && after().members == before().members.removeAll([me()]))
+        // Sahip: birini çıkarır ya da tek bir arkadaşını davet eder
+        || (me() == ownerId && onlyChanges(['members', 'invited', 'updatedAt'])
+            && after().members.removeAll(before().members) == []
+            && (newInvites() == []
+              || (newInvites().size() == 1 && !(newInvites()[0] in after().members)
+                  && isValidId(newInvites()[0]) && stamped('friendAt') && areFriends(ownerId, newInvites()[0])))));
+      allow delete: if isOwner(ownerId);
+    }
+
     // ─── Düellolar: yalnızca taraflar görür ─────────────────────────
     match /duels/{duelId} {
       allow read: if isSignedIn()

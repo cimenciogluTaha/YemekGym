@@ -27,6 +27,8 @@ import { useBackClose, listenBackButton } from '../utils/backButton';
 import UpdateBanner from './UpdateBanner';
 import PremiumWelcomeWatcher from './PremiumWelcome';
 import StreakPartyWatcher from './StreakParty';
+import { getFiliz } from '../utils/filiz';
+import { stageOf } from '../utils/filizCore';
 import toast from 'react-hot-toast';
 import LiquidNav from './LiquidNav';
 import ThemeSwitch from './micro/ThemeSwitch';
@@ -830,7 +832,7 @@ export default function MainLayout() {
         date: dailyLog.date, kcalEaten: Math.round(totalCaloriesEarned), kcalGoal: Math.round(effectiveCalorieGoal),
         water: dailyLog.waterConsumed, waterGoal: dailyLog.waterLimit,
         steps: Math.max(dailyLog.stepsCount || 0, watchSteps), stepsGoal: dailyLog.stepsGoal,
-        protein: Math.round(totalProtein), proteinGoal, streak: logStreak('logged').count,
+        protein: Math.round(totalProtein), proteinGoal, streak: logStreak('logged').count, stage: stageOf(Math.max(getFiliz().best, logStreak('logged').count)),
       });
     }, 800);
     return () => clearTimeout(t);
