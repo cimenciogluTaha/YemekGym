@@ -6,12 +6,12 @@ import { auth, db } from '../firebase';
 import { LANG_KEY, LANG } from '../i18n';
 
 /** Metinler değişirse sürümü artır: kullanıcılardan yeniden onay istenir. */
-export const CONSENT_VERSION = '2026-12-09';
+export const CONSENT_VERSION = '2026-12-22';
 const SITE = 'https://yemek-gym.vercel.app';
 // İngilizce sayfalar çeviridir; bağlayıcı olan Türkçe metindir. Biri değişirse diğeri de güncellenmeli.
 const SUFFIX = LANG === 'en' ? '-en' : '';
 export const KVKK_URL = `${SITE}/kvkk${SUFFIX}.html`;
-export const EXPLICIT_CONSENT_URL = `${KVKK_URL}#acik-riza`;
+export const EXPLICIT_CONSENT_URL = `${SITE}/acik-riza${SUFFIX}.html`;
 export const PRIVACY_URL = `${SITE}/privacy${SUFFIX}.html`;
 
 export interface KvkkConsent {

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>YemekGym KVKK Aydınlatma Metni ve Açık Rıza</title>
+  <title>YemekGym KVKK Aydınlatma Metni</title>
   <style>
     body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; max-width: 760px; margin: 0 auto; padding: 24px 18px 56px; line-height: 1.65; color: #1f2937; background: #fafafa; }
     h1 { font-size: 1.55rem; margin-bottom: 4px; }
@@ -18,7 +18,7 @@
 </head>
 <body>
   <h1>Kişisel Verilerin İşlenmesine İlişkin Aydınlatma Metni</h1>
-  <p class="muted">6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) m.10 kapsamında · Sürüm: 2026-12-08</p>
+  <p class="muted">6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) m.10 kapsamında · Sürüm: 2026-12-22</p>
 
   <h2>1. Veri sorumlusu</h2>
   <p>
@@ -31,9 +31,10 @@
     <tr><th>Kategori</th><th>Veriler</th></tr>
     <tr><td>Kimlik ve iletişim</td><td>Ad (görünen ad), e-posta adresi</td></tr>
     <tr><td>Hesap güvenliği</td><td>Oturum bilgileri (Firebase Authentication)</td></tr>
-    <tr><td><b>Sağlık verileri (özel nitelikli)</b></td><td>Yaş, cinsiyet, boy, kilo, hedef kilo, aktivite seviyesi; yediğin öğünler, kalori ve makrolar; su; antrenmanlar; izin verirsen Health Connect / Apple Sağlık'tan adım, aktif kalori, mesafe, nabız, dinlenik nabız, uyku, kilo ve antrenman verileri; koça kendi yazdığın sağlık bilgileri (ör. alerji, intolerans)</td></tr>
+    <tr><td><b>Sağlık verileri (özel nitelikli)</b></td><td>Yaş, cinsiyet, boy, kilo, hedef kilo, aktivite seviyesi; yediğin öğünler, kalori ve makrolar; su; antrenmanlar; izin verirsen Health Connect / Apple Sağlık'tan adım, aktif kalori, mesafe, nabız, dinlenik nabız, uyku, kilo ve antrenman verileri; kendin girersen uyku kayıtların, takviye listen, güç kayıtların, haftalık antrenman hedefin ve dinlenme günlerin, <b>regl döngüsü</b> tarihleri ve belirti notların; koça kendi yazdığın sağlık bilgileri (ör. alerji, intolerans)</td></tr>
     <tr><td>Görsel ve işitsel</td><td>Analiz için gönderdiğin yemek, restoran menüsü ve ambalaj fotoğrafları ile market fişleri (saklanmaz); sesli komutların yazıya dökülmüş hâli</td></tr>
     <tr><td>Alışveriş</td><td>Alışveriş listen, kilerindeki ürünler ve son kullanma tahminleri; fişlerinden okunan ürün, fiyat, market adı ve tarih (kart/müşteri numarası ve kasiyer adı okunmaz)</td></tr>
+    <tr><td>Bildirim ve teknik</td><td>Bildirim izni verirsen cihazının bildirim belirteci ve dili; Premium hakkının türü, başlangıcı ve süresi, kullandığın davet kodu; günlük yapay zekâ istek sayın ve son paylaşım zamanların; uygulama hata verirse hata mesajı, ekran, platform ve sürüm (hata raporunda ad, e-posta ve hesap numarası bulunmaz)</td></tr>
     <tr><td>Topluluk</td><td>Paylaştığın tarifler ve yorumlar, arkadaşlık istekleri, liderlik tablosunda görünen ad, adım, seri ve puan; "Fiyatlarımı toplulukla paylaş" seçeneğini açarsan fişlerinden ürün, market zinciri, fiyat ve gram (adın, e-postan, fiş görseli, tarih ve konum olmadan; hesap numaran yerine ondan türetilen takma kimlikle — diğer kullanıcılar kimin paylaştığını göremez)</td></tr>
   </table>
 
@@ -45,13 +46,14 @@
     <li>Verilerini cihazların arasında eşitlemek ve yedeklemek,</li>
     <li>Liderlik tablosu, arkadaşlık ve tarif paylaşımı gibi topluluk özelliklerini sunmak,</li>
     <li>Paylaşmayı seçen kullanıcıların fiyatlarından market başına ortanca topluluk fiyatı göstermek (en az 3 kişi, son 30 gün),</li>
-    <li>Hatırlatma bildirimleri göndermek (izin verirsen; bildirimler cihazında oluşturulur).</li>
+    <li>Bildirim göndermek (izin verirsen): su, öğün ve seri gibi hatırlatmalar cihazında oluşturulur; arkadaşlık isteği ve düello bildirimleri sunucumuzdan Google Firebase Cloud Messaging ile gönderilir,</li>
+    <li>Hataları bulmak ve hizmetin kötüye kullanılmasını önlemek.</li>
   </ul>
 
   <h2>4. Hukuki sebepler</h2>
   <ul>
     <li>Kimlik, iletişim ve hesap verileri: hizmetin sunulması için sözleşmenin kurulması ve ifası (KVKK m.5/2-c) ve meşru menfaat (m.5/2-f).</li>
-    <li><b>Sağlık verileri:</b> açık rızan (KVKK m.6/2). Açık rıza vermezsen sağlık takibi işlevi sunulamadığından uygulama kullanılamaz.</li>
+    <li><b>Sağlık verileri:</b> açık rızan (KVKK m.6/3-a). Açık rıza vermezsen sağlık takibi işlevi sunulamadığından uygulama kullanılamaz.</li>
     <li>Topluluk verileri: kendi paylaşımın ve sözleşmenin ifası (m.5/2-c, m.5/2-d).</li>
   </ul>
 
@@ -59,16 +61,17 @@
   <p>Veriler, hizmeti sunmak için aşağıdaki hizmet sağlayıcılarına aktarılır. Bu sağlayıcıların sunucuları yurt dışında (ağırlıklı olarak ABD ve AB) bulunabilir:</p>
   <table>
     <tr><th>Sağlayıcı</th><th>Ne için</th><th>Aktarılan</th></tr>
-    <tr><td>Google LLC – Firebase</td><td>Hesap, veritabanı, eşitleme</td><td>Tüm hesap ve kayıt verileri</td></tr>
-    <tr><td>Google LLC – Gemini API, Groq Inc.</td><td>Yapay zekâ cevapları</td><td>İsim ve e-posta <b>olmadan</b>; isteğe ait öğün, fotoğraf, fiş, alışveriş listesi, sayısal sağlık özetleri ve koça yazdığın metin</td></tr>
+    <tr><td>Google LLC – Firebase</td><td>Hesap, veritabanı, eşitleme, anlık bildirim</td><td>Tüm hesap ve kayıt verileri; bildirim izni verirsen cihazının bildirim belirteci</td></tr>
+    <tr><td>Google LLC – Gemini API, Groq Inc.</td><td>Yapay zekâ cevapları</td><td>İsim ve e-posta <b>olmadan</b>; isteğe ait öğün, fotoğraf, fiş, alışveriş listesi, sayısal sağlık özetleri, uyku kayıtların, koça yazdığın metin ve koçun hatırlamasını istediğin notlar. Regl kayıtların gönderilmez</td></tr>
     <tr><td>Vercel Inc.</td><td>Web sitesi ve yapay zekâ sunucusu</td><td>İstekler sırasında geçen veriler (saklanmaz)</td></tr>
     <tr><td>Open Food Facts (Fransa)</td><td>Barkod okutunca ürün bilgisi sorgulanır</td><td>Yalnızca okuttuğun barkod numarası ve bağlantıyı kuran cihazın IP adresi; isim, e-posta ya da sağlık verisi gönderilmez</td></tr>
+    <tr><td>Google Fonts (ABD)</td><td>Yazı tiplerini indirmek</td><td>Yalnızca bağlantıyı kuran cihazın IP adresi</td></tr>
     <tr><td>Unsplash (ABD)</td><td>Yapay zekâ erişilemezse örnek tarif görseli gösterilir</td><td>Yalnızca görseli yükleyen cihazın IP adresi</td></tr>
     <tr><td>GitHub, Inc. (ABD)</td><td>Yalnızca mağaza dışından kurulan Android sürümünde günde bir kez güncelleme kontrolü</td><td>Yalnızca bağlantıyı kuran cihazın IP adresi</td></tr>
   </table>
   <p>
     Sağlık verilerinin yurt dışına aktarımı KVKK m.9 kapsamında yapılır; yeterlilik kararı veya standart sözleşme
-    bulunmayan durumlarda dayanak, aşağıdaki açık rızandır. Yapay zekâ sağlayıcılarının ücretsiz katmanları, kendilerine
+    bulunmayan durumlarda dayanak, <a href="/acik-riza.html">Açık Rıza Metni</a> ile verdiğin açık rızandır. Yapay zekâ sağlayıcılarının ücretsiz katmanları, kendilerine
     gönderilen içeriği kendi koşulları çerçevesinde hizmetlerini geliştirmek için kullanabilir; bu nedenle gönderilen
     içerik kimliğini doğrudan belirlemeyecek şekilde sınırlandırılır.
     Verilerin reklam amacıyla kullanılmaz ve satılmaz.
@@ -80,9 +83,12 @@
   <h2>7. Saklama süresi ve silme</h2>
   <p>
     Veriler hesabın açık kaldığı sürece saklanır. <b>Profil &gt; Hesap ve gizlilik &gt; Hesabımı ve verilerimi sil</b>
-    adımıyla hesabını, profilini, tüm günlük kayıtlarını, tariflerini, arkadaşlık isteklerini, liderlik kaydını ve
-    paylaştığın topluluk fiyatlarını anında, kalıcı olarak silebilirsin. Topluluk fiyatı paylaşımını kapatman da
+    adımıyla hesabını, profilini, tüm günlük kayıtlarını, bulut yedeğini, tariflerini, yorumlarını, arkadaşlık isteklerini, düellolarını, liderlik kaydını,
+    bildirim belirtecini ve paylaştığın topluluk fiyatlarını kalıcı olarak silebilirsin. İşlem hemen başlar; az önce paylaşım yaptıysan bir dakikadan biraz uzun sürebilir. Topluluk fiyatı paylaşımını kapatman da
     paylaştığın fiyatları siler; paylaşılan fiyatlar en fazla 30 gün boyunca ortancaya katılır. Uygulamaya erişemiyorsan silme talebini e-postayla iletebilirsin.
+  </p>
+  <p>
+    Dört teknik kayıt hesap silmeyle otomatik silinmez: günlük yapay zekâ istek sayacı, gönderilmiş bildirim kaydı, Premium hak kaydı ve kullandığın davet kodunun kaydı. Bunlar hesap numaranı (bildirim kaydında ilgili arkadaşınkini de), tarihi, istek sayısını ve Premium hakkının türünü, süresini ve kaynağını içerebilir; sağlık verisi, ad ya da e-posta içermez. E-postayla istersen bunlar da silinir.
   </p>
 
   <h2>8. Haklarınız (KVKK m.11)</h2>
@@ -90,18 +96,9 @@
   <p>Başvurunu <b>tahacimencioglu@gmail.com</b> adresine kayıtlı e-posta adresinden gönderebilirsin. Başvurular en geç 30 gün içinde ücretsiz sonuçlandırılır.</p>
 
   <h2>9. Veri güvenliği</h2>
-  <p>Sağlık verilerine yalnızca hesap sahibinin erişebileceği veritabanı kuralları uygulanır; yapay zekâ sunucusu yalnızca oturum açmış kullanıcılara cevap verir; bağlantılar şifrelidir. Bir veri ihlali olursa Kişisel Verileri Koruma Kurulu'na ve etkilenen kişilere kanunda öngörülen süre içinde (72 saat) bildirim yapılır.</p>
+  <p>Sağlık verilerine yalnızca hesap sahibinin erişebileceği veritabanı kuralları uygulanır; yönetici adını, Premium durumunu, topluluk paylaşımlarını ve hata raporlarını uygulamadaki yönetici ekranından görebilir, bu ekranda sağlık verisi yer almaz; yapay zekâ sunucusu yalnızca oturum açmış kullanıcılara cevap verir; bağlantılar şifrelidir. Bir veri ihlali olursa Kişisel Verileri Koruma Kurulu'na ve etkilenen kişilere kanunda öngörülen süre içinde (72 saat) bildirim yapılır.</p>
 
-  <div class="box" id="acik-riza">
-    <h2 style="margin-top:0">Açık Rıza Metni</h2>
-    <p>
-      Yukarıdaki Aydınlatma Metni'ni okudum. YemekGym'i kullanabilmem için; <b>sağlık verilerimin</b> (boy, kilo, yaş,
-      cinsiyet, beslenme ve öğün kayıtları, su, antrenman, adım, aktif kalori, nabız, uyku ve koça yazdığım sağlık
-      bilgileri) 3. maddede sayılan amaçlarla işlenmesine ve 5. maddede sayılan hizmet sağlayıcılarına
-      <b>yurt dışına aktarılmasına</b> özgür irademle açık rıza veriyorum.
-    </p>
-    <p>Rızamı dilediğim zaman hesabımı silerek ya da veri sorumlusuna başvurarak geri alabileceğimi biliyorum.</p>
-  </div>
+  <p class="box" id="acik-riza">Sağlık verilerin için verdiğin açık rıza ayrı bir metindir: <a href="/acik-riza.html">Açık Rıza Metni</a>.</p>
 
   <p class="muted" style="margin-top:32px">YemekGym tıbbi teşhis veya tedavi sunmaz. Sağlıkla ilgili kararlar için bir sağlık profesyoneline danış. · <a href="/privacy.html">Gizlilik Politikası</a></p>
 </body>

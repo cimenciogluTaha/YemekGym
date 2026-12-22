@@ -286,7 +286,7 @@ export default function Auth({ onAuthSuccess, triggerNotification }: AuthProps) 
                   className="mt-0.5 w-4 h-4 accent-emerald-500 shrink-0"
                 />
                 <span>
-                  Sağlık verilerimin (kilo, boy, beslenme, adım, uyku, nabız) işlenmesine ve hizmet için yurt dışındaki
+                  Sağlık verilerimin (kilo, boy, beslenme, adım, uyku, nabız, girersem regl) işlenmesine ve hizmet için yurt dışındaki
                   sunuculara aktarılmasına <a href={EXPLICIT_CONSENT_URL} target="_blank" rel="noopener noreferrer" className="text-emerald-400 font-bold underline">açık rıza</a> veriyorum.
                 </span>
               </label>
