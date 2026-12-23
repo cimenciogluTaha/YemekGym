@@ -104,6 +104,17 @@ body {
 /* Klavye açıkken alt menü gizlenir (main.tsx yg-kb sınıfını yönetir) */
 html.yg-kb .yg-bottom-nav { display: none; }
 
+/* ─── iPhone ─────────────────────────────────────────────────────
+   Telefon yan çevrilince içerik çentiğin altında kalmasın */
+/* Dar satırda yazı alanı küçülsün, yanındaki düğmeyi ekran dışına itmesin */
+@layer base { :is(input, textarea, select) { min-width: 0; } }
+#root { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+/* iPhone, yazısı 16px'ten küçük alana dokununca sayfayı büyütüp öyle bırakıyor; yalnızca iPhone/iPad'de en az 16px */
+@supports (-webkit-touch-callout: none) {
+  html { -webkit-text-size-adjust: 100%; }
+  :is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="range"], [class*="text-lg"], [class*="text-xl"], [class*="text-2xl"], [class*="text-3xl"], [class*="text-4xl"]) { font-size: 16px !important; }
+}
+
 /* Erişilebilirlik (WCAG AA, ≥4.5:1): koyu temada soluk gri metinler koyu kart zeminlerinde okunur kalsın.
    Açık tema bu sınıfları sage.css'te ayrıca eşler. */
 html:not(.theme-sage) :is(.text-gray-500, .text-gray-600) { color: #8B93A1; }

@@ -120,7 +120,7 @@ export default function RecipeBuilder({ onClose, onSaved }: { onClose: () => voi
   return (
     <div className="fixed inset-0 z-[60] bg-black/70 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={onClose}>
       <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="rb-title" onClick={e => e.stopPropagation()}
-        className="w-full sm:max-w-lg max-h-[92vh] overflow-y-auto bg-[#15181F] border border-white/10 rounded-t-3xl sm:rounded-3xl p-5 space-y-4 outline-none">
+        className="w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto bg-[#15181F] border border-white/10 rounded-t-3xl sm:rounded-3xl p-5 pb-[calc(env(safe-area-inset-bottom)+20px)] space-y-4 outline-none">
         <div className="flex items-center justify-between gap-3">
           <h2 id="rb-title" className="text-base font-black text-white flex items-center gap-2">
             <ChefHat className="w-5 h-5 text-amber-400" aria-hidden /> Tarif oluştur

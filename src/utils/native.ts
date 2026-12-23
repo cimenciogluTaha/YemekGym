@@ -2,7 +2,7 @@
  * Telefona özgü küçük yardımcılar: dokunuş titreşimi ve uygulama kısayolları/derin bağlantılar.
  * Web'de sessizce hiçbir şey yapmaz (ya da varsa tarayıcının titreşimini kullanır).
  */
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { App } from '@capacitor/app';
 import { LocalNotifications } from '@capacitor/local-notifications';
@@ -82,7 +82,13 @@ export interface WidgetData {
 
 /** Telefonun saat/pil çubuğunu ve alt gezinme çubuğunu temaya uydurur. */
 export function setSystemBars(color: string, light: boolean) {
-  if (!isNativeApp() || Capacitor.getPlatform() !== 'android') return;
+  if (!isNativeApp()) return;
+  if (Capacitor.getPlatform() === 'ios') {
+    // Saat ve pil yazısı telefonun değil uygulamanın temasına uysun (açık temada koyu yazı)
+    SystemBars.setStyle({ style: light ? SystemBarsStyle.Light : SystemBarsStyle.Dark }).catch(() => {});
+    return;
+  }
+  if (Capacitor.getPlatform() !== 'android') return;
   WidgetBridge.setSystemBars({ color, light }).catch(() => { /* eski APK: yöntem yok */ });
 }
 

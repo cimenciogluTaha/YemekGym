@@ -172,8 +172,8 @@ export default function Auth({ onAuthSuccess, triggerNotification }: AuthProps) 
   };
 
   return (
-    <div id="auth-container" className="fixed inset-0 z-50 bg-[#0A0C10]/95 backdrop-blur-md flex items-center justify-center p-4">
-      <div id="auth-card" className="yg-auth-card w-full max-w-md bg-[#121620] border border-white/5 rounded-3xl p-8 relative overflow-hidden shadow-2xl">
+    <div id="auth-container" className="fixed inset-0 z-50 bg-[#0A0C10]/95 backdrop-blur-md overflow-y-auto flex items-start justify-center p-4 pt-[max(env(safe-area-inset-top),16px)] pb-[max(env(safe-area-inset-bottom),16px)]">
+      <div id="auth-card" className="yg-auth-card my-auto w-full max-w-md bg-[#121620] border border-white/5 rounded-3xl p-8 relative overflow-hidden shadow-2xl">
         <div className="absolute -top-10 -right-10 w-40 h-40 bg-emerald-500/10 blur-3xl rounded-full"></div>
         <div className="absolute -bottom-10 -left-10 w-40 h-40 bg-teal-500/10 blur-3xl rounded-full"></div>
 

@@ -68,7 +68,7 @@ export function Paywall({ onClose }: { onClose: () => void }) {
 
   return createPortal(
     <div className="fixed inset-0 z-[300] bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-label="YemekGym Premium">
-      <div className="w-full sm:max-w-md bg-[#121620] border border-white/10 rounded-t-3xl sm:rounded-3xl p-6 space-y-5 max-h-[92vh] overflow-y-auto">
+      <div className="w-full sm:max-w-md bg-[#121620] border border-white/10 rounded-t-3xl sm:rounded-3xl p-6 pb-[calc(env(safe-area-inset-bottom)+24px)] space-y-5 max-h-[92dvh] overflow-y-auto">
         <div className="flex items-start justify-between">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-widest text-amber-500 flex items-center gap-1.5"><Crown className="w-3.5 h-3.5" /> YemekGym Premium</p>

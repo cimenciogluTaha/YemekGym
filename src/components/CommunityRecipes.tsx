@@ -383,8 +383,8 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
 
       {/* Share Modal */}
       {showShareModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-          <div className={`w-full max-w-lg p-6 rounded-3xl shadow-2xl relative ${theme === 'light' ? 'bg-white' : 'bg-[#15181F] border border-white/10'}`}>
+        <div className="fixed inset-0 z-50 overflow-y-auto flex items-start justify-center p-4 pt-[max(env(safe-area-inset-top),16px)] pb-[max(env(safe-area-inset-bottom),16px)] bg-black/60 backdrop-blur-sm animate-fade-in">
+          <div className={`my-auto w-full max-w-lg p-6 rounded-3xl shadow-2xl relative ${theme === 'light' ? 'bg-white' : 'bg-[#15181F] border border-white/10'}`}>
             <button aria-label="Kapat" 
               onClick={() => {
                 setShowShareModal(false);
@@ -433,8 +433,8 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
 
       {/* Comment Modal */}
       {activeCommentPost !== null && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-          <div className={`w-full max-w-lg p-6 rounded-3xl shadow-2xl relative flex flex-col max-h-[80vh] ${theme === 'light' ? 'bg-white' : 'bg-[#15181F] border border-white/10'}`}>
+        <div className="fixed inset-0 z-50 overflow-y-auto flex items-start justify-center p-4 pt-[max(env(safe-area-inset-top),16px)] pb-[max(env(safe-area-inset-bottom),16px)] bg-black/60 backdrop-blur-sm animate-fade-in">
+          <div className={`my-auto w-full max-w-lg p-6 rounded-3xl shadow-2xl relative flex flex-col max-h-[80dvh] ${theme === 'light' ? 'bg-white' : 'bg-[#15181F] border border-white/10'}`}>
             <button aria-label="Kapat" 
               onClick={() => setActiveCommentPost(null)}
               className="absolute top-4 right-4 p-2 rounded-full hover:bg-gray-500/20 text-gray-400 transition-colors"

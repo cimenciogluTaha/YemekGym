@@ -112,7 +112,7 @@ export default function Onboarding({ uid, initialName, onDone, onSkip }: Props) 
         initial={{ y: 40, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-        className="w-full sm:max-w-lg bg-[#FFFFFF] text-[#1B1E19] rounded-t-[32px] sm:rounded-[32px] shadow-2xl overflow-hidden flex flex-col max-h-[94vh]"
+        className="w-full sm:max-w-lg bg-[#FFFFFF] text-[#1B1E19] rounded-t-[32px] sm:rounded-[32px] shadow-2xl overflow-hidden flex flex-col max-h-[92dvh]"
         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       >
         {/* İlerleme */}

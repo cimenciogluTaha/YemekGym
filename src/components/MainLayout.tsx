@@ -2210,8 +2210,8 @@ export default function MainLayout() {
       )}
 
       {showSettings && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-fade-in">
-          <div className="bg-[#15181F] w-full max-w-md rounded-3xl border border-white/10 p-6 overflow-hidden relative shadow-2xl">
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm overflow-y-auto flex items-start justify-center p-4 pt-[max(env(safe-area-inset-top),16px)] pb-[max(env(safe-area-inset-bottom),16px)] z-50 animate-fade-in">
+          <div className="my-auto bg-[#15181F] w-full max-w-md rounded-3xl border border-white/10 p-6 overflow-hidden relative shadow-2xl">
             <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
               <Settings className="w-5 h-5 text-emerald-400 animate-spin" /> Profil & Günlük Hedefler
             </h3>

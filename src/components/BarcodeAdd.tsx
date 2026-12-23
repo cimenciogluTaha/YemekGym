@@ -99,8 +99,8 @@ export default function BarcodeAdd({ onAdd, onClose }: { onAdd: (f: BarcodeFood)
   );
   // Kayan sayfa kabının dışına (body) çizilir; yoksa alt menünün arkasında kalır
   return createPortal(
-    <div className="fixed inset-0 z-[300] flex items-center justify-center bg-black/60 p-4 pb-28" onClick={onClose}>
-      <div className="w-full max-w-sm bg-[#15181F] border border-white/10 rounded-3xl p-5 space-y-3" onClick={e => e.stopPropagation()}>
+    <div className="fixed inset-0 z-[300] overflow-y-auto flex items-start justify-center bg-black/60 p-4 pb-28" onClick={onClose}>
+      <div className="my-auto w-full max-w-sm bg-[#15181F] border border-white/10 rounded-3xl p-5 space-y-3" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-bold text-white flex items-center gap-2"><ScanBarcode className="w-5 h-5 text-emerald-400" /> Barkodla ekle</h3>
           <button onClick={onClose} aria-label="Kapat" className="p-1.5 text-gray-400 hover:text-white rounded-lg"><X className="w-4 h-4" /></button>

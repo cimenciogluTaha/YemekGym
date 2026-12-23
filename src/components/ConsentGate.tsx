@@ -36,7 +36,7 @@ export default function ConsentGate({ onAccepted, onSignOut }: { onAccepted: () 
 
   return (
     <div className="fixed inset-0 z-[90] bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-6">
-      <div className="w-full sm:max-w-md bg-[#15181F] border border-white/5 rounded-t-3xl sm:rounded-3xl p-6 space-y-4 max-h-[92vh] overflow-y-auto">
+      <div className="w-full sm:max-w-md bg-[#15181F] border border-white/5 rounded-t-3xl sm:rounded-3xl p-6 pb-[calc(env(safe-area-inset-bottom)+24px)] space-y-4 max-h-[92dvh] overflow-y-auto">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-2xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
             <ShieldCheck className="w-5 h-5" />
