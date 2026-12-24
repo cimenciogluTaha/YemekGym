@@ -113,7 +113,7 @@ html.yg-kb .yg-bottom-nav { display: none; }
 @supports (-webkit-touch-callout: none) {
   html { -webkit-text-size-adjust: 100%; }
   /* Safari bulanık süsü kartın yuvarlak köşesinden taşırıyor (isolation yetmedi): bulanıklık yerine yumuşak geçiş, pil için de hafif */
-  .absolute:is([class*="blur-2xl"], [class*="blur-3xl"]) { filter: none !important; -webkit-mask-image: radial-gradient(closest-side, #000, transparent); mask-image: radial-gradient(closest-side, #000, transparent); scale: 1.7; }
+  .absolute:is([class*="blur-2xl"], [class*="blur-3xl"]):not([class*="backdrop-blur"]) { filter: none !important; -webkit-mask-image: radial-gradient(closest-side, #000, transparent); mask-image: radial-gradient(closest-side, #000, transparent); scale: 1.7; }
   :is(input, select, textarea):not([type="checkbox"], [type="radio"], [type="range"], [class*="text-lg"], [class*="text-xl"], [class*="text-2xl"], [class*="text-3xl"], [class*="text-4xl"]) { font-size: 16px !important; }
 }
 

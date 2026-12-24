@@ -37,6 +37,21 @@ export default function LiquidNav({
   const neon = useTransform(lens, (l) => 1 - l);
   const lensScale = useTransform(lens, [0, 1], [1, 1.1]);
 
+  // Konum ve boy doğrudan yazılır (motion.span değil): animasyon paketi açılıştan sonra iner (LazyMotion) ve
+  // inerken öğeyi ilk ölçüsüne (56 px, solda) döndürüyordu; hap yazının üstünde takılı kalıyordu.
+  const pillRef = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const paint = () => {
+      const el = pillRef.current;
+      if (!el) return;
+      el.style.width = `${w.get()}px`;
+      el.style.transform = `translateX(${x.get()}px) scale(${scaleX.get()}, ${scaleY.get()})`;
+    };
+    paint();
+    const offs = [x, w, scaleX, scaleY].map((v) => v.on('change', paint));
+    return () => offs.forEach((off) => off());
+  }, [x, w, scaleX, scaleY]);
+
   const ready = useRef(false);
   const place = useCallback((id: string, instant = false) => {
     const b = btnRefs.current[id];
@@ -46,8 +61,7 @@ export default function LiquidNav({
   }, [x, w]);
 
   useLayoutEffect(() => { if (!drag.current.on) place(activeId); }, [activeId, place]);
-  // Pencere değişmeden de düğmeler genişleyebilir (iPhone'da yazı tipi/güvenli boşluk menüden sonra yerleşir):
-  // düğmelerin kendisi izlenir, yoksa hap ilk ölçüde kalıp yazının üstüne biner
+  // Pencere değişmeden de düğmeler genişleyebilir (yazı tipi, güvenli boşluk): düğmelerin kendisi izlenir
   const activeRef = useRef(activeId);
   activeRef.current = activeId;
   useEffect(() => {
@@ -117,16 +131,16 @@ export default function LiquidNav({
       className="neon-nav pointer-events-auto relative flex items-stretch w-full max-w-[440px] p-1.5 rounded-[28px] touch-none select-none"
     >
       {/* Gösterge: neon hap + buzlu mercek (aynı konumda, geçişli) */}
-      <motion.span
+      <span
+        ref={pillRef}
         aria-hidden
         className="absolute top-1.5 bottom-1.5 left-0 pointer-events-none"
-        style={{ x, width: w, scaleX, scaleY }}
       >
         <motion.span className="neon-pill" style={{ opacity: neon }} />
         <motion.span className="neon-lens" style={{ opacity: lens, scale: lensScale }}>
           <span className="neon-lens__sheen" />
         </motion.span>
-      </motion.span>
+      </span>
 
       {items.map((item) => {
         const active = shown === item.id;

@@ -186,6 +186,8 @@ if (mode === 'simulator' && ok) {
     await capture(path.join(OUT, '20-widget.png'));
     app('launch', '--terminate-running-process', 'booted', 'com.yemekgym.app');
     for (const s of [1, 2, 3, 4, 5, 6]) { await pause(3000); await capture(path.join(OUT, `21-widget-suyu-${s}.png`)); }
+    // Alt menü vurgusu her açılışta yerine oturmalı (animasyon paketi geç inince takılıyordu)
+    for (const s of [1, 2, 3]) { app('launch', '--terminate-running-process', 'booted', 'com.yemekgym.app'); await pause(16000); await capture(path.join(OUT, `22-acilis-${s}.png`)); }
   } catch (e) { console.log('WIDGET HATASI', String(e.stderr || e.message).slice(0, 500)); }
 }
 if (mode === 'simulator' && !ok) await capture(path.join(OUT, '99-hata.png')).catch(() => {});

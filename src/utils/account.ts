@@ -6,7 +6,7 @@ import { auth, db } from '../firebase';
 import { LANG_KEY, LANG } from '../i18n';
 
 /** Metinler değişirse sürümü artır: kullanıcılardan yeniden onay istenir. */
-export const CONSENT_VERSION = '2026-12-23';
+export const CONSENT_VERSION = '2026-12-24';
 const SITE = 'https://yemek-gym.vercel.app';
 // İngilizce sayfalar çeviridir; bağlayıcı olan Türkçe metindir. Biri değişirse diğeri de güncellenmeli.
 const SUFFIX = LANG === 'en' ? '-en' : '';
