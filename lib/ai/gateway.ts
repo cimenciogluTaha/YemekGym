@@ -21,7 +21,7 @@ export interface VerifiedUser { uid: string; emailVerified: boolean }
  */
 export async function verifyFirebaseUser(authorization?: string | string[]): Promise<VerifiedUser | null> {
   const header = Array.isArray(authorization) ? authorization[0] : authorization;
-  const token = header?.match(/^Bearer\s+(.+)$/i)?.[1];
+  const token = header?.match(/^Bearer +(\S+)$/i)?.[1];
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, FIREBASE_JWKS, {

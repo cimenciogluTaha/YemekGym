@@ -380,6 +380,7 @@ export const EN: Record<string, string> = {
   "açık rıza": "explicit consent",
   "Çok fazla deneme yapıldı. Güvenliğin için hesap geçici olarak kilitlendi; birkaç dakika sonra tekrar dene.": "Too many attempts. For your security the account is temporarily locked; try again in a few minutes.",
   "Şifre": "Password",
+  "Bu şifre daha önce başka sitelerden sızmış, kolayca tahmin edilebilir. Lütfen başka bir şifre seç.": "This password has appeared in leaks from other sites and is easy to guess. Please choose a different one.",
   "Şifre en az 8 karakter olmalı ve en az bir küçük harf ile bir rakam içermeli.": "Password must be at least 8 characters and contain at least one lowercase letter and one digit.",
   "Şifre sıfırlama bağlantısı e-postanıza gönderildi.": "A password reset link has been sent to your email.",
   "Şifremi Unuttum?": "Forgot password?",

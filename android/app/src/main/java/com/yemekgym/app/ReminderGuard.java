@@ -8,7 +8,6 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.Build;
 import android.os.UserManager;
 import com.capacitorjs.plugins.localnotifications.DateMatch;
 import com.capacitorjs.plugins.localnotifications.LocalNotification;
@@ -101,9 +100,9 @@ final class ReminderGuard {
             new NotificationStorage(c).deleteNotification(String.valueOf(id));
             return;
         }
-        int flags = PendingIntent.FLAG_CANCEL_CURRENT;
-        if (Build.VERSION.SDK_INT >= 31) flags |= PendingIntent.FLAG_MUTABLE;
-        PendingIntent pi = PendingIntent.getBroadcast(c, id, new Intent(i), flags);
+        // Hedef açıkça bizim alıcımız ve içerik değiştirilemez: başka uygulama bu bildirimi ele geçiremesin
+        PendingIntent pi = PendingIntent.getBroadcast(c, id, new Intent(i).setClass(c, TimedNotificationPublisher.class),
+            PendingIntent.FLAG_CANCEL_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         am.set(AlarmManager.RTC, DateMatch.Companion.fromMatchString(cron).nextTrigger(new Date()), pi);
     }

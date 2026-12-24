@@ -9,6 +9,7 @@ import {
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { auth, db, googleProvider, handleFirestoreError, OperationType } from '../firebase';
 import { KVKK_URL, EXPLICIT_CONSENT_URL, newConsent } from '../utils/account';
+import { isLeakedPassword } from '../utils/leakedPassword';
 import { LANG, setLang } from '../i18n';
 import { googleSignInAvailable, isNativeApp, nativeGoogleSignIn } from '../utils/nativeGoogleSignIn';
 import { Mail, Lock, User as UserIcon, LogIn, ChevronRight, AlertCircle, Info } from 'lucide-react';
@@ -20,6 +21,7 @@ interface AuthProps {
 
 const STRONG_PASSWORD = /^(?=.*[a-zçğıöşü])(?=.*\d).{8,}$/;
 const PASSWORD_RULE = 'Şifre en az 8 karakter olmalı ve en az bir küçük harf ile bir rakam içermeli.';
+const LEAKED_PASSWORD = 'Bu şifre daha önce başka sitelerden sızmış, kolayca tahmin edilebilir. Lütfen başka bir şifre seç.';
 
 export default function Auth({ onAuthSuccess, triggerNotification }: AuthProps) {
   const [isSignUp, setIsSignUp] = useState(false);
@@ -58,6 +60,12 @@ export default function Auth({ onAuthSuccess, triggerNotification }: AuthProps) 
     }
     if (isSignUp && !resetMode && !consent) {
       setError('Devam etmek için sağlık verilerinin işlenmesine açık rıza vermen gerekiyor.');
+      setLoading(false);
+      return;
+    }
+
+    if (isSignUp && !resetMode && await isLeakedPassword(password)) {
+      setError(LEAKED_PASSWORD);
       setLoading(false);
       return;
     }

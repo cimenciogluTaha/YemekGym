@@ -1107,7 +1107,7 @@ export async function runAction(action: string, body: unknown): Promise<ActionRe
   try {
     return await handler(safeBody, sanitizeContext(safeBody.context));
   } catch (err: any) {
-    console.error(`[ai] ${action} beklenmeyen hata:`, err);
+    console.error("[ai] beklenmeyen hata:", action, err);
     return { status: 500, body: { error: "Sunucu hatası" } };
   }
 }
