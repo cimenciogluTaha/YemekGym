@@ -38,7 +38,7 @@ async function user(consent) {
 const accounts = { onaysiz: await user(false), onayli: await user(true) };
 
 /** Sayfanın içinde çalışır */
-async function tour(accounts, password, skipConsent, browse) {
+async function tour(accounts, password, skipConsent, browse, short) {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const until = async (f, ms = 150000) => { const t = Date.now(); while (Date.now() - t < ms) { const v = f(); if (v) return v; await wait(250); } return null; };
   const seen = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
@@ -71,7 +71,13 @@ async function tour(accounts, password, skipConsent, browse) {
   const nav = () => [...document.querySelectorAll('.yg-bottom-nav button')];
   const more = async () => { nav().at(-1).click(); await wait(700); };
   await auth.authStateReady();
-  if (browse) { if (!auth.currentUser) await m.signInWithEmailAndPassword(auth, accounts.onayli, password); return; }
+  if (browse) { if (!auth.currentUser) await m.signInWithEmailAndPassword(auth, accounts.onayli, password);
+    for (let i = 0; i < 6; i++) { // widget'tan eklenen su günlüğe geçti mi (bugünün kaydı)
+      await wait(3000); const d = new Date(), k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      await fetch('/__ekran/su', { method: 'POST', body: `${k} ${JSON.parse(localStorage.getItem(`vitacore_log_${k}`) || '{}').waterConsumed}` });
+    }
+    return;
+  }
   // Hesaptan çıkınca uygulama sayfayı yeniler; tur kaldığı yerden sürer (skipConsent)
   if (!skipConsent) {
     await until(() => document.querySelector('#auth-card')); await wait(3500);
@@ -88,7 +94,8 @@ async function tour(accounts, password, skipConsent, browse) {
   const skip = await until(() => [...document.querySelectorAll('button')].find((b) => /Şimdilik geç/.test(b.textContent)), 12000);
   if (skip) { await shot('02b-tanisma'); skip.click(); await wait(1500); }
   if (document.querySelector('.fixed.inset-0 .rounded-t-\\[32px\\]')) throw new Error('tanışma penceresi kapanmadı');
-  for (const [i, ad] of ['03-ozet', '04-program', '05-koc', '06-antrenman'].entries()) { nav()[i].click(); await wait(i === 3 ? 3000 : 1200); window.scrollTo(0, 0); await until(() => !document.querySelector('main .animate-spin'), 90000); await shot(ad); }
+  for (const [i, ad] of (short ? ['03-ozet'] : ['03-ozet', '04-program', '05-koc', '06-antrenman']).entries()) { nav()[i].click(); await wait(i === 3 ? 3000 : 1200); window.scrollTo(0, 0); await until(() => !document.querySelector('main .animate-spin'), 90000); await shot(ad); }
+  if (short) { await fetch('/__ekran/bitti', { method: 'POST' }); return; }
   nav()[0].click(); await wait(800); window.scrollTo(0, 500); await shot('07-ozet-kaydirilmis');
   await more(); await shot('08-menu');
   const sheet = () => [...document.querySelectorAll('.fixed.rounded-\\[28px\\] button')].filter(seen);
@@ -121,12 +128,13 @@ const server = await createServer({
       s.middlewares.use('/__ekran', (req, res) => {
         if (req.url === '/tur.js') {
           res.setHeader('content-type', 'text/javascript');
-          return res.end(`(${tour})(${JSON.stringify(accounts)},${JSON.stringify(password)},${report.some((x) => x.ad === '02-onay')},${mode === 'pencere' || toured}).catch((e)=>fetch('/__ekran/hata',{method:'POST',body:String(e&&e.stack||e)}))`);
+          return res.end(`(${tour})(${JSON.stringify(accounts)},${JSON.stringify(password)},${report.some((x) => x.ad === '02-onay')},${mode === 'pencere' || toured},${process.env.KISA === '1'}).catch((e)=>fetch('/__ekran/hata',{method:'POST',body:String(e&&e.stack||e)}))`);
         }
         let body = ''; req.on('data', (d) => { body += d; }); req.on('end', async () => {
           try {
             if (req.url === '/cek') { const r = JSON.parse(body); r.ad = r.ad.replace(/[^\w-]/g, ''); await capture(path.join(OUT, `${r.ad}.png`)); report.push(r); console.log(JSON.stringify(r)); }
             else if (req.url === '/hata') { console.log('TUR HATASI', body.slice(0, 600)); finish(false); }
+            else if (req.url === '/su') { if (toured) console.log('GÜNLÜKTEKİ SU', body.slice(0, 60)); }
             else if (req.url === '/bitti') finish(true);
           } catch (e) { console.log('GÖRÜNTÜ HATASI', e.message); }
           res.end('ok');
@@ -177,7 +185,7 @@ if (mode === 'simulator' && ok) {
     app('launch', '--terminate-running-process', 'booted', 'com.yemekgym.app', '--widget-onizleme'); await pause(9000);
     await capture(path.join(OUT, '20-widget.png'));
     app('launch', '--terminate-running-process', 'booted', 'com.yemekgym.app');
-    for (const s of [6, 10, 14]) { await pause(4000); await capture(path.join(OUT, `21-widget-suyu-${s}.png`)); }
+    for (const s of [1, 2, 3, 4, 5, 6]) { await pause(3000); await capture(path.join(OUT, `21-widget-suyu-${s}.png`)); }
   } catch (e) { console.log('WIDGET HATASI', String(e.stderr || e.message).slice(0, 500)); }
 }
 if (mode === 'simulator' && !ok) await capture(path.join(OUT, '99-hata.png')).catch(() => {});

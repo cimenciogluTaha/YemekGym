@@ -27,11 +27,12 @@ struct TodayWidgetView: View {
     static func background(_ scheme: ColorScheme) -> Color { scheme == .dark ? Color(red: 0.082, green: 0.094, blue: 0.122) : .white }
 
     private var en: Bool { state.english }
-    private func number(_ v: Int) -> String {
-        let f = NumberFormatter(); f.numberStyle = .decimal; f.locale = Locale(identifier: en ? "en_GB" : "tr_TR")
+    private func number(_ v: Double) -> String {
+        let f = NumberFormatter(); f.numberStyle = .decimal; f.maximumFractionDigits = 2; f.locale = Locale(identifier: en ? "en_GB" : "tr_TR")
         return f.string(from: NSNumber(value: v)) ?? String(v)
     }
-    private func litres(_ ml: Int) -> String { String(format: "%.1f", locale: Locale(identifier: en ? "en_GB" : "tr_TR"), Double(ml) / 1000) }
+    private func number(_ v: Int) -> String { number(Double(v)) }
+    private func litres(_ ml: Int) -> String { number(Double(ml) / 1000) } // 250 ml → 0,25
 
     /// Resimler widget paketinde durur; uygulama içi önizleme de oradan okur
     private var filiz: UIImage? {

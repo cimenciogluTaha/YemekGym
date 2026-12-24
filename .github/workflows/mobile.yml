@@ -137,9 +137,10 @@ jobs:
         run: npx cap sync ios
 
       - name: Simülatör için derle (imzasız)
+        timeout-minutes: 20 # takılırsa Mac'i boşuna tutmasın
         run: |
           xcodebuild -project ios/App/App.xcodeproj -scheme App \
-            -sdk iphonesimulator -configuration Debug \
+            -sdk iphonesimulator -configuration Debug -derivedDataPath build-ios \
             -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO build | tail -n 40
           exit ${PIPESTATUS[0]}

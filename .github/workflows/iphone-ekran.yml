@@ -4,6 +4,11 @@ name: iPhone ekranları
 
 on:
   workflow_dispatch:
+    inputs:
+      kisa:
+        description: Kısa tur (giriş, onay, özet ve widget)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -61,6 +66,7 @@ jobs:
       - name: Ekranları gez
         env:
           VITE_USE_EMULATORS: '1'
+          KISA: ${{ inputs.kisa && '1' || '' }}
         run: npx -y firebase-tools@14.27.0 emulators:exec --only firestore,auth --project yemekgym-48c92 "node tools/iphone-ekran.mjs simulator iphone-ekran"
 
       - name: Görüntüleri sakla
