@@ -1,26 +1,26 @@
-# iPhone ekran görüntüleri: gerçek iPhone simülatöründe uygulamayı test hesabıyla gezer.
+# iPhone tuş turu: gerçek iPhone simülatöründe her ekrandaki her tuşa basar (Türkçe/İngilizce, koyu/açık).
 # Elle başlatılır (Actions → iPhone ekranları → Run workflow). Gizli anahtar kullanmaz, canlı veriye dokunmaz.
-name: iPhone ekranları
+name: iPhone tuş turu
 
 on:
   workflow_dispatch:
-    inputs:
-      kisa:
-        description: Kısa tur (giriş, onay, özet ve widget)
-        type: boolean
-        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: iphone-ekran
+  group: iphone-tus
   cancel-in-progress: true
 
 jobs:
   ekran:
     runs-on: macos-26-intel # Apple işlemcili ücretsiz Mac'lerde sıra gelmiyordu
-    timeout-minutes: 40
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        dil: [tr, en]
+        tema: [dark, light]
     steps:
       - uses: actions/checkout@v5
 
@@ -62,18 +62,21 @@ jobs:
           xcrun simctl boot "$ID"
           xcrun simctl bootstatus "$ID" -b
           xcrun simctl install booted build-ios/Build/Products/Debug-iphonesimulator/App.app
+          for p in camera microphone photos; do xcrun simctl privacy booted grant $p com.yemekgym.app || true; done
 
-      - name: Ekranları gez
+      - name: Her tuşu dene
         env:
           VITE_USE_EMULATORS: '1'
-          KISA: ${{ inputs.kisa && '1' || '' }}
-        run: npx -y firebase-tools@14.27.0 emulators:exec --only firestore,auth --project yemekgym-48c92 "node tools/iphone-ekran.mjs simulator iphone-ekran"
+          DIL: ${{ matrix.dil }}
+          TEMA: ${{ matrix.tema }}
+          DAKIKA: '50'
+        run: npx -y firebase-tools@14.27.0 emulators:exec --only firestore,auth --project yemekgym-48c92 "node --import tsx tools/tus-turu.mjs simulator tus-turu"
 
-      - name: Görüntüleri sakla
+      - name: Sonuçları sakla
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: iphone-ekranlari
-          path: iphone-ekran
+          name: tus-${{ matrix.dil }}-${{ matrix.tema }}
+          path: tus-turu
           retention-days: 7
           if-no-files-found: ignore
