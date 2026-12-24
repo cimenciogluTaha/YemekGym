@@ -517,12 +517,15 @@ export default function MainLayout() {
   // Save Settings panel
   const handleSaveSettings = (e: FormEvent) => {
     e.preventDefault();
-    const kcal = Number(settingsForm.calorieGoal) || 2500;
+    const kcal = Number(settingsForm.calorieGoal), water = Number(settingsForm.waterLimit), steps = Number(settingsForm.stepsGoal);
+    if (!(kcal >= 1000 && kcal <= 6000)) { toast.error('Kalori hedefi 1000–6000 kcal arasında olmalı.'); return; }
+    if (!(water >= 500 && water <= 7500)) { toast.error('Su hedefi 500–7500 ml arasında olmalı.'); return; }
+    if (!(steps >= 500 && steps <= 100000)) { toast.error('Adım hedefi 500–100000 arasında olmalı.'); return; }
     setDailyLog(prev => ({
       ...prev,
       calorieGoal: kcal,
-      waterLimit: Number(settingsForm.waterLimit) || 3000,
-      stepsGoal: Number(settingsForm.stepsGoal) || 10000
+      waterLimit: water,
+      stepsGoal: steps
     }));
     if (kcal !== dailyLog.calorieGoal) saveCalorieGoalToCloud(kcal);
     setUserName(settingsForm.userName);
@@ -2222,7 +2225,7 @@ export default function MainLayout() {
               Uygulamadaki günlük takibin daha verimli olması için kişisel hedeflerinizi aşağıdan eşik değerlerine göre ayarlayabilirsiniz.
             </p>
 
-            <form onSubmit={handleSaveSettings} className="space-y-4">
+            <form noValidate onSubmit={handleSaveSettings} className="space-y-4">
               <div>
                 <label className="text-xs font-semibold text-gray-400 block mb-1">Kullanıcı İsmi</label>
                 <input aria-label="Kullanıcı İsmi" 
@@ -2239,7 +2242,7 @@ export default function MainLayout() {
                   type="number" 
                   className="w-full bg-[#0F1117] border border-white/10 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-emerald-500"
                   value={settingsForm.calorieGoal}
-                  onChange={(e) => setSettingsForm(p => ({ ...p, calorieGoal: Number(e.target.value) || 2500 }))}
+                  onChange={(e) => setSettingsForm(p => ({ ...p, calorieGoal: e.target.value === '' ? '' : Number(e.target.value) }))}
                 />
               </div>
 
@@ -2248,20 +2251,20 @@ export default function MainLayout() {
                   <label className="text-xs font-semibold text-gray-400 block mb-1">Günlük Su (ml)</label>
                   <input aria-label="Günlük Su (ml)" 
                     type="number" 
-                    step="250"
+                    step="any"
                     className="w-full bg-[#0F1117] border border-white/10 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-emerald-500"
                     value={settingsForm.waterLimit}
-                    onChange={(e) => setSettingsForm(p => ({ ...p, waterLimit: Number(e.target.value) || 3000 }))}
+                    onChange={(e) => setSettingsForm(p => ({ ...p, waterLimit: e.target.value === '' ? '' : Number(e.target.value) }))}
                   />
                 </div>
                 <div>
                   <label className="text-xs font-semibold text-gray-400 block mb-1">Adım Hedefi</label>
                   <input aria-label="Adım Hedefi" 
                     type="number" 
-                    step="1000"
+                    step="any"
                     className="w-full bg-[#0F1117] border border-white/10 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-emerald-500"
                     value={settingsForm.stepsGoal}
-                    onChange={(e) => setSettingsForm(p => ({ ...p, stepsGoal: Number(e.target.value) || 10000 }))}
+                    onChange={(e) => setSettingsForm(p => ({ ...p, stepsGoal: e.target.value === '' ? '' : Number(e.target.value) }))}
                   />
                 </div>
               </div>

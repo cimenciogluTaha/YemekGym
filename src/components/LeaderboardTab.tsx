@@ -513,7 +513,7 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
               <div className="flex items-center justify-between w-full max-w-lg mx-auto">
                 {/* Me */}
                 <div className="duel-l flex flex-col items-center gap-3">
-                  <div className={`w-16 h-16 rounded-2xl flex items-center justify-center font-black text-2xl shadow-lg border-2 ${result === 'win' ? 'bg-emerald-500 text-white border-emerald-400' : 'bg-zinc-800 text-white border-zinc-600'}`}>
+                  <div className={`w-16 h-16 rounded-2xl flex items-center justify-center font-black text-2xl shadow-lg border-2 ${result === 'win' ? 'bg-emerald-500 text-black border-emerald-400' : 'bg-zinc-800 text-white border-zinc-600'}`}>
                     Ben
                   </div>
                   <div className="text-3xl font-black text-white">{myScore === null ? '—' : <CountUp value={myScore} delay={300} />}</div>
@@ -526,7 +526,7 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
 
                 {/* Opponent */}
                 <div className="duel-r flex flex-col items-center gap-3">
-                  <div className={`w-16 h-16 rounded-2xl flex items-center justify-center font-black text-2xl shadow-lg border-2 ${result === 'lose' ? 'bg-emerald-500 text-white border-emerald-400' : 'bg-zinc-800 text-white border-zinc-600'}`}>
+                  <div className={`w-16 h-16 rounded-2xl flex items-center justify-center font-black text-2xl shadow-lg border-2 ${result === 'lose' ? 'bg-emerald-500 text-black border-emerald-400' : 'bg-zinc-800 text-white border-zinc-600'}`}>
                     {opponentName.charAt(0)}
                   </div>
                   <div className="text-3xl font-black text-white">{opScore === null ? '—' : <CountUp value={opScore} delay={300} />}</div>
