@@ -160,7 +160,7 @@ export default function DeviceSync({ theme = 'dark', onSyncComplete }: DeviceSyn
   ] : [];
 
   return (
-    <div className={`w-full relative overflow-hidden rounded-3xl p-5 transition-all group ${
+    <div className={`w-full relative overflow-clip rounded-3xl p-5 transition-all group ${
       light ? 'bg-gradient-to-br from-indigo-50 to-white border border-indigo-100 shadow-sm' : 'bg-gradient-to-br from-indigo-900/20 to-black/40 border border-indigo-500/10'
     }`}>
       <div className="absolute -top-10 -right-10 w-32 h-32 bg-indigo-500/20 rounded-full blur-3xl group-hover:bg-indigo-500/30 transition-all"></div>

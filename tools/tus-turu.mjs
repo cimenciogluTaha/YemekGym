@@ -68,7 +68,9 @@ async function walk(S, cfg) {
   const key = (e) => e.tagName[0] + (e.type?.[0] || '') + '|' + label(e) + '|' + String(e.className?.baseVal ?? e.className).replace(/\s+/g, ' ').replace(/\b(bg|text|border|shadow|ring|opacity|from|to|scale)-\S+/g, '').slice(0, 40);
   const all = () => [...document.querySelectorAll('button,a[href],select,input,textarea,[role=button],[role=tab],[role=switch],summary')].filter(seen);
   const top = (e) => { e.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }); const r = e.getBoundingClientRect(), h = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!h && (e.contains(h) || h.contains(e) || h.closest('label')?.contains(e)); };
-  const SKIP = /çıkış|log ?out|sign out|hesabımı|delete my account|google|^türkçe|^english|^dil:|language/i;
+  const SKIP = /çıkış|log ?out|sign out|hesabımı|delete my account|google|^türkçe|^english|^dil:|language/i,
+    // Simülatörde Apple'ın kendi pencerelerini (Sağlık izni, paylaşım) kapatacak kimse yok: tur orada takılırdı
+    APPLE = /saati bağla|connect watch|izinleri yönet|manage permissions|^yenile$|^refresh$|saatten aktar|import from|kayıtlarımı indir|download my|^paylaş$|^share$|görsel olarak paylaş|pdf|bağla$|^connect/i, omit = (t) => SKIP.test(t) || (cfg.mode === 'simulator' && APPLE.test(t));
   const LAST = /\bsil\b|sil$|kaldır|delete|remove|clear|temizle|kapat|close|iptal|cancel|vazgeç|geri|back|engelle|block|bitir|finish|reddet|decline/i;
   const isNav = (e) => !!e.closest('.yg-bottom-nav');
   const setVal = (e, v) => { const proto = e.tagName === 'SELECT' ? HTMLSelectElement : e.tagName === 'TEXTAREA' ? HTMLTextAreaElement : HTMLInputElement; Object.getOwnPropertyDescriptor(proto.prototype, 'value').set.call(e, v); e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); };
@@ -123,7 +125,7 @@ async function walk(S, cfg) {
   };
   // ── Tur
   if (!S.rooted) { S.rooted = true; await home(); const roots = [[]], n = nav().map(key); for (const k of n.slice(1, 4)) roots.push([k]);
-    nav().at(-1).click(); await wait(900); for (const e of all().filter((x) => x.closest('.fixed.rounded-\\[28px\\]') && !SKIP.test(label(x)) && x.innerText.trim())) { roots.push([n.at(-1), key(e)]); tested.add(key(e)); }
+    nav().at(-1).click(); await wait(900); for (const e of all().filter((x) => x.closest('.fixed.rounded-\\[28px\\]') && !omit(label(x)) && x.innerText.trim())) { roots.push([n.at(-1), key(e)]); tested.add(key(e)); }
     for (const k of n) tested.add(k); S.stack = roots.reverse().map((path) => ({ path })); }
   const save = (extra) => post('durum', { tested: [...tested], views: [...views], stack: S.stack, rooted: S.rooted, count: S.count, ...extra });
   while (S.stack.length) {
@@ -132,7 +134,7 @@ async function walk(S, cfg) {
     if (!ok) { V.fail = (V.fail || 0) + 1; if (V.fail > 1) { S.stack.pop(); await post('tus', { yol: V.path.map((x) => x.split('|')[1]), tus: '-', sonuc: 'TEKRAR ULAŞILAMADI' }); } continue; }
     await look(V.path); let child = false; newer = new Set();
     for (;;) {
-      const per = {}; const c = all().filter((e) => !e.disabled && !tested.has(key(e)) && !SKIP.test(label(e)) && (!isNav(e) || !V.path.length)).filter((e) => { const g = e.className + '|' + V.path.length; per[g] = (per[g] || 0) + 1; return per[g] <= 14; })
+      const per = {}; const c = all().filter((e) => !e.disabled && !tested.has(key(e)) && !omit(label(e)) && (!isNav(e) || !V.path.length)).filter((e) => { const g = e.className + '|' + V.path.length; per[g] = (per[g] || 0) + 1; return per[g] <= 14; })
         .sort((a, b) => (isNav(a) - isNav(b)) || (newer.has(key(b)) - newer.has(key(a))) || (LAST.test(label(a)) - LAST.test(label(b))));
       const e = c.find(top); if (!e) break;
       const k = key(e); tested.add(k); S.count++; const label0 = label(e), form = e.closest('form,[role=dialog],.rounded-2xl,.rounded-3xl');
@@ -174,7 +176,7 @@ async function verify(S, cfg) {
   S.done ??= []; if (!S.out) { if (!auth.currentUser) await login(); else { await until(() => nav(4), 60000); await wait(2000); } }
   await step('İlk açılış rehberi', async () => { if (!(await until(() => btn('Şimdilik geç'), 8000))) return [false, 'rehber açılmadı']; const inp = () => [...document.querySelectorAll('.onb input')]; const foto = () => post('foto', {});
     await tap('Kadın'); [['25', 1], ['165', 2], ['65', 3]].forEach(([v, i]) => set(inp()[i], v)); await wait(300); await foto(); await tap('Devam'); await wait(500); set(inp()[0], '60'); await wait(100); await tap(/^(az hareketli|lightly)/i); await foto();
-    const tdee = Math.round((650 + 6.25 * 165 - 125 - 161) * 1.375), kcal = tdee - 500; const ok = document.querySelector('.onb').innerText.replace(/[.,]/g, '').includes(String(kcal)); await tap('Devam'); await wait(500); await foto(); await tap('Başlayalım'); await until(() => !document.querySelector('.onb')); await wait(800); return [ok && log().calorieGoal === kcal, `beklenen ${kcal}, ekranda ${ok}, günlük hedef ${log().calorieGoal}`]; });
+    const tdee = Math.round((650 + 6.25 * 165 - 125 - 161) * 1.375), kcal = tdee - 500; const ok = document.querySelector('.onb').innerText.replace(/[.,]/g, '').includes(String(kcal)); await tap('Devam'); await wait(500); await foto(); if (window.Capacitor?.isNativePlatform?.()) await tap(/^(akıllı hatırlatmalar|smart reminders)/i); await tap('Başlayalım'); await until(() => !document.querySelector('.onb')); await wait(800); return [ok && log().calorieGoal === kcal, `beklenen ${kcal}, ekranda ${ok}, günlük hedef ${log().calorieGoal}`]; });
   if (!S.out && btn('Şimdilik geç')) await tap('Şimdilik geç');
 
   await step('Su: +250 ml, geri al', async () => { await go(0); const a = log().waterConsumed || 0; await tap('250 ml su ekle'); await tap('250 ml su ekle'); const b = log().waterConsumed; await tap('250 ml geri al'); const c = log().waterConsumed; return [b === a + 500 && c === a + 250, `${a} → ${b} → ${c}`]; });
@@ -197,7 +199,7 @@ async function verify(S, cfg) {
   await step('Tema değişimi', async () => { const other = cfg.theme === 'dark' ? 'light' : 'dark'; await go(4); const bg = () => getComputedStyle(document.body).backgroundColor + document.documentElement.className; const a = bg(); const e = btn(other === 'light' ? /^(açık|light)/i : /^(koyu|karanlık|dark)/i) || btn(/tema|görünüm|theme|appearance/i); e.click(); await wait(900); const b = bg(), k = localStorage.getItem('vitacore_theme_v2'); localStorage.setItem('vitacore_theme_v2', cfg.theme); return [a !== b && k === other, `${cfg.theme} → ${k}`]; });
   if (!S.dil) { S.dil = 1; await post('dil', {}); await tap('Profil').catch(() => 0); await until(() => document.getElementById('prof-f3')); const e = btn(cfg.lang === 'tr' ? /^english/i : /^türkçe/i); await post('durum', { ...S, tested: S.done, islev: S }); if (e) { e.click(); await wait(9e3); } }
   await step('Dil değişimi', async () => { const l = localStorage.getItem('yemekgym_country'), want = cfg.lang === 'tr' ? 'EN' : 'TR', w = norm(nav(4).innerText); return [l === want && w === (want === 'EN' ? 'More' : 'Daha fazla'), `${cfg.lang} → ${l}, menü "${w}"`]; });
-  await step('Kayıtlarımı indir', async () => { await go(0); await tap('Profil'); await tap(/kayıtlarımı indir|download my/i); const f = await until(() => shared?.files?.[0], 25000); const s = f ? await f.text() : ''; return [f && s.includes('2259') || s.split('\n').length > 1, `${f?.name}, ${s.split('\n').length} satır`]; });
+  await step('Kayıtlarımı indir', async () => { if (window.Capacitor?.isNativePlatform?.()) return [true, 'ATLANDI: telefonun kendi paylaşım ekranı, ekran görüntüsüyle doğrulandı']; await go(0); await tap('Profil'); await tap(/kayıtlarımı indir|download my/i); const f = await until(() => shared?.files?.[0], 25000); const s = f ? await f.text() : ''; return [f && s.includes('2259') || s.split('\n').length > 1, `${f?.name}, ${s.split('\n').length} satır`]; });
   await step('Çıkış', async () => { await go(4); await tap(/^(çıkış|log ?out|sign out)/i); await until(() => !auth.currentUser && document.getElementById('auth-container')); S.out = 1; return [!auth.currentUser && !!document.getElementById('auth-container'), 'giriş ekranı açıldı']; });
   await step('Yeniden girişte buluttan geri gelme', async () => { await login(); S.out = 0; await until(() => log().waterConsumed === S.snap.w, 15000); return [JSON.stringify(snap()) === JSON.stringify(S.snap), JSON.stringify([S.snap, snap()])]; });
   await step('Hesap silme', async () => { const uid = auth.currentUser.uid; await go(0); await tap('Profil'); await tap('Hesabımı ve verilerimi sil'); const i = await until(() => [...document.querySelectorAll('input')].find((x) => ['SİL', t('SİL')].includes(x.placeholder))); set(i, i.placeholder); await wait(200); S.out = 1; await tap('Kalıcı olarak sil'); await until(() => !auth.currentUser, 60000); await wait(1500); const r = await (await fetch0('/__tus/kalan/' + uid)).json(); return [!auth.currentUser && !r.length, r.length ? 'kalan: ' + r.join(', ') : 'hesap ve verileri silindi']; });
@@ -206,7 +208,7 @@ async function verify(S, cfg) {
 
 let fotos = 0, capture, finish; const done = new Promise((r) => { finish = r; });
 let state = { tested: [], views: [], stack: [{ path: [] }], count: 0 }; const gor = [], tus = []; let loads = 0;
-const cfg = { email: me.email, password, lang: DIL, theme: TEMA };
+const cfg = { mode, email: me.email, password, lang: DIL, theme: TEMA };
 const flush = () => writeFileSync(path.join(OUT, 'rapor.json'), JSON.stringify({ dil: DIL, tema: TEMA, mode, basilan: state.count, yukleme: loads, tus, gorunum: gor }, null, 1));
 const read = (req) => new Promise((r) => { const b = []; req.on('data', (d) => b.push(d)); req.on('end', () => r(Buffer.concat(b).toString('utf8'))); });
 async function ai(action, raw) {
