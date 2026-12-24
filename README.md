@@ -12,7 +12,7 @@ Antrenmanını planla, ilerlemeni izle, arkadaşlarınla yarış.
 [![Web](https://img.shields.io/badge/Web-yemek--gym.vercel.app-10B981?style=for-the-badge&logo=vercel&logoColor=white)](https://yemek-gym.vercel.app)
 [![Android](https://img.shields.io/badge/Android-APK-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/cimenciogluTaha/YemekGym/releases/tag/android-latest)
 [![Testler](https://img.shields.io/github/actions/workflow/status/cimenciogluTaha/YemekGym/tests.yml?branch=main&style=for-the-badge&label=Testler)](https://github.com/cimenciogluTaha/YemekGym/actions/workflows/tests.yml)
-[![Lisans: MIT](https://img.shields.io/badge/Lisans-MIT-0F172A?style=for-the-badge)](LICENSE)
+[![Lisans: Tüm hakları saklıdır](https://img.shields.io/badge/Lisans-T%C3%BCm%20haklar%C4%B1%20sakl%C4%B1d%C4%B1r-0F172A?style=for-the-badge)](LICENSE)
 
 </div>
 
@@ -58,4 +58,4 @@ Bir güvenlik açığı bulursan lütfen herkese açık bir issue açmak yerine 
 
 ## Lisans
 
-[MIT](LICENSE) © Taha Çimencioğlu
+© 2026 Taha Çimencioğlu. [Tüm hakları saklıdır](LICENSE).
