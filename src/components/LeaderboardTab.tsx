@@ -2,6 +2,7 @@ import { useState, useEffect, type CSSProperties } from 'react';
 import { Trophy, Star, Crown, Activity, Flame, UserPlus, Users, Globe, UserCheck, X, Check, Swords } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { collection, query, orderBy, getDocs, getDoc, updateDoc, deleteDoc, doc, writeBatch, onSnapshot, where, serverTimestamp, limit, documentId, getCountFromServer } from 'firebase/firestore';
+import { readBlocked } from '../utils/blockList';
 import { db } from '../firebase';
 import { stampRate, rateWaitSeconds, markRate, rateWaitMessage } from '../utils/rateLimit';
 import { notifyEvent, requestPushPermission } from '../utils/push';
@@ -330,7 +331,8 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
      );
   }
 
-  const pendingReceived = friendRequests.filter(r => r.receiverId === currentUserId && r.status === 'pending');
+  const blockedIds = new Set(readBlocked().map((b) => b.uid));
+  const pendingReceived = friendRequests.filter(r => r.receiverId === currentUserId && r.status === 'pending' && !blockedIds.has(r.senderId));
   const pendingSent = friendRequests.filter(r => r.senderId === currentUserId && r.status === 'pending');
 
   // Kürsü: gerçek ilk üç; üç kişiden azsa gösterilmez

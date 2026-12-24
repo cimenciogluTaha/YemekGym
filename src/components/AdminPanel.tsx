@@ -1,14 +1,15 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { X, Shield, Users, Crown, Ticket, Bug, MessageSquare, RefreshCw, Trash2, Copy, Search, Loader2 } from 'lucide-react';
+import { X, Shield, Users, Crown, Ticket, Bug, MessageSquare, Flag, RefreshCw, Trash2, Copy, Search, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
   fetchStats, searchUsers, getEntitlement, setPremium, listEntitlements, describeEntitlement,
-  listCodes, createCode, deleteCode, listErrors, deleteErrors, listRecipes, listComments, deleteComment, deleteRecipe,
-  type UserRow, type EntRow, type CodeRow, type ErrRow, type RecipeRow, type CommentRow,
+  listCodes, createCode, deleteCode, listErrors, deleteErrors, listRecipes, listComments, deleteComment, deleteRecipe, listReports, closeReport,
+  type UserRow, type EntRow, type CodeRow, type ErrRow, type RecipeRow, type CommentRow, type ReportRow,
 } from '../utils/admin';
+import { REPORT_REASONS } from '../utils/moderation';
 import { LOCALE } from '../i18n';
 
-type Section = 'stats' | 'premium' | 'codes' | 'errors' | 'community';
+type Section = 'stats' | 'premium' | 'codes' | 'errors' | 'community' | 'reports';
 
 const SECTIONS: { id: Section; label: string; icon: any }[] = [
   { id: 'stats', label: 'Özet', icon: Users },
@@ -16,6 +17,7 @@ const SECTIONS: { id: Section; label: string; icon: any }[] = [
   { id: 'codes', label: 'Kodlar', icon: Ticket },
   { id: 'errors', label: 'Hatalar', icon: Bug },
   { id: 'community', label: 'Topluluk', icon: MessageSquare },
+  { id: 'reports', label: 'Şikâyetler', icon: Flag },
 ];
 
 const when = (ms?: number) => ms ? new Date(ms).toLocaleString(LOCALE, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
@@ -55,6 +57,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
         {section === 'codes' && <Codes />}
         {section === 'errors' && <Errors />}
         {section === 'community' && <Community />}
+        {section === 'reports' && <Reports />}
       </div>
     </div>
   );
@@ -256,6 +259,44 @@ function Errors() {
           </li>
         ))}
         {data?.length === 0 && <li className="text-xs text-gray-500">Hata raporu yok.</li>}
+      </ul>
+    </Card>
+  );
+}
+
+function Reports() {
+  const { data, loading, reload, setData } = useLoad(listReports);
+  const close = async (r: ReportRow) => {
+    try { await closeReport(r.id); setData((d) => d?.filter((x) => x.id !== r.id) ?? null); } catch (e) { toast.error(errMsg(e)); }
+  };
+  const remove = async (r: ReportRow) => {
+    if (!window.confirm('Şikâyet edilen içerik kalıcı olarak silinsin mi?')) return;
+    try {
+      if (r.commentId) await deleteComment(r.recipeId, r.commentId); else await deleteRecipe(r.recipeId);
+      await closeReport(r.id);
+      toast.success('İçerik silindi');
+      reload();
+    } catch (e) { toast.error(errMsg(e)); }
+  };
+  return (
+    <Card>
+      <Header title="Şikâyetler" loading={loading} onReload={reload} />
+      <ul className="space-y-1.5">
+        {(data ?? []).map((r) => (
+          <li key={r.id} className="rounded-xl bg-white/[0.03] px-3 py-2 space-y-2">
+            <div className="flex flex-wrap gap-x-2 text-[11px] text-gray-400">
+              <span className="text-rose-400 font-bold">{REPORT_REASONS.find((x) => x.id === r.reason)?.label ?? r.reason}</span>
+              <span>{r.kind === 'tarif' ? 'Tarif' : 'Yorum'}</span><span>{when(r.at)}</span>
+            </div>
+            {r.gone ? <p className="text-xs text-gray-500">İçerik zaten silinmiş.</p>
+              : <p data-i18n-skip className="text-xs text-gray-300 break-words"><b className="text-gray-100">{r.author}:</b> {r.text}</p>}
+            <div className="flex gap-2">
+              {!r.gone && <Btn tone="danger" onClick={() => remove(r)}>İçeriği sil</Btn>}
+              <Btn onClick={() => close(r)}>Şikâyeti kapat</Btn>
+            </div>
+          </li>
+        ))}
+        {data?.length === 0 && <li className="text-xs text-gray-500">Şikâyet yok.</li>}
       </ul>
     </Card>
   );

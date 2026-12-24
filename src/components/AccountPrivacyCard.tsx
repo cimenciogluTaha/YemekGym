@@ -10,12 +10,14 @@ import { readWeights } from '../utils/weightLog';
 import { PARTS, readMeasures } from '../utils/measurements';
 import { CSV_HEADER, allLogs, buildCsv } from '../utils/exportData';
 import { isShareCancel, shareFile } from '../utils/shareFile';
+import { readBlocked, unblockUser } from '../utils/blockList';
 
 export default function AccountPrivacyCard() {
   const [step, setStep] = useState<0 | 1>(0);
   const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [blocked, setBlocked] = useState(readBlocked);
 
   // Kayıtların tablo dosyası: önce hesaptaki son 1 yıl cihaza alınır, dosya telefonda hazırlanır
   const exportCsv = async () => {
@@ -69,6 +71,18 @@ export default function AccountPrivacyCard() {
         <Download className="w-4 h-4" /> {exporting ? 'Hazırlanıyor…' : 'Kayıtlarımı indir (tablo)'}
       </button>
       <p className="text-[11px] text-gray-500 -mt-2">Öğün, egzersiz, su, adım ve tartı kayıtların (hesabındaki son 1 yıl). Excel ve Google E-Tablolar açar.</p>
+
+      {blocked.length > 0 && (
+        <div className="space-y-2">
+          <h4 className="text-xs font-bold text-gray-200">Engellediğin kişiler</h4>
+          {blocked.map((b) => (
+            <div key={b.uid} className="flex items-center justify-between gap-2 rounded-xl bg-white/5 pl-3 pr-1">
+              <span data-i18n-skip className="text-xs text-gray-200 truncate">{b.name}</span>
+              <button type="button" onClick={() => setBlocked(unblockUser(b.uid))} className="min-h-[44px] px-3 text-xs font-bold text-emerald-400 shrink-0">Engeli kaldır</button>
+            </div>
+          ))}
+        </div>
+      )}
 
       {step === 0 ? (
         <button

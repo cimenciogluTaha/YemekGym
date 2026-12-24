@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import path from 'path';
 import {defineConfig} from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { cspPlugin } from './tools/csp';
 
 // Hata raporlarında hangi sürüm olduğu görünsün: Vercel/GitHub commit kısaltması ya da derleme tarihi
 const APP_VERSION = (process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA || '').slice(0, 7) || new Date().toISOString().slice(0, 10);
@@ -13,6 +14,7 @@ export default defineConfig(() => {
     plugins: [
       react(), 
       tailwindcss(),
+      cspPlugin(),
       VitePWA({
         registerType: 'autoUpdate',
         // Kayıt src/main.tsx'te elle yapılır: telefon uygulamasında service worker kullanılmaz

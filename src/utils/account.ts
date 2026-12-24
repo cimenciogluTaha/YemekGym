@@ -84,6 +84,7 @@ export async function deleteAccountAndData(): Promise<void> {
     deleteWhere('friendRequests', 'receiverId', uid),
     deleteWhere('duels', 'challengerId', uid),
     deleteWhere('duels', 'challengedId', uid),
+    deleteWhere('reports', 'reporterId', uid),
   ]);
   await deleteDoc(doc(db, 'pushTokens', uid)).catch(() => {});
   // Kurallar son 1 dakikada paylaşım yapanın hız damgasını sildirmez: süre dolunca bir kez daha denenir

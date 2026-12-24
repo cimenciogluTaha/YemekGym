@@ -118,11 +118,11 @@ service cloud.firestore {
       allow get: if isOwner(userId);
       // Süresi dolmamış damga silinemez (silip yeniden yazarak sınır aşılmasın); hesap silme bunu bekler
       allow delete: if isOwner(userId) && (resource == null
-        || (stampAged('recipeAt', 60) && stampAged('commentAt', 5) && stampAged('friendAt', 10) && stampAged('duelAt', 30)));
+        || (stampAged('recipeAt', 60) && stampAged('commentAt', 5) && stampAged('friendAt', 10) && stampAged('duelAt', 30) && stampAged('reportAt', 10)));
       allow create, update: if isOwner(userId) && isValidId(userId)
-        && request.resource.data.keys().hasOnly(['recipeAt', 'commentAt', 'friendAt', 'duelAt'])
+        && request.resource.data.keys().hasOnly(['recipeAt', 'commentAt', 'friendAt', 'duelAt', 'reportAt'])
         && stampOk('recipeAt', 60) && stampOk('commentAt', 5)
-        && stampOk('friendAt', 10) && stampOk('duelAt', 30);
+        && stampOk('friendAt', 10) && stampOk('duelAt', 30) && stampOk('reportAt', 10);
     }
 
     // Alan değişmediyse ya da şimdiki sunucu saatine, önceki değerden en az `secs` saniye sonra ayarlandıysa geçer
@@ -250,6 +250,22 @@ service cloud.firestore {
     function legacyRemovedIsMine(before, after) {
       let mine = before.removeAll(after);
       return mine.size() == 1 && mine[0].authorId == request.auth.uid;
+    }
+
+    // Topluluk şikâyetleri: kişi aynı içeriği bir kez şikâyet eder (belge kimliği sabit), yalnızca yönetici görür.
+    // Yazan kişi kendi şikâyetini okuyup silebilir (hesap silme için); içeriğin sahibi şikâyeti göremez.
+    match /reports/{reportId} {
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly(['reporterId', 'recipeId', 'commentId', 'reason', 'createdAt'])
+        && request.resource.data.reporterId == request.auth.uid
+        && isValidId(request.resource.data.recipeId)
+        && (request.resource.data.commentId == '' || isValidId(request.resource.data.commentId))
+        && reportId == request.auth.uid + '_' + request.resource.data.recipeId + '_' + request.resource.data.commentId
+        && request.resource.data.reason in ['spam', 'hakaret', 'uygunsuz', 'zararli', 'diger']
+        && request.resource.data.createdAt == request.time
+        && exists(/databases/$(database)/documents/recipes/$(request.resource.data.recipeId))
+        && stamped('reportAt');
+      allow read, delete: if isSignedIn() && (resource.data.reporterId == request.auth.uid || isAdmin());
     }
 
     // ─── Hata raporları: herkes yalnızca yazar; yönetici listeler ve siler. Kişisel veri alanı yok ───

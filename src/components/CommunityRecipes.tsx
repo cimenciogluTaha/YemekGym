@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react';
 import { useBackClose } from '../utils/backButton';
-import { Users, Heart, Share2, Search, Star, X, Send, MessageCircle, Trash2, Edit2 } from 'lucide-react';
+import { Users, Heart, Share2, Search, Star, X, Send, MessageCircle, Trash2, Edit2, Flag } from 'lucide-react';
 import { shareText } from '../utils/shareFile';
 import toast from 'react-hot-toast';
 import { collection, query, orderBy, getDocs, updateDoc, deleteDoc, doc, onSnapshot, serverTimestamp, limit, arrayUnion, arrayRemove, writeBatch, increment } from 'firebase/firestore';
 import { db } from '../firebase';
 import { safeComment, safePost } from '../utils/communityPost';
+import { readBlocked, readHidden } from '../utils/moderation';
+import ReportSheet, { type ReportTarget } from './ReportSheet';
 import { stampRate, rateWaitSeconds, markRate, rateWaitMessage } from '../utils/rateLimit';
 
 interface RecipeComment {
@@ -48,7 +50,13 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
   const [newRecipeDesc, setNewRecipeDesc] = useState('');
   const [newCommentText, setNewCommentText] = useState('');
 
-  const [feed, setFeed] = useState<RecipePost[]>([]);
+  const [allFeed, setFeed] = useState<RecipePost[]>([]);
+  // Engellenen kişiler ve şikâyet edilen içerikler bu kullanıcının ekranında görünmez
+  const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
+  const [concealed, setConcealed] = useState(() => ({ users: new Set(readBlocked().map((b) => b.uid)), ids: new Set(readHidden()) }));
+  const refreshConcealed = () => setConcealed({ users: new Set(readBlocked().map((b) => b.uid)), ids: new Set(readHidden()) });
+  const visible = (x: { id: string; authorId?: string }) => !concealed.ids.has(x.id) && !(x.authorId && concealed.users.has(x.authorId));
+  const feed = allFeed.filter(visible);
   const [loading, setLoading] = useState(true);
   const [postComments, setPostComments] = useState<RecipeComment[]>([]);
 
@@ -294,6 +302,16 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
                       Topluluk Üyesi
                     </div>
                   </div>
+                  {currentUserId && post.authorId !== currentUserId && (
+                    <button
+                      type="button"
+                      onClick={() => setReportTarget({ recipeId: post.id, commentId: '', authorId: post.authorId, author: post.author })}
+                      className="w-11 h-11 -mr-2 flex items-center justify-center text-gray-400 rounded-full"
+                      aria-label="Şikâyet et ya da engelle"
+                    >
+                      <Flag className="w-4 h-4" />
+                    </button>
+                  )}
                   {post.authorId === currentUserId && (
                     <div className="flex items-center gap-1">
                       <button 
@@ -432,6 +450,11 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
         </div>
       )}
 
+      {reportTarget && currentUserId && (
+        <ReportSheet target={reportTarget} uid={currentUserId} theme={theme} onClose={() => setReportTarget(null)}
+          onChange={() => { refreshConcealed(); if (!reportTarget.commentId) setActiveCommentPost(null); }} />
+      )}
+
       {/* Comment Modal */}
       {activeCommentPost !== null && (
         <div className="fixed inset-0 z-50 overflow-y-auto flex items-start justify-center p-4 pt-[max(env(safe-area-inset-top),16px)] pb-[max(env(safe-area-inset-bottom),16px)] bg-black/60 backdrop-blur-sm animate-fade-in">
@@ -452,7 +475,7 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
                 const all: RecipeComment[] = [
                   ...(post?.commentsList || []).map(c => ({ ...c, legacy: true })),
                   ...postComments,
-                ];
+                ].filter(visible);
                 const isPostOwner = post?.authorId === currentUserId;
                 return all.length ? all.map(c => (
                   <div key={c.id} className={`p-3 border rounded-xl flex items-start justify-between gap-2 ${theme === 'light' ? 'bg-white border-zinc-200' : 'bg-[#15181F] border-white/5'}`}>
@@ -460,6 +483,17 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
                       <span data-i18n-skip className={`block text-xs font-bold mb-1 ${theme === 'light' ? 'text-zinc-900' : 'text-emerald-400'}`}>{c.author}</span>
                       <p data-i18n-skip className={`text-sm ${theme === 'light' ? 'text-zinc-700' : 'text-gray-300'}`}>{c.text}</p>
                     </div>
+                    <div className="flex items-center shrink-0">
+                    {currentUserId && c.authorId !== currentUserId && /^[a-zA-Z0-9_-]{1,128}$/.test(c.id) && (
+                      <button
+                        type="button"
+                        onClick={() => setReportTarget({ recipeId: activeCommentPost, commentId: c.id, authorId: c.authorId || '', author: c.author })}
+                        className="w-9 h-9 flex items-center justify-center text-gray-400 rounded-lg"
+                        aria-label="Şikâyet et ya da engelle"
+                      >
+                        <Flag className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                     {(c.authorId === currentUserId || isPostOwner) && (
                       <button 
                         onClick={() => handleDeleteComment(activeCommentPost, c)}
@@ -469,6 +503,7 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     )}
+                    </div>
                   </div>
                 )) : (
                 <div className="flex flex-col items-center justify-center text-center h-full opacity-50 space-y-2 mt-10">

@@ -151,3 +151,25 @@ export async function deleteRecipe(recipeId: string): Promise<void> {
   }
   await deleteDoc(doc(db, 'recipes', recipeId));
 }
+
+export interface ReportRow { id: string; recipeId: string; commentId: string; reason: string; at?: number; kind: 'tarif' | 'yorum'; author: string; text: string; gone: boolean }
+
+/** Son şikâyetler, şikâyet edilen içeriğin kendisiyle (silinmişse gone). Şikâyet edenin kimliği panele taşınmaz. */
+export async function listReports(): Promise<ReportRow[]> {
+  const s = await getDocs(query(collection(db, 'reports'), orderBy('createdAt', 'desc'), limit(50)));
+  return Promise.all(s.docs.map(async (d): Promise<ReportRow> => {
+    const x = d.data();
+    const r = await getDoc(doc(db, 'recipes', x.recipeId));
+    let author = '—', text = '', gone = !r.exists();
+    if (r.exists() && !x.commentId) { author = r.data().author; text = `${r.data().title}: ${r.data().description}`; }
+    if (r.exists() && x.commentId) {
+      const c = await getDoc(doc(db, 'recipes', x.recipeId, 'comments', x.commentId));
+      const old = (Array.isArray(r.data().commentsList) ? r.data().commentsList : []).find((k: any) => k?.id === x.commentId);
+      const v: any = c.exists() ? c.data() : old;
+      gone = !v; if (v) { author = v.author; text = v.text; }
+    }
+    return { id: d.id, recipeId: x.recipeId, commentId: x.commentId, reason: x.reason, at: x.createdAt?.toMillis?.(), kind: x.commentId ? 'yorum' : 'tarif', author: String(author), text: String(text).slice(0, 600), gone };
+  }));
+}
+
+export const closeReport = (id: string) => deleteDoc(doc(db, 'reports', id));

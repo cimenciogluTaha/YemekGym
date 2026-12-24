@@ -5,7 +5,7 @@
 import { doc, serverTimestamp, type WriteBatch } from 'firebase/firestore';
 import { db } from '../firebase';
 
-export type RateKey = 'recipeAt' | 'commentAt' | 'friendAt' | 'duelAt';
+export type RateKey = 'recipeAt' | 'commentAt' | 'friendAt' | 'duelAt' | 'reportAt';
 
 /** firestore.rules'taki stampOk süreleriyle aynı olmalı */
 export const RATE_GAP_MS: Record<RateKey, number> = {
@@ -13,6 +13,7 @@ export const RATE_GAP_MS: Record<RateKey, number> = {
   commentAt: 5_000,
   friendAt: 10_000,
   duelAt: 30_000,
+  reportAt: 10_000,
 };
 
 const last = new Map<RateKey, number>();
