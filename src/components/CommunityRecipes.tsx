@@ -363,6 +363,8 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
                 <div className={`flex items-center gap-6 pt-4 border-t ${theme === 'light' ? 'border-zinc-100' : 'border-white/5'}`}>
                   <button 
                     onClick={() => toggleLike(post.id)}
+                    aria-label={`Beğen (${post.likes || 0})`}
+                    aria-pressed={isLiked}
                     className={`flex items-center gap-2 text-sm font-bold transition-colors ${isLiked ? 'text-rose-500' : 'text-gray-400 hover:text-emerald-500'}`}
                   >
                     <Heart className={`w-5 h-5 ${isLiked ? 'fill-current' : ''}`} />

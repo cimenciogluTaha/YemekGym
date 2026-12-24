@@ -1,5 +1,6 @@
 import { LANG } from '../i18n';
 import { useState, useEffect } from 'react';
+import toast from 'react-hot-toast';
 import { Scale, TrendingDown, TrendingUp, Calendar, AlertTriangle, ChevronRight, Plus } from 'lucide-react';
 import { smoothWeights } from '../utils/progress';
 import { parseWeight, recordWeight } from '../utils/weightLog';
@@ -85,7 +86,7 @@ export default function ProgressCharts({ currentWeight, onWeightUpdated, dailyLo
   const handleAddWeight = () => {
     const val = parseWeight(weightInput);
     if (!val) {
-      alert("Lütfen geçerli bir ağırlık (kg) değeri girin.");
+      toast.error("Lütfen geçerli bir ağırlık (kg) değeri girin.");
       return;
     }
     setWeightHistory(recordWeight(val));

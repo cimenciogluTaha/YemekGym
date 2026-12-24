@@ -17,13 +17,14 @@ import { LANG, setLang } from '../i18n';
 interface ProfileTabProps {
   userId: string | null;
   userName: string;
-  onProfileSynced: (userName: string, calorieGoal: number, waterLimit: number, macros?: any) => void;
+  onProfileSynced: (userName: string, calorieGoal: number) => void;
+  onWeightChanged: (weight: number) => void;
   triggerNotification: (msg: string) => void;
   theme?: 'light' | 'dark';
   onThemeChange?: (theme: 'light' | 'dark') => void;
 }
 
-export default function ProfileTab({ userId, userName, onProfileSynced, triggerNotification, theme = 'dark', onThemeChange }: ProfileTabProps) {
+export default function ProfileTab({ userId, userName, onProfileSynced, onWeightChanged, triggerNotification, theme = 'dark', onThemeChange }: ProfileTabProps) {
   const [age, setAge] = useState<number | ''>('');
   const [gender, setGender] = useState('');
   const [height, setHeight] = useState<number | ''>('');
@@ -114,6 +115,11 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
       updatedAt: new Date().toISOString()
     };
 
+    // Kilo değiştiyse antrenman kalorisi ve grafikler de yeni kiloyu kullansın; değişmediyse son tartı korunur
+    let before: number | null = null;
+    try { before = Number(JSON.parse(localStorage.getItem(PROFILE_STORAGE_KEY) || '{}').weight) || null; } catch { /* yok say */ }
+    if (before !== profileObject.weight) onWeightChanged(profileObject.weight);
+
     // Save to LocalStorage
     localStorage.setItem('vitacore_username', profileObject.displayName);
     localStorage.setItem('vitacore_profile_macros', JSON.stringify(macros));
@@ -137,7 +143,7 @@ export default function ProfileTab({ userId, userName, onProfileSynced, triggerN
     }
 
     // Sync back up to App parent state
-    onProfileSynced(profileObject.displayName, calGoal, 3000, macros);
+    onProfileSynced(profileObject.displayName, calGoal);
     setSavingProfile(false);
   };
 

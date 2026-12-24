@@ -384,3 +384,18 @@ html.theme-sage [class*="to-[#1A1E29]"] {
 }
 html.theme-sage .vn-chip [class~="text-white"] { color: #FFFFFF !important; }
 
+/* İlk açılış rehberi: koyu temada koyu pencere */
+html.dark .onb { background: #15181F; color: #F3F5F4; }
+html.dark .onb [class~="bg-[#F4F6F5]"] { background: #222733; }
+html.dark .onb [class~="bg-[#EDF0EE]"], html.dark .onb [class~="bg-[#CDD3CF]"] { background: #39404E; }
+html.dark .onb [class~="bg-[#2E5B43]"] { background: #10B981; }
+html.dark .onb [class~="bg-[#DCE8DE]"] { background: rgba(16, 185, 129, .14); }
+html.dark .onb [class~="bg-[#E7E1F5]"] { background: rgba(167, 139, 250, .16); color: #C4B5FD; }
+html.dark .onb [class~="bg-[#DDEBF2]"] { background: rgba(56, 189, 248, .16); color: #7DD3FC; }
+html.dark .onb [class~="text-[#1B1E19]"] { color: #F3F5F4; }
+html.dark .onb [class~="text-[#4A4F47]"], html.dark .onb [class~="text-[#2E322C]"] { color: #DDE3E0; }
+html.dark .onb [class~="text-[#555A52]"], html.dark .onb [class~="text-[#63675F]"] { color: #A3ABA6; }
+html.dark .onb [class~="text-[#2E5B43]"] { color: #34D399; }
+html.dark .onb [class~="text-[#C23A50]"] { color: #FB7185; }
+html.dark .onb [class~="bg-[#1B1E19]"], html.dark .onb [class~="bg-[#1B1E19]"] span { color: #04140D; }
+html.dark .onb [class~="bg-[#1B1E19]"] { background: #10B981; }

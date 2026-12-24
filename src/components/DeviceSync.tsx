@@ -64,7 +64,7 @@ export default function DeviceSync({ theme = 'dark', onSyncComplete }: DeviceSyn
       setNeedsPermission(false);
       onSyncRef.current(snapshot.steps);
       if (!opts.silent && isEmptySnapshot(snapshot)) {
-        toast('Bağlantı kuruldu ama saatten henüz kayıt gelmemiş. Saatinin uygulamasında sağlık verisi paylaşımını aç.', { icon: '⌚', duration: 6000 });
+        toast('Bağlantı kuruldu ama saatten henüz kayıt gelmemiş. Saatinin uygulamasında sağlık verisi paylaşımını aç.', { id: 'saat-bos', icon: '⌚', duration: 6000 });
       } else if (!opts.silent) {
         const src = snapshot.sources.length ? ` (${snapshot.sources.join(', ')})` : '';
         toast.success(`Saat verileri alındı${src}`);
@@ -120,7 +120,7 @@ export default function DeviceSync({ theme = 'dark', onSyncComplete }: DeviceSyn
     saveSnapshot(demo, true);
     setData(demo);
     setMeta(loadSnapshot().meta);
-    toast('Demo veriler gösteriliyor (gerçek değil).', { icon: 'ℹ️' });
+    toast('Demo veriler gösteriliyor (gerçek değil).', { id: 'saat-demo', icon: 'ℹ️' });
   };
 
   const handleManage = async () => {

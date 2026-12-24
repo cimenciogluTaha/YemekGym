@@ -26,13 +26,13 @@ async function user(displayName) {
   const u = await call(`${AUTH}/accounts:signUp?key=x`, 'POST', { email, password, displayName, returnSecureToken: true }, { 'content-type': 'application/json' });
   await call(`${AUTH}/projects/${P}/accounts:update`, 'POST', { localId: u.localId, emailVerified: true });
   await put(`users/${u.localId}`, { uid: u.localId, email, displayName, onboardingDone: true, kvkkConsent: { version, at: now.toISOString(), health: true, transfer: true } });
-  await put(`publicProfiles/${u.localId}`, { uid: u.localId, displayName, steps: 4000, streak: 3, score: 750 });
+  await put(`publicProfiles/${u.localId}`, { displayName, stepsCount: 4000, streak: 3, score: 750 });
   return { email, uid: u.localId };
 }
 const me = await user('Deneme Hesabı'), friend = await user('Arkadaş Deneme');
 await put(`entitlements/${me.uid}`, { plan: 'premium', startedAt: now, days: 30, source: 'admin' });
 await put(`recipes/deneme${randomBytes(3).toString('hex')}`, { authorId: friend.uid, author: 'Arkadaş Deneme', authorAvatar: 'A', title: 'Mercimek çorbası', description: 'Kırmızı mercimek, havuç, soğan', macros: '320 kcal', tags: ['Yeni'], likes: 0, likedBy: [], comments: 0, createdAt: now });
-await put(`friendRequests/${friend.uid}_${me.uid}`, { fromId: friend.uid, fromName: 'Arkadaş Deneme', toId: me.uid, toName: 'Deneme Hesabı', status: 'pending', createdAt: now });
+await put(`friendRequests/${friend.uid}_${me.uid}`, { senderId: friend.uid, receiverId: me.uid, status: 'pending', createdAt: now });
 
 /** Sayfanın içinde çalışır */
 async function walk(S, cfg) {
@@ -146,7 +146,65 @@ async function walk(S, cfg) {
   await save({ bitti: true });
 }
 
-let capture, finish; const done = new Promise((r) => { finish = r; });
+/** ISLEV=1: temel işlevlerin SONUCUNU dener (değer gir → kaydet → yeniden aç → ayrı hesapla karşılaştır). Sayfanın içinde çalışır */
+async function verify(S, cfg) {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const fetch0 = window.fetch.bind(window), post = (u, o) => fetch0('/__tus/' + u, { method: 'POST', body: JSON.stringify(o) });
+  const until = async (f, ms = 20000) => { const t = Date.now(); while (Date.now() - t < ms) { let v; try { v = f(); } catch { v = null; } if (v) return v; await wait(150); } return null; };
+  window.confirm = () => true; let shared = null; Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => true });
+  Object.defineProperty(navigator, 'share', { configurable: true, value: async (d) => { shared = d; } });
+  const fb = await until(() => performance.getEntriesByType('resource').map((r) => r.name).find((n) => /deps\/firebase_auth/.test(n)), 90000);
+  const fs = await until(() => performance.getEntriesByType('resource').map((r) => r.name).find((n) => /deps\/firebase_firestore/.test(n)));
+  const m = await import(fb), F = await import(fs), { auth, db } = await import('/src/firebase.ts'), { t } = await import('/src/i18n/index.ts'); await auth.authStateReady();
+  const D = new Date(), iso = `${D.getFullYear()}-${String(D.getMonth() + 1).padStart(2, '0')}-${String(D.getDate()).padStart(2, '0')}`;
+  const log = () => JSON.parse(localStorage.getItem('vitacore_log_' + iso) || '{}'), ls = (k) => JSON.parse(localStorage.getItem(k) || 'null');
+  const vis = (e) => e.getBoundingClientRect().width > 3 && getComputedStyle(e).visibility !== 'hidden';
+  const norm = (s) => s.trim().replace(/\s+/g, ' ');
+  const btn = (x, root = document) => [...root.querySelectorAll('button,[role=checkbox]')].filter(vis).find((e) => [e.getAttribute('aria-label') || '', e.innerText, e.textContent].some((s) => x instanceof RegExp ? x.test(norm(s)) : norm(s) === t(x) || norm(s) === x));
+  const tap = async (x, ms) => { const e = await until(() => { const b = btn(x); return b && !b.disabled && b; }, ms || 12000); if (!e) throw new Error('tuş yok: ' + x); e.scrollIntoView({ block: 'center', behavior: 'instant' }); e.click(); await wait(600); return e; };
+  const set = (e, v) => { if (!e) throw new Error('alan yok'); const p = e.tagName === 'SELECT' ? HTMLSelectElement : e.tagName === 'TEXTAREA' ? HTMLTextAreaElement : HTMLInputElement; Object.getOwnPropertyDescriptor(p.prototype, 'value').set.call(e, v); e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); };
+  const field = (tr) => until(() => [...document.querySelectorAll('input,textarea,select')].filter(vis).find((e) => [e.getAttribute('aria-label'), e.placeholder].some((s) => s && (s === t(tr) || s === tr))));
+  const nav = (i) => document.querySelectorAll('.yg-bottom-nav button')[i]; const go = async (i) => { window.scrollTo(0, 0); nav(i).click(); await wait(900); };
+  const more = async (x) => { await go(4); await tap(x); await wait(700); };
+  const login = async () => { await m.signInWithEmailAndPassword(auth, cfg.email, cfg.password); await until(() => nav(4), 60000); await wait(2500); };
+  const cloud = async (p) => (await F.getDocFromServer(F.doc(db, p))).data();
+  const say = (ad, ok, not = '') => post('sonuc', { ad, ok: !!ok, not: String(not).slice(0, 300) });
+  const step = async (ad, f) => { if (S.done.includes(ad)) return; S.done.push(ad); await post('durum', { ...S, tested: S.done, islev: S }); try { const r = await f(); await say(ad, r === true || r?.[0], r?.[1] ?? ''); } catch (e) { await say(ad, false, e.message + ' | ' + location.hash + ' ' + norm(document.body.innerText).slice(-160)); } };
+  const reload = async () => { await post('durum', { ...S, tested: S.done, islev: S }); location.reload(); await wait(9e9); };
+  S.done ??= []; if (!S.out) { if (!auth.currentUser) await login(); else { await until(() => nav(4), 60000); await wait(2000); } }
+  await step('İlk açılış rehberi', async () => { if (!(await until(() => btn('Şimdilik geç'), 8000))) return [false, 'rehber açılmadı']; const inp = () => [...document.querySelectorAll('.onb input')]; const foto = () => post('foto', {});
+    await tap('Kadın'); [['25', 1], ['165', 2], ['65', 3]].forEach(([v, i]) => set(inp()[i], v)); await wait(300); await foto(); await tap('Devam'); await wait(500); set(inp()[0], '60'); await wait(100); await tap(/^(az hareketli|lightly)/i); await foto();
+    const tdee = Math.round((650 + 6.25 * 165 - 125 - 161) * 1.375), kcal = tdee - 500; const ok = document.querySelector('.onb').innerText.replace(/[.,]/g, '').includes(String(kcal)); await tap('Devam'); await wait(500); await foto(); await tap('Başlayalım'); await until(() => !document.querySelector('.onb')); await wait(800); return [ok && log().calorieGoal === kcal, `beklenen ${kcal}, ekranda ${ok}, günlük hedef ${log().calorieGoal}`]; });
+  if (!S.out && btn('Şimdilik geç')) await tap('Şimdilik geç');
+
+  await step('Su: +250 ml, geri al', async () => { await go(0); const a = log().waterConsumed || 0; await tap('250 ml su ekle'); await tap('250 ml su ekle'); const b = log().waterConsumed; await tap('250 ml geri al'); const c = log().waterConsumed; return [b === a + 500 && c === a + 250, `${a} → ${b} → ${c}`]; });
+  await step('Adım ekle', async () => { const a = log().stepsCount || 0; const e = await tap(/^[\d.,]+ (adım ekle|steps?)|^add [\d.,]+ steps/i); const n = +e.getAttribute('aria-label').replace(/\D/g, ''); const b = log().stepsCount; return [b === a + n, `${a} + ${n} = ${b}`]; });
+  await step('Profil hesabı', async () => { await go(0); await tap('Profil'); const v = { 2: 'Erkek', 3: '30', 4: '180', 5: '80', 6: '75', 7: 'Orta' }; await until(() => document.getElementById('prof-f3')); await wait(1200); for (const k in v) { set(document.getElementById('prof-f' + k), v[k]); await wait(80); } await tap('Profil ve Makroları Kaydet'); await wait(1500);
+    const bmr = 10 * 80 + 6.25 * 180 - 150 + 5, tdee = Math.round(bmr * 1.55), kcal = tdee - 500, fat = Math.round(kcal / 36), carbs = Math.round((kcal - 640 - fat * 9) / 4); const c = await cloud('users/' + auth.currentUser.uid);
+    return [c.tdee === tdee && c.calGoal === kcal && c.macros.protein === 160 && c.macros.fat === fat && c.macros.carbs === carbs && c.bmi === 24.7 && log().calorieGoal === kcal, `beklenen ${tdee}/${kcal}/160/${carbs}/${fat}; bulut ${c.tdee}/${c.calGoal}/${c.macros.protein}/${c.macros.carbs}/${c.macros.fat} VKİ ${c.bmi}; günlük hedef ${log().calorieGoal}`]; });
+  await step('Profil kaydı su hedefini bozmuyor', async () => { await go(4); await tap('Hedefler'); const f = await field('Günlük Su (ml)'); set(f, '2500'); set(await field('Kullanıcı İsmi'), 'Yeni Ad'); await wait(150); f.closest('form').requestSubmit(); await wait(900); const a = log().waterLimit; await go(0); await tap('Profil'); await until(() => document.getElementById('prof-f3')?.value === '30'); await tap('Profil ve Makroları Kaydet'); await wait(1200); return [a === 2500 && log().waterLimit === 2500, `${a} → ${log().waterLimit}`]; });
+  await step('Özet ekranında yeni hedef', async () => { await go(0); const s = document.body.innerText.replace(/[.,\s]/g, ''); return [s.includes('2259'), '2259 kcal görünüyor mu']; });
+  await step('Yazıyla öğün ekle', async () => { const a = { ...log() }; await go(2); await tap(/sesle log|sesle kay|log by voice/i); const e = await until(() => [...document.querySelectorAll('textarea,input')].filter(vis).find((x) => /yumurta|egg/i.test(x.placeholder))); set(e, cfg.lang === 'en' ? 'two eggs' : 'iki yumurta'); await wait(200); const f = e.closest('form'); if (f) f.requestSubmit(); else await tap('Kalori Bul'); const add = await until(() => { const b = btn(/^(ekle|add) \(\d+\)/i); return b && !b.disabled && b; }, 40000); if (!add) throw new Error('ekleme tuşu çıkmadı'); add.click(); await wait(1200);
+    const sum = (l) => Math.round((l.foodLogs || []).reduce((n, y) => n + +y.calories, 0)), l = log(); await go(0); await wait(2500); const shown = document.body.innerText.replace(/[.,]/g, '').includes(String(sum(l))); return [sum(l) - sum(a) === 155 && shown, `2 yumurta = ${sum(l) - sum(a)} kcal (USDA: 155), özette görünüyor: ${shown}`]; });
+  await step('Antrenman kaydı', async () => { await go(3); const n0 = JSON.stringify(log()); await tap(/^30 (dk|min)/); const est = +(document.querySelector('.week-add').innerText.match(/≈(\d+)/)?.[1] || 0); await tap(/^(kaydet|ekle|antrenman(ı)? (ekle|kaydet)|add|save|log).*/i, 5000).catch(() => document.querySelector('.week-add').click()); await wait(900); const l = log(); return [JSON.stringify(l) !== n0 && est > 0 && document.querySelector('.week').innerText.includes('30'), `tahmin ${est} kcal; ` + norm(document.querySelector('.week').innerText).slice(0, 160)]; });
+  await step('Uyku süresi (gece yarısı geçişi)', async () => { await more('Ekstralar'); await tap(/uyku|sleep/i); set(await field('Yatış saati'), '23:30'); set(await field('Kalkış saati'), '07:00'); await wait(200); await tap('Uyku Günlüğüne Kaydet'); const x = ls('vitacore_sleep_logs')?.[0]; return [x?.duration === 7.5, `23:30–07:00 = ${x?.duration} saat`]; });
+  await step('Takviye ekle ve işaretle', async () => { await go(0); await tap('Yeni Takviye Ekle'); set(await field('Takviye adı'), 'D3'); set(await field('Doz'), '1'); await wait(150); (await field('Takviye adı')).closest('form').requestSubmit(); await wait(600); await tap('D3'); const l = ls('vitacore_supplements'); const k = Object.keys(localStorage).find((x) => /supplement.*taken|taken/.test(x)); return [l.some((x) => x.name === 'D3') && ls(k)?.length > 0, `liste ${l.length}, alınan ${ls(k)?.length}`]; });
+  await step('Alışveriş listesi', async () => { await more('Ekstralar'); await tap(/^(alışveriş & kiler|shopping)/i); const a = await until(() => [...document.querySelectorAll('textarea')].filter(vis)[0]); set(a, 'süt, 30 yumurta'); await wait(150); a.closest('form').requestSubmit(); await wait(900); const k = Object.keys(localStorage).find((x) => { try { return Array.isArray(ls(x)) && ls(x).some((y) => /yumurta/.test(y?.name)); } catch { return false; } }); return [ls(k)?.length === 2, JSON.stringify(ls(k)?.map((x) => x.name))]; });
+  if (!S.re) { S.re = 1; S.snap = { w: log().waterConsumed, s: log().stepsCount, c: log().foodLogs?.length, g: log().calorieGoal }; await wait(3000); await reload(); }
+  const snap = () => { const l = log(); return { w: l.waterConsumed, s: l.stepsCount, c: l.foodLogs?.length, g: l.calorieGoal }; };
+  await step('Uygulamayı kapatıp açınca kayıtlar duruyor', async () => [JSON.stringify(snap()) === JSON.stringify(S.snap), JSON.stringify([S.snap, snap()])]);
+  await step('Yeni ad her yerde kalıyor', async () => { const p = await cloud('publicProfiles/' + auth.currentUser.uid), u = await cloud('users/' + auth.currentUser.uid), l = localStorage.getItem('vitacore_username'); return [[p.displayName, u.displayName, l, auth.currentUser.displayName].every((x) => x === 'Yeni Ad') && document.body.innerText.includes(cfg.lang === 'tr' ? 'Merhaba, Yeni' : 'Yeni'), [p.displayName, u.displayName, l, auth.currentUser.displayName].join(' / ')]; });
+  await step('Tema değişimi', async () => { const other = cfg.theme === 'dark' ? 'light' : 'dark'; await go(4); const bg = () => getComputedStyle(document.body).backgroundColor + document.documentElement.className; const a = bg(); const e = btn(other === 'light' ? /^(açık|light)/i : /^(koyu|karanlık|dark)/i) || btn(/tema|görünüm|theme|appearance/i); e.click(); await wait(900); const b = bg(), k = localStorage.getItem('vitacore_theme_v2'); localStorage.setItem('vitacore_theme_v2', cfg.theme); return [a !== b && k === other, `${cfg.theme} → ${k}`]; });
+  if (!S.dil) { S.dil = 1; await post('dil', {}); await tap('Profil').catch(() => 0); await until(() => document.getElementById('prof-f3')); const e = btn(cfg.lang === 'tr' ? /^english/i : /^türkçe/i); await post('durum', { ...S, tested: S.done, islev: S }); if (e) { e.click(); await wait(9e3); } }
+  await step('Dil değişimi', async () => { const l = localStorage.getItem('yemekgym_country'), want = cfg.lang === 'tr' ? 'EN' : 'TR', w = norm(nav(4).innerText); return [l === want && w === (want === 'EN' ? 'More' : 'Daha fazla'), `${cfg.lang} → ${l}, menü "${w}"`]; });
+  await step('Kayıtlarımı indir', async () => { await go(0); await tap('Profil'); await tap(/kayıtlarımı indir|download my/i); const f = await until(() => shared?.files?.[0], 25000); const s = f ? await f.text() : ''; return [f && s.includes('2259') || s.split('\n').length > 1, `${f?.name}, ${s.split('\n').length} satır`]; });
+  await step('Çıkış', async () => { await go(4); await tap(/^(çıkış|log ?out|sign out)/i); await until(() => !auth.currentUser && document.getElementById('auth-container')); S.out = 1; return [!auth.currentUser && !!document.getElementById('auth-container'), 'giriş ekranı açıldı']; });
+  await step('Yeniden girişte buluttan geri gelme', async () => { await login(); S.out = 0; await until(() => log().waterConsumed === S.snap.w, 15000); return [JSON.stringify(snap()) === JSON.stringify(S.snap), JSON.stringify([S.snap, snap()])]; });
+  await step('Hesap silme', async () => { const uid = auth.currentUser.uid; await go(0); await tap('Profil'); await tap('Hesabımı ve verilerimi sil'); const i = await until(() => [...document.querySelectorAll('input')].find((x) => ['SİL', t('SİL')].includes(x.placeholder))); set(i, i.placeholder); await wait(200); S.out = 1; await tap('Kalıcı olarak sil'); await until(() => !auth.currentUser, 60000); await wait(1500); const r = await (await fetch0('/__tus/kalan/' + uid)).json(); return [!auth.currentUser && !r.length, r.length ? 'kalan: ' + r.join(', ') : 'hesap ve verileri silindi']; });
+  await post('durum', { ...S, tested: S.done, islev: S, bitti: true });
+}
+
+let fotos = 0, capture, finish; const done = new Promise((r) => { finish = r; });
 let state = { tested: [], views: [], stack: [{ path: [] }], count: 0 }; const gor = [], tus = []; let loads = 0;
 const cfg = { email: me.email, password, lang: DIL, theme: TEMA };
 const flush = () => writeFileSync(path.join(OUT, 'rapor.json'), JSON.stringify({ dil: DIL, tema: TEMA, mode, basilan: state.count, yukleme: loads, tus, gorunum: gor }, null, 1));
@@ -160,19 +218,23 @@ async function ai(action, raw) {
 }
 if (existsSync('.env')) (await import('dotenv')).default.config({ quiet: true });
 const server = await createServer({
-  server: { port: PORT, strictPort: true, hmr: false, watch: null }, logLevel: 'error', cacheDir: process.env.VITE_CACHE || undefined,
+  server: { host: mode === 'android' ? '127.0.0.1' : undefined, port: PORT, strictPort: true, hmr: false, watch: null }, logLevel: 'error', cacheDir: process.env.VITE_CACHE || undefined,
   plugins: [{ name: 'tus-turu', transformIndexHtml: () => [
-    { tag: 'script', children: `try{localStorage.setItem('yemekgym_country','${DIL === 'tr' ? 'TR' : 'EN'}');localStorage.setItem('vitacore_theme_v2','${TEMA}');sessionStorage.setItem('yemekgym_intro_seen','1')}catch{}`, injectTo: 'head-prepend' },
+    { tag: 'script', children: `try{${state.islev?.dil ? '//' : ''}localStorage.setItem('yemekgym_country','${DIL === 'tr' ? 'TR' : 'EN'}')\nlocalStorage.setItem('vitacore_theme_v2','${TEMA}');sessionStorage.setItem('yemekgym_intro_seen','1')}catch{}`, injectTo: 'head-prepend' },
     { tag: 'script', attrs: { type: 'module', src: '/__tus/tur.js' }, injectTo: 'body' }],
   configureServer(s) {
     s.middlewares.use('/api/gemini', async (req, res) => { const a = req.url.slice(1).split('?')[0]; let r; try { r = await ai(a, await read(req)); } catch (e) { r = { status: 500, body: { error: String(e).slice(0, 200) } }; } res.statusCode = r.status; res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(r.body)); });
     s.middlewares.use('/__tus', async (req, res) => {
-      if (req.url === '/tur.js') { loads++; res.setHeader('content-type', 'text/javascript'); return res.end(`(${walk})(${JSON.stringify(state)},${JSON.stringify(cfg)}).catch((e)=>fetch('/__tus/hata',{method:'POST',body:String(e&&e.stack||e)}))`); }
+      if (req.url === '/tur.js') { loads++; res.setHeader('content-type', 'text/javascript'); return res.end(`(${process.env.ISLEV ? verify : walk})(${JSON.stringify(process.env.ISLEV ? state.islev || {} : state)},${JSON.stringify(cfg)}).catch((e)=>fetch('/__tus/hata',{method:'POST',body:String(e&&e.stack||e)}))`); }
       const b = await read(req);
       try {
-        if (req.url === '/durum') { const d = JSON.parse(b); if (d.bitti) setTimeout(() => finish(true), 50); state = { tested: d.tested, views: d.views, stack: d.stack, rooted: d.rooted, count: d.count }; flush(); }
+        if (req.url === '/durum') { const d = JSON.parse(b); if (d.bitti) setTimeout(() => finish(true), 50); state = { tested: d.tested, views: d.views, stack: d.stack, rooted: d.rooted, count: d.count, islev: d.islev }; flush(); }
         else if (req.url === '/gorunum') { const d = JSON.parse(b); const n = String(gor.length + 1).padStart(3, '0'); await capture(path.join(OUT, `${n}.png`)); gor.push({ n, ...d }); }
         else if (req.url === '/tus') { const d = JSON.parse(b); tus.push(d); console.log(JSON.stringify(d).slice(0, 420)); }
+        else if (req.url === '/sonuc') { const d = JSON.parse(b); tus.push(d); console.log(d.ok ? 'DOĞRU ' : 'YANLIŞ', d.ad, '|', d.not); if (!d.ok) await capture(path.join(OUT, `yanlis-${tus.length}.png`)); }
+        else if (req.url.startsWith('/kalan/')) { const uid = req.url.slice(7), left = []; const u = await call(`${AUTH}/projects/${P}/accounts:lookup`, 'POST', { localId: [uid] }); if (u.users) left.push('oturum hesabı');
+          const list = async (p) => { const c = await call(`${DB}${p}:listCollectionIds`, 'POST', {}); for (const id of c.collectionIds || []) { const l = await (await fetch(`${DB}${p}/${id}?pageSize=300`, { headers: owner })).json(); for (const x of l.documents || []) if (x.name.includes(uid) || JSON.stringify(x.fields || {}).includes(uid)) { const n = x.name.split('/documents/')[1].replaceAll(uid, 'UID'); if (n !== 'entitlements/UID') left.push(n); } /* Premium hak kaydı KVKK metninde yazılı olarak kalır */; } }; await list(''); await list(`/users/${uid}`); return res.end(JSON.stringify([...new Set(left)])); }
+        else if (req.url === '/foto') await capture(path.join(OUT, `foto-${++fotos}.png`));
         else if (req.url === '/hata') { console.log('TUR HATASI', b.slice(0, 600)); finish(false); }
       } catch (e) { console.log('KAYIT HATASI', e.message); }
       res.end('ok');

@@ -525,19 +525,18 @@ export default function MainLayout() {
       stepsGoal: Number(settingsForm.stepsGoal) || 10000
     }));
     if (kcal !== dailyLog.calorieGoal) saveCalorieGoalToCloud(kcal);
-    setUserName(settingsForm.userName || 'Kullanıcı');
+    setUserName(settingsForm.userName);
     setShowSettings(false);
     triggerNotification("⚙️ Günlük hedefleriniz ve profil ayarlarınız başarıyla güncellendi!");
   };
 
-  const handleProfileSynced = (name: string, calLimit: number, waterGoal: number) => {
+  const handleProfileSynced = (name: string, calLimit: number) => {
     setUserName(name);
     setOldDefaults(false);
     setGoalUnset(false);
     setDailyLog(prev => ({
       ...prev,
-      calorieGoal: calLimit,
-      waterLimit: waterGoal
+      calorieGoal: calLimit // su hedefi kişinin seçtiği gibi kalır
     }));
   };
 
@@ -941,7 +940,7 @@ export default function MainLayout() {
           onDone={(name, cal, _macros, weight) => {
             setOldDefaults(false);
             handleWeightUpdated(weight);
-            handleProfileSynced(name, cal, dailyLog.waterLimit || 3000);
+            handleProfileSynced(name, cal);
             setShowOnboarding(false);
             setGoalUnset(false);
             triggerNotification(`🎯 Hazırsın ${name.split(' ')[0]}! Günlük hedefin ${cal} kcal.`);
@@ -2061,7 +2060,8 @@ export default function MainLayout() {
             <ProfileTab 
               userId={currentUser.uid}
               userName={userName}
-              onProfileSynced={handleProfileSynced} 
+              onProfileSynced={handleProfileSynced}
+              onWeightChanged={handleWeightUpdated}
               triggerNotification={triggerNotification} 
               theme={theme}
               onThemeChange={handleThemeChange}

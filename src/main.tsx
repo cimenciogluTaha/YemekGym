@@ -8,6 +8,12 @@ import { LANG, loadLanguage } from './i18n';
 
 installErrorReporting();
 
+// Aynı uyarı art arda gelirse üst üste yığılmasın: metni aynı olan bildirim tek satırda yenilenir
+for (const kind of ['success', 'error'] as const) {
+  const show = toast[kind];
+  toast[kind] = (message, options) => show(message, typeof message === 'string' ? { id: message, ...options } : options);
+}
+
 // Service worker yalnızca web'de (PWA). Telefon uygulaması dosyaları zaten içinde taşır;
 // orada önbellek eski sürümü açtırdığı için varsa kaldırılır.
 if ('serviceWorker' in navigator) {
@@ -23,7 +29,7 @@ if ('serviceWorker' in navigator) {
   }
 }
 
-import { Toaster } from 'react-hot-toast';
+import toast, { Toaster } from 'react-hot-toast';
 
 import { ErrorBoundary } from './components/ErrorBoundary';
 
