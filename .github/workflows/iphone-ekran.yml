@@ -15,7 +15,7 @@ concurrency:
 jobs:
   ekran:
     runs-on: macos-26-intel # Apple işlemcili ücretsiz Mac'lerde sıra gelmiyordu
-    timeout-minutes: 75
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
@@ -69,8 +69,8 @@ jobs:
           VITE_USE_EMULATORS: '1'
           DIL: ${{ matrix.dil }}
           TEMA: ${{ matrix.tema }}
-          DAKIKA: '50'
-        run: npx -y firebase-tools@14.27.0 emulators:exec --only firestore,auth --project yemekgym-48c92 "node --import tsx tools/tus-turu.mjs simulator tus-turu"
+          DAKIKA: '45'
+        run: npx -y firebase-tools@14.27.0 emulators:exec --only firestore,auth --project yemekgym-48c92 "ISLEV=1 DAKIKA=12 node --import tsx tools/tus-turu.mjs simulator tus-turu/islev && node --import tsx tools/tus-turu.mjs simulator tus-turu | tee tus-turu/gunluk.txt"
 
       - name: Sonuçları sakla
         if: always()
