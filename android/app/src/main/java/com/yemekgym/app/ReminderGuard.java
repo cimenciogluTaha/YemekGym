@@ -7,6 +7,7 @@ import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
 import android.content.SharedPreferences;
 import android.os.UserManager;
 import com.capacitorjs.plugins.localnotifications.DateMatch;
@@ -100,9 +101,11 @@ final class ReminderGuard {
             new NotificationStorage(c).deleteNotification(String.valueOf(id));
             return;
         }
-        // Hedef açıkça bizim alıcımız ve içerik değiştirilemez: başka uygulama bu bildirimi ele geçiremesin
-        PendingIntent pi = PendingIntent.getBroadcast(c, id, new Intent(i).setClass(c, TimedNotificationPublisher.class),
-            PendingIntent.FLAG_CANCEL_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        // Hedef açıkça bizim alıcımız: başka uygulama bu bildirimi ele geçiremesin.
+        // MUTABLE eklentiyle aynı kalmalı: farklı olursa eklentinin iptali bu alarmı bulamaz, kapatılan hatırlatma gelmeye devam eder.
+        int flags = PendingIntent.FLAG_CANCEL_CURRENT;
+        if (Build.VERSION.SDK_INT >= 31) flags |= PendingIntent.FLAG_MUTABLE;
+        PendingIntent pi = PendingIntent.getBroadcast(c, id, new Intent(i).setClass(c, TimedNotificationPublisher.class), flags);
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         am.set(AlarmManager.RTC, DateMatch.Companion.fromMatchString(cron).nextTrigger(new Date()), pi);
     }

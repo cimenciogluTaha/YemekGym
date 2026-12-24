@@ -46,11 +46,17 @@ export default function LiquidNav({
   }, [x, w]);
 
   useLayoutEffect(() => { if (!drag.current.on) place(activeId); }, [activeId, place]);
+  // Pencere değişmeden de düğmeler genişleyebilir (iPhone'da yazı tipi/güvenli boşluk menüden sonra yerleşir):
+  // düğmelerin kendisi izlenir, yoksa hap ilk ölçüde kalıp yazının üstüne biner
+  const activeRef = useRef(activeId);
+  activeRef.current = activeId;
   useEffect(() => {
-    const onResize = () => place(activeId, true);
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, [activeId, place]);
+    const again = () => { if (!drag.current.on) place(activeRef.current, true); };
+    window.addEventListener('resize', again);
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(again);
+    for (const id in btnRefs.current) { const b = btnRefs.current[id]; if (b) ro?.observe(b); }
+    return () => { window.removeEventListener('resize', again); ro?.disconnect(); };
+  }, [place]);
 
   const nearest = (clientX: number): string => {
     let best = activeId, dist = Infinity;

@@ -25,3 +25,7 @@ __pycache__/
 /vercel-lighthouse.json
 /metadata.json
 /YemekGym_QR_Kodu.png
+
+# Claude Code kişisel ayarları: onaylanan komutlar (içindeki şifreyle birlikte) buraya yazılabilir
+.claude/settings.local.json
+.claude/*.local.*
