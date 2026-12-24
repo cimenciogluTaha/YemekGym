@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useBackClose } from '../utils/backButton';
 import { Users, Heart, Share2, Search, Star, X, Send, MessageCircle, Trash2, Edit2, Flag } from 'lucide-react';
 import { shareText } from '../utils/shareFile';
@@ -404,7 +405,8 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
       )}
 
       {/* Share Modal */}
-      {showShareModal && (
+      {/* Pencereler sayfanın değil ekranın tamamına yerleşsin: sekme animasyonu/kaydırma konumlarını bozmasın */}
+      {showShareModal && createPortal(
         <div className="fixed inset-0 z-50 overflow-y-auto flex items-start justify-center p-4 pt-[max(env(safe-area-inset-top),16px)] pb-[max(env(safe-area-inset-bottom),16px)] bg-black/60 backdrop-blur-sm animate-fade-in">
           <div className={`my-auto w-full max-w-lg p-6 rounded-3xl shadow-2xl relative ${theme === 'light' ? 'bg-white' : 'bg-[#15181F] border border-white/10'}`}>
             <button aria-label="Kapat" 
@@ -450,7 +452,8 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
 
       {reportTarget && currentUserId && (
@@ -459,7 +462,7 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
       )}
 
       {/* Comment Modal */}
-      {activeCommentPost !== null && (
+      {activeCommentPost !== null && createPortal(
         <div className="fixed inset-0 z-50 overflow-y-auto flex items-start justify-center p-4 pt-[max(env(safe-area-inset-top),16px)] pb-[max(env(safe-area-inset-bottom),16px)] bg-black/60 backdrop-blur-sm animate-fade-in">
           <div className={`my-auto w-full max-w-lg p-6 rounded-3xl shadow-2xl relative flex flex-col max-h-[80dvh] ${theme === 'light' ? 'bg-white' : 'bg-[#15181F] border border-white/10'}`}>
             <button aria-label="Kapat" 
@@ -535,7 +538,8 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
 
     </div>

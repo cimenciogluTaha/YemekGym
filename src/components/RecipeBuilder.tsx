@@ -1,5 +1,6 @@
 import { flyFood } from '../utils/flyFood';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ChefHat, Search, Plus, Trash2, X, Loader2, Link2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import type { CatalogFood } from '../../lib/nutrition/catalog';
@@ -117,7 +118,7 @@ export default function RecipeBuilder({ onClose, onSaved }: { onClose: () => voi
 
   const input = 'rounded-xl bg-[#0E1116] border border-white/10 px-3 py-2.5 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:border-amber-400/50';
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-[60] bg-black/70 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={onClose}>
       <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="rb-title" onClick={e => e.stopPropagation()}
         className="w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto bg-[#15181F] border border-white/10 rounded-t-3xl sm:rounded-3xl p-5 pb-[calc(env(safe-area-inset-bottom)+20px)] space-y-4 outline-none">
@@ -248,6 +249,7 @@ export default function RecipeBuilder({ onClose, onSaved }: { onClose: () => voi
         </div>
         <p className="text-[10px] text-gray-400">Değerler USDA FoodData Central'dan ya da senin girdiğin ambalajdan; çiğ malzeme ağırlığıyla gir. Tarif, Hızlı ekle kartındaki şablonlarına eklenir.</p>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

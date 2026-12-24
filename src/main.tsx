@@ -62,7 +62,8 @@ async function boot() {
       <ErrorBoundary>
         <App />
       </ErrorBoundary>
-      <Toaster position="bottom-center" toastOptions={{
+      {/* Alt menünün üstünde dursun */}
+      <Toaster position="bottom-center" containerStyle={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 92px)' }} toastOptions={{
         style: {
           background: '#1B1E19',
           color: '#fff',

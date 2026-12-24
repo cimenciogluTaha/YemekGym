@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Ban, Flag, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useBackClose } from '../utils/backButton';
@@ -37,7 +38,7 @@ export default function ReportSheet({ target, uid, theme, onClose, onChange }: {
     onChange(); onClose();
   };
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-[60] overflow-y-auto flex items-start justify-center p-4 pt-[max(env(safe-area-inset-top),16px)] pb-[max(env(safe-area-inset-bottom),16px)] bg-black/60 animate-fade-in" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label="Şikâyet et ya da engelle" onClick={(e) => e.stopPropagation()}
         className={`my-auto w-full max-w-sm p-5 rounded-3xl shadow-2xl relative ${light ? 'bg-white' : 'bg-[#15181F] border border-white/10'}`}>
@@ -57,6 +58,7 @@ export default function ReportSheet({ target, uid, theme, onClose, onChange }: {
           </button>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

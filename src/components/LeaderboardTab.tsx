@@ -346,7 +346,7 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
           <div key={u.uid} style={{ '--h': h, '--c': color, '--d': d } as CSSProperties}>
             <div className="podium-who">
               {u === a && <Crown className="crown-drop w-6 h-6 text-yellow-500" fill="currentColor" />}
-              <div className={`w-11 h-11 rounded-full flex items-center justify-center font-bold text-lg ${u.uid === currentUserId ? 'bg-emerald-500 text-black' : theme === 'light' ? 'bg-indigo-100 text-indigo-700' : 'bg-indigo-500/20 text-indigo-300'}`}>{u.displayName.charAt(0).toUpperCase()}</div>
+              <div className={`w-11 h-11 shrink-0 rounded-full flex items-center justify-center font-bold text-lg ${u.uid === currentUserId ? 'bg-emerald-500 text-black' : theme === 'light' ? 'bg-indigo-100 text-indigo-700' : 'bg-indigo-500/20 text-indigo-300'}`}>{u.displayName.charAt(0).toUpperCase()}</div>
               <span data-i18n-skip className={`podium-name ${theme === 'light' ? 'text-zinc-900' : 'text-white'}`}>{u.displayName}</span>
               <span className={`text-sm font-extrabold ${theme === 'light' ? 'text-zinc-700' : 'text-gray-300'}`}><CountUp value={u.score} delay={350} /></span>
             </div>
@@ -382,7 +382,7 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
             </div>
             
             <div className="flex-1 flex items-center gap-3">
-              <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg ${
+              <div className={`w-10 h-10 shrink-0 rounded-full flex items-center justify-center font-bold text-lg ${
                 isCurrentUser ? 'bg-emerald-500 text-black' : 'bg-indigo-500/20 text-indigo-400'
               }`}>
                 {user.displayName.charAt(0).toUpperCase()}
@@ -561,7 +561,7 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
               return (
                 <div key={req.id} className={`flex items-center justify-between p-3 rounded-2xl border ${theme === 'light' ? 'bg-white border-amber-100' : 'bg-[#15181F] border-white/5'}`}>
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-amber-500/20 text-amber-500 flex items-center justify-center font-bold">
+                    <div className="w-10 h-10 shrink-0 rounded-full bg-amber-500/20 text-amber-500 flex items-center justify-center font-bold">
                       {sender.displayName.charAt(0)}
                     </div>
                     <div>
@@ -604,7 +604,7 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
               return (
                 <div key={req.id} className={`flex items-center justify-between p-3 rounded-2xl border ${theme === 'light' ? 'bg-white border-zinc-200' : 'bg-[#0E1116] border-white/5'}`}>
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-indigo-500/10 text-indigo-500 flex items-center justify-center font-bold">
+                    <div className="w-10 h-10 shrink-0 rounded-full bg-indigo-500/10 text-indigo-500 flex items-center justify-center font-bold">
                       {receiver.displayName.charAt(0)}
                     </div>
                     <div>

@@ -83,9 +83,13 @@ export function translateString(src: string): string | null {
     const d = re.exec(core);
     if (!d) continue;
     const name = translateString(d[1]);
-    const inner = /^\d+ set$/.test(d[2]) ? d[2].replace('set', d[2] === '1 set' ? 'set' : 'sets') : name && translateString(d[2]);
+    const inner = /^\d+ (g|ml)$/.test(d[2]) ? d[2] : /^\d+ set$/.test(d[2]) ? d[2].replace('set', d[2] === '1 set' ? 'set' : 'sets') : name && translateString(d[2]);
     if (name && inner) return `${m[1]}${name} (${inner})${m[3]}`;
   }
+  // Hareket adı ve set sayısı tek metinde: "Squat (Vücut ağırlığı) 3x15"
+  const sets = /^(.+) (\d+x\d+(?:-\d+)?)$/.exec(core);
+  const move = sets && translateString(sets[1]);
+  if (sets && move) return `${m[1]}${move} ${sets[2]}${m[3]}`;
   // "Göğüs, Sırt (kanat), Ön bacak" gibi listeler: yalnızca bütün parçalar sözlükteyse
   if (core.includes(', ')) {
     const list = core.split(', ').map((x) => dict[x]);

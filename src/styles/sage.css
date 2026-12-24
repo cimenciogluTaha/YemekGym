@@ -253,7 +253,8 @@ html.theme-sage :is([class~="bg-[#15181F]"], [class~="bg-[#121620]"]):is([class*
 }
 
 /* Sekme değişince içerik kartları sırayla yükselir */
-.sage-tab > * > * { animation: sageRise .55s cubic-bezier(.2, .7, .2, 1) both; }
+/* backwards: biten animasyon konum referansı bırakmasın (sabit pencereler ekrana göre yerleşsin) */
+.sage-tab > * > * { animation: sageRise .55s cubic-bezier(.2, .7, .2, 1) backwards; }
 .sage-tab > * > *:nth-child(1) { animation-delay: .02s; }
 .sage-tab > * > *:nth-child(2) { animation-delay: .09s; }
 .sage-tab > * > *:nth-child(3) { animation-delay: .16s; }
@@ -332,8 +333,8 @@ html.theme-sage [class*="to-[#1A1E29]"] {
 /* Sekme değişince içerik geçiş yönüne doğru kayar */
 @keyframes sageSlideR { from { opacity: 0; transform: translate3d(28px, 0, 0); } to { opacity: 1; transform: none; } }
 @keyframes sageSlideL { from { opacity: 0; transform: translate3d(-28px, 0, 0); } to { opacity: 1; transform: none; } }
-.sage-slide-r { animation: sageSlideR .42s cubic-bezier(.22, .9, .24, 1) both; }
-.sage-slide-l { animation: sageSlideL .42s cubic-bezier(.22, .9, .24, 1) both; }
+.sage-slide-r { animation: sageSlideR .42s cubic-bezier(.22, .9, .24, 1) backwards; }
+.sage-slide-l { animation: sageSlideL .42s cubic-bezier(.22, .9, .24, 1) backwards; }
 @media (prefers-reduced-motion: reduce) {
   .sage-slide-r, .sage-slide-l { animation: none !important; }
 }

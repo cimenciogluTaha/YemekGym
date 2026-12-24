@@ -172,7 +172,7 @@ export default function DeviceSync({ theme = 'dark', onSyncComplete }: DeviceSyn
             <div>
               <h4 className={`font-black text-lg ${strong}`}>Akıllı Saat & Sağlık</h4>
               <p className={`text-xs mt-0.5 flex items-center gap-1.5 ${muted}`}>
-                <Smartphone className="w-3 h-3" />
+                <Smartphone className="w-3 h-3 shrink-0" />
                 {statusLine}
               </p>
             </div>
