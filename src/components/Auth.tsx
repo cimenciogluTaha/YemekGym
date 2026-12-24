@@ -8,8 +8,10 @@ import {
   User as FirebaseUser, updateProfile, sendEmailVerification } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { auth, db, googleProvider, handleFirestoreError, OperationType } from '../firebase';
-import { KVKK_URL, EXPLICIT_CONSENT_URL, newConsent } from '../utils/account';
+import { KVKK_URL, newConsent } from '../utils/account';
 import { isLeakedPassword } from '../utils/leakedPassword';
+import ConsentChecks, { NO_CONSENT, allConsented } from './ConsentChecks';
+import toast from 'react-hot-toast';
 import { LANG, setLang } from '../i18n';
 import { googleSignInAvailable, isNativeApp, nativeGoogleSignIn } from '../utils/nativeGoogleSignIn';
 import { Mail, Lock, User as UserIcon, LogIn, ChevronRight, AlertCircle, Info } from 'lucide-react';
@@ -21,6 +23,7 @@ interface AuthProps {
 
 const STRONG_PASSWORD = /^(?=.*[a-zçğıöşü])(?=.*\d).{8,}$/;
 const PASSWORD_RULE = 'Şifre en az 8 karakter olmalı ve en az bir küçük harf ile bir rakam içermeli.';
+const LEAKED_AT_LOGIN = 'Şifren başka sitelerden sızmış şifreler arasında. Hesabını korumak için çıkış yapıp "Şifremi Unuttum?" ile yenile.';
 const LEAKED_PASSWORD = 'Bu şifre daha önce başka sitelerden sızmış, kolayca tahmin edilebilir. Lütfen başka bir şifre seç.';
 
 export default function Auth({ onAuthSuccess, triggerNotification }: AuthProps) {
@@ -32,7 +35,7 @@ export default function Auth({ onAuthSuccess, triggerNotification }: AuthProps) 
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [loading, setLoading] = useState(false);
-  const [consent, setConsent] = useState(false);
+  const [consent, setConsent] = useState(NO_CONSENT);
   const [done, setDone] = useState(false);
 
   // Başarıda düğme onay işaretine dönüşür; kısa bir an gösterip uygulamaya geçilir
@@ -58,8 +61,8 @@ export default function Auth({ onAuthSuccess, triggerNotification }: AuthProps) 
       setLoading(false);
       return;
     }
-    if (isSignUp && !resetMode && !consent) {
-      setError('Devam etmek için sağlık verilerinin işlenmesine açık rıza vermen gerekiyor.');
+    if (isSignUp && !resetMode && !allConsented(consent)) {
+      setError('Devam etmek için iki rıza kutusunu da işaretlemen gerekiyor.');
       setLoading(false);
       return;
     }
@@ -114,6 +117,10 @@ export default function Auth({ onAuthSuccess, triggerNotification }: AuthProps) 
         // Log in
         const credential = await signInWithEmailAndPassword(auth, email, password);
         triggerNotification('🔒 Giriş başarılı! Profil yüklendi.');
+        // Sızmış şifreler giriş ekranında robotla denenir: eski üyeler de uyarılır (giriş engellenmez, beklenmez)
+        void isLeakedPassword(password).then((leaked) => {
+          if (leaked) toast(LEAKED_AT_LOGIN, { icon: '⚠️', duration: 15_000 });
+        });
         finish(credential.user);
       }
     } catch (err: any) {
@@ -286,18 +293,7 @@ export default function Auth({ onAuthSuccess, triggerNotification }: AuthProps) 
                 Kişisel verilerin, <a href={KVKK_URL} target="_blank" rel="noopener noreferrer" className="text-emerald-400 font-bold underline">Aydınlatma Metni</a>'nde
                 anlatıldığı şekilde işlenir.
               </p>
-              <label className="flex items-start gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={consent}
-                  onChange={(e) => setConsent(e.target.checked)}
-                  className="mt-0.5 w-4 h-4 accent-emerald-500 shrink-0"
-                />
-                <span>
-                  Sağlık verilerimin (kilo, boy, beslenme, adım, uyku, nabız, girersem vücut ölçüleri ve regl) işlenmesine ve hizmet için yurt dışındaki
-                  sunuculara aktarılmasına <a href={EXPLICIT_CONSENT_URL} target="_blank" rel="noopener noreferrer" className="text-emerald-400 font-bold underline">açık rıza</a> veriyorum.
-                </span>
-              </label>
+              <ConsentChecks value={consent} onChange={setConsent} />
             </div>
           )}
 

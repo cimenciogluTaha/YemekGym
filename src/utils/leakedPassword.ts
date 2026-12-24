@@ -1,8 +1,8 @@
 /**
- * Kayıtta seçilen şifre bilinen veri sızıntılarında geçiyor mu? (Have I Been Pwned, ücretsiz)
+ * Kayıtta seçilen ya da girişte yazılan şifre bilinen veri sızıntılarında geçiyor mu? (Have I Been Pwned, ücretsiz)
  * Şifre cihazdan çıkmaz: SHA-1 özetinin yalnızca ilk 5 karakteri sorulur, eşleşme cihazda aranır.
  * SHA-1 burada saklama için değil, servisin sorgu biçimi olduğu için kullanılır.
- * Servise ulaşılamazsa kayıt engellenmez (false döner).
+ * Servise ulaşılamazsa kayıt ve giriş engellenmez (false döner).
  */
 export async function isLeakedPassword(password: string, fetcher: typeof fetch = fetch): Promise<boolean> {
   try {

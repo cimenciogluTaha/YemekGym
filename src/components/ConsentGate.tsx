@@ -3,10 +3,11 @@
 import { useState } from 'react';
 import { ShieldCheck, LogOut, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { EXPLICIT_CONSENT_URL, KVKK_URL, deleteAccountAndData, saveConsent } from '../utils/account';
+import ConsentChecks, { NO_CONSENT, allConsented } from './ConsentChecks';
+import { KVKK_URL, deleteAccountAndData, saveConsent } from '../utils/account';
 
 export default function ConsentGate({ onAccepted, onSignOut }: { onAccepted: () => void; onSignOut: () => void }) {
-  const [health, setHealth] = useState(false);
+  const [consent, setConsent] = useState(NO_CONSENT);
   const [busy, setBusy] = useState(false);
   const [declined, setDeclined] = useState(false);
 
@@ -55,17 +56,13 @@ export default function ConsentGate({ onAccepted, onSignOut }: { onAccepted: () 
             <a href={KVKK_URL} target="_blank" rel="noopener noreferrer" className="block text-xs text-emerald-400 font-bold underline">
               Aydınlatma Metni'ni oku
             </a>
-            <label className="flex items-start gap-2 text-xs text-gray-300 cursor-pointer">
-              <input type="checkbox" checked={health} onChange={(e) => setHealth(e.target.checked)} className="mt-0.5 w-4 h-4 accent-emerald-500 shrink-0" />
-              <span>
-                Sağlık verilerimin işlenmesine ve hizmet için yurt dışındaki sunuculara aktarılmasına{' '}
-                <a href={EXPLICIT_CONSENT_URL} target="_blank" rel="noopener noreferrer" className="text-emerald-400 font-bold underline">açık rıza</a> veriyorum.
-                Rızamı istediğim zaman hesabımı silerek geri alabilirim.
-              </span>
-            </label>
+            <div className="text-xs text-gray-300">
+              <ConsentChecks value={consent} onChange={setConsent} />
+              <p className="mt-1">Rızamı istediğim zaman hesabımı silerek geri alabilirim.</p>
+            </div>
             <button
               type="button"
-              disabled={!health || busy}
+              disabled={!allConsented(consent) || busy}
               onClick={accept}
               className="w-full py-3 rounded-xl bg-emerald-500 text-black font-extrabold text-sm disabled:opacity-40 cursor-pointer"
             >
