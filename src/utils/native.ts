@@ -65,7 +65,7 @@ export function listenShortcuts(onAction: (a: ShortcutAction, source: ActionSour
   return () => { handle?.remove(); notifHandle?.remove(); };
 }
 
-// ─── Android ana ekran widget'ı ──────────────────────────────────
+// ─── Ana ekran widget'ı (Android ve iPhone) ──────────────────────────────────
 import { WidgetBridge } from './widgetBridge';
 import { LANG } from '../i18n';
 
@@ -94,7 +94,7 @@ export function setSystemBars(color: string, light: boolean) {
 
 /** Widget'tan uygulama kapalıyken eklenen suyu alır (alınan miktar sıfırlanır). */
 export async function takeWidgetWater(): Promise<{ date: string; ml: number }[]> {
-  if (!isNativeApp() || Capacitor.getPlatform() !== 'android') return [];
+  if (!isNativeApp()) return [];
   try {
     const r = await WidgetBridge.takePendingWater();
     const out: { date: string; ml: number }[] = [];
@@ -106,7 +106,7 @@ export async function takeWidgetWater(): Promise<{ date: string; ml: number }[]>
 
 let lastWidget = '';
 export function updateWidget(d: WidgetData) {
-  if (!isNativeApp() || Capacitor.getPlatform() !== 'android') return;
+  if (!isNativeApp()) return;
   const key = JSON.stringify(d);
   if (key === lastWidget) return;
   lastWidget = key;

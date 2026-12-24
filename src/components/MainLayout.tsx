@@ -559,8 +559,8 @@ export default function MainLayout() {
     if (!uid) { setShowOnboarding(false); setNeedsConsent(false); return; }
     const snoozeUntil = Number(localStorage.getItem(`yemekgym_onboarding_snooze_${uid}`) || 0);
     const skipped = !!localStorage.getItem(onboardedKey(uid)) || !!sessionStorage.getItem('vitacore_onboarding_skipped') || snoozeUntil > Date.now();
-    let cancelled = false;
-    fsGetDoc(fsDoc(db, 'users', uid))
+    let cancelled = false, retry: ReturnType<typeof setTimeout> | undefined;
+    const check = (attempt: number) => fsGetDoc(fsDoc(db, 'users', uid))
       .then((snap) => {
         if (cancelled) return;
         const data = snap.exists() ? snap.data() : null;
@@ -578,8 +578,10 @@ export default function MainLayout() {
           if (data.macros) localStorage.setItem('vitacore_profile_macros', JSON.stringify(data.macros));
         } else if (!skipped) setShowOnboarding(true);
       })
-      .catch(() => { /* çevrimdışı: sonra tekrar denenir */ });
-    return () => { cancelled = true; };
+      // Bağlantı yok ya da yavaş: açık rıza sorusu atlanmasın diye 3 sn'den 60 sn'ye uzayan aralıkla yeniden denenir
+      .catch(() => { if (!cancelled) retry = setTimeout(() => check(attempt + 1), Math.min(60_000, 3000 * 2 ** attempt)); });
+    check(0);
+    return () => { cancelled = true; clearTimeout(retry); };
   }, [currentUser?.uid]);
 
   const handleSignOut = async () => {

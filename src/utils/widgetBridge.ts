@@ -1,7 +1,7 @@
 import { registerPlugin } from '@capacitor/core';
 import type { WidgetData } from './native';
 
-/** Android yerel köprüsü (WidgetBridgePlugin.java). Tek yerde kaydedilir. */
+/** Yerel köprü (Android: WidgetBridgePlugin.java, iPhone: WidgetBridgePlugin.swift; iPhone'da yalnızca ilk iki yöntem ve setKeepAwake var). Tek yerde kaydedilir. */
 export const WidgetBridge = registerPlugin<{
   update(d: WidgetData): Promise<void>;
   takePendingWater(): Promise<{ ml: number; date: string; oldMl: number; oldDate: string }>;

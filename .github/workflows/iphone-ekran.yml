@@ -43,12 +43,12 @@ jobs:
           node -e "const f='ios/App/App/capacitor.config.json',c=JSON.parse(require('fs').readFileSync(f));c.server={url:'http://localhost:5199',cleartext:true};require('fs').writeFileSync(f,JSON.stringify(c))"
           /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" ios/App/App/Info.plist
 
-      - name: Simülatör için derle (imzasız)
+      - name: Simülatör için derle (hesapsız yerel imza; widget'ın ortak deposu için gerekli)
         run: |
           xcodebuild -project ios/App/App.xcodeproj -scheme App \
             -sdk iphonesimulator -configuration Debug -derivedDataPath build-ios \
             -destination 'generic/platform=iOS Simulator' \
-            CODE_SIGNING_ALLOWED=NO build | tail -n 40
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- build | tail -n 40
           exit ${PIPESTATUS[0]}
 
       - name: Simülatörü aç ve uygulamayı kur

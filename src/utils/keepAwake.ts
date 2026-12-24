@@ -1,4 +1,4 @@
-// Canlı antrenmanda ekranın kapanmasını önler. Android'de pencere bayrağı (FLAG_KEEP_SCREEN_ON; izin gerektirmez),
+// Canlı antrenmanda ekranın kapanmasını önler. Android'de pencere bayrağı (FLAG_KEEP_SCREEN_ON; izin gerektirmez), iPhone'da isIdleTimerDisabled,
 // diğerlerinde tarayıcının Screen Wake Lock'u. Seans bitince/kapatılınca bırakılır; uygulama arka plana geçince
 // sistem kilidi zaten bırakır, öne gelince yeniden alınır.
 import { useEffect } from 'react';
@@ -21,7 +21,7 @@ export function useKeepAwake(active: boolean) {
       try { lock = await wl.request('screen'); if (stopped) lock?.release().catch(() => {}); } catch { /* izin yok / desteklenmiyor */ }
     };
 
-    if (Capacitor.getPlatform() === 'android') {
+    if (Capacitor.isNativePlatform()) {
       Bridge.setKeepAwake({ on: true }).then(() => { native = true; }).catch(() => webLock()); // eski APK: yöntem yok
     } else webLock();
 
@@ -30,7 +30,7 @@ export function useKeepAwake(active: boolean) {
     return () => {
       stopped = true;
       document.removeEventListener('visibilitychange', onVis);
-      if (Capacitor.getPlatform() === 'android') Bridge.setKeepAwake({ on: false }).catch(() => {});
+      if (Capacitor.isNativePlatform()) Bridge.setKeepAwake({ on: false }).catch(() => {});
       lock?.release().catch(() => {});
     };
   }, [active]);

@@ -40,7 +40,7 @@ const accounts = { onaysiz: await user(false), onayli: await user(true) };
 /** Sayfanın içinde çalışır */
 async function tour(accounts, password, skipConsent, browse) {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  const until = async (f, ms = 40000) => { const t = Date.now(); while (Date.now() - t < ms) { const v = f(); if (v) return v; await wait(250); } return null; };
+  const until = async (f, ms = 150000) => { const t = Date.now(); while (Date.now() - t < ms) { const v = f(); if (v) return v; await wait(250); } return null; };
   const seen = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
   const probe = document.createElement('div');
   probe.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
@@ -88,7 +88,7 @@ async function tour(accounts, password, skipConsent, browse) {
   const skip = await until(() => [...document.querySelectorAll('button')].find((b) => /Şimdilik geç/.test(b.textContent)), 12000);
   if (skip) { await shot('02b-tanisma'); skip.click(); await wait(1500); }
   if (document.querySelector('.fixed.inset-0 .rounded-t-\\[32px\\]')) throw new Error('tanışma penceresi kapanmadı');
-  for (const [i, ad] of ['03-ozet', '04-program', '05-koc', '06-antrenman'].entries()) { nav()[i].click(); await wait(i === 3 ? 3000 : 1200); window.scrollTo(0, 0); await shot(ad); }
+  for (const [i, ad] of ['03-ozet', '04-program', '05-koc', '06-antrenman'].entries()) { nav()[i].click(); await wait(i === 3 ? 3000 : 1200); window.scrollTo(0, 0); await until(() => !document.querySelector('main .animate-spin'), 90000); await shot(ad); }
   nav()[0].click(); await wait(800); window.scrollTo(0, 500); await shot('07-ozet-kaydirilmis');
   await more(); await shot('08-menu');
   const sheet = () => [...document.querySelectorAll('.fixed.rounded-\\[28px\\] button')].filter(seen);
@@ -109,7 +109,7 @@ async function tour(accounts, password, skipConsent, browse) {
   await fetch('/__ekran/bitti', { method: 'POST' });
 }
 
-let capture, finish;
+let capture, finish, toured = false;
 const done = new Promise((r) => { finish = r; });
 const report = [];
 const server = await createServer({
@@ -121,7 +121,7 @@ const server = await createServer({
       s.middlewares.use('/__ekran', (req, res) => {
         if (req.url === '/tur.js') {
           res.setHeader('content-type', 'text/javascript');
-          return res.end(`(${tour})(${JSON.stringify(accounts)},${JSON.stringify(password)},${report.some((x) => x.ad === '02-onay')},${mode === 'pencere'}).catch((e)=>fetch('/__ekran/hata',{method:'POST',body:String(e&&e.stack||e)}))`);
+          return res.end(`(${tour})(${JSON.stringify(accounts)},${JSON.stringify(password)},${report.some((x) => x.ad === '02-onay')},${mode === 'pencere' || toured}).catch((e)=>fetch('/__ekran/hata',{method:'POST',body:String(e&&e.stack||e)}))`);
         }
         let body = ''; req.on('data', (d) => { body += d; }); req.on('end', async () => {
           try {
@@ -166,7 +166,20 @@ if (mode === 'simulator') {
   await cmd('Page.addScriptToEvaluateOnNewDocument', { source: `addEventListener('DOMContentLoaded',()=>{ const s=document.createElement('style'); s.textContent=${JSON.stringify(iosCss)}; document.head.append(s); })` });
   await cmd('Page.navigate', { url });
 }
-const ok = mode === 'pencere' ? await done : await Promise.race([done, new Promise((r) => setTimeout(() => { console.log('ZAMAN AŞIMI'); r(false); }, 300_000))]);
+const ok = mode === 'pencere' ? await done : await Promise.race([done, new Promise((r) => setTimeout(() => { console.log('ZAMAN AŞIMI'); r(false); }, mode === 'simulator' ? 1_200_000 : 300_000))]);
+if (mode === 'simulator' && ok) {
+  // Widget: uygulamanın yazdığı ortak veriyle çizilir, "+ Su" bir kez çalışır; uygulama yeniden açılınca su günlüğe geçmeli
+  toured = true;
+  const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+  const app = (...args) => execFileSync('xcrun', ['simctl', ...args], { stdio: 'pipe' });
+  try {
+    await pause(2000);
+    app('launch', '--terminate-running-process', 'booted', 'com.yemekgym.app', '--widget-onizleme'); await pause(9000);
+    await capture(path.join(OUT, '20-widget.png'));
+    app('launch', '--terminate-running-process', 'booted', 'com.yemekgym.app');
+    for (const s of [6, 10, 14]) { await pause(4000); await capture(path.join(OUT, `21-widget-suyu-${s}.png`)); }
+  } catch (e) { console.log('WIDGET HATASI', String(e.stderr || e.message).slice(0, 500)); }
+}
 if (mode === 'simulator' && !ok) await capture(path.join(OUT, '99-hata.png')).catch(() => {});
 writeFileSync(path.join(OUT, 'rapor.json'), JSON.stringify(report, null, 1));
 stop(); await server.close();
