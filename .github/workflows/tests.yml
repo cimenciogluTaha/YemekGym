@@ -32,6 +32,9 @@ jobs:
       - name: Bağımlılıklar
         run: npm ci
 
+      - name: Gizli anahtar taraması
+        run: node tools/anahtar-tara.mjs --hepsi
+
       - name: Tip kontrolü
         run: npm run lint
 

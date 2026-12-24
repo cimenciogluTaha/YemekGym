@@ -139,6 +139,12 @@ const bk = (extra = {}) => ({ data: { vitacore_period_logs: "[]" }, updatedAt: 1
 await t("Kendi yedeğini yazar", () => setDoc(doc(db("bob"), "users/bob/backup/local"), bk()), true);
 await t("Kendi yedeğini okur", async () => { await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), "users/bob/backup/local"), bk())); return import("firebase/firestore").then(m => m.getDoc(doc(db("bob"), "users/bob/backup/local"))); }, true);
 await t("Başkasının yedeği okunamaz", async () => { await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), "users/alice/backup/local"), bk())); return import("firebase/firestore").then(m => m.getDoc(doc(db("bob"), "users/alice/backup/local"))); }, false);
+const aliceLog = () => env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), "users/alice/logs/2026-01-01"), { date: "2026-01-01" }));
+await t("Kendi günlük kaydı okunur", async () => { await aliceLog(); return import("firebase/firestore").then(m => m.getDoc(doc(db("alice"), "users/alice/logs/2026-01-01"))); }, true);
+await t("Başkasının günlük kaydı okunamaz", async () => { await aliceLog(); return import("firebase/firestore").then(m => m.getDoc(doc(db("bob"), "users/alice/logs/2026-01-01"))); }, false);
+await t("Başkasının günlük kayıtları listelenemez", async () => { await aliceLog(); return import("firebase/firestore").then(m => m.getDocs(m.collection(db("bob"), "users/alice/logs"))); }, false);
+await t("Başkasının günlük kaydı yazılamaz", () => setDoc(doc(db("bob"), "users/alice/logs/2026-01-01"), { date: "2026-01-01" }), false);
+await t("Kullanıcı listesi çekilemez", () => import("firebase/firestore").then(m => m.getDocs(m.collection(db("bob"), "users"))), false);
 await t("Başkasının yedeği yazılamaz", () => setDoc(doc(db("bob"), "users/alice/backup/local"), bk()), false);
 await t("Başka isimli yedek belgesi açılamaz", () => setDoc(doc(db("bob"), "users/bob/backup/other"), bk()), false);
 await t("Yedeğe fazla alan eklenemez", () => setDoc(doc(db("bob"), "users/bob/backup/local"), bk({ email: "x" })), false);
