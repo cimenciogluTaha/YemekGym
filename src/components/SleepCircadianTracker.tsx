@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import toast from 'react-hot-toast';
 import { Moon, Sun, Clock, Star, Zap, Trash2, Calendar, Award, Watch } from 'lucide-react';
 import { checkAvailability, fetchSleepSessions } from '../utils/health';
 
@@ -84,9 +85,11 @@ export default function SleepCircadianTracker() {
       const updated = [...added, ...sleepLogs].sort((a, b) => (b.id > a.id ? 1 : -1));
       localStorage.setItem('vitacore_sleep_logs', JSON.stringify(updated));
       setSleepLogs(updated);
-      alert(added.length ? `${added.length} gecelik uyku saatten aktarıldı.` : 'Aktarılacak yeni uyku kaydı bulunamadı.');
-    } catch (e: any) {
-      alert('Uyku verisi okunamadı: ' + (e?.message || ''));
+      if (added.length) toast.success(`${added.length} gecelik uyku saatten aktarıldı.`);
+      else toast('Aktarılacak yeni uyku kaydı bulunamadı.', { id: 'uyku-aktar' });
+    } catch (e) {
+      console.warn('Uyku verisi okunamadı:', e);
+      toast.error('Uyku verisi okunamadı. Tekrar dene.');
     } finally {
       setImporting(false);
     }

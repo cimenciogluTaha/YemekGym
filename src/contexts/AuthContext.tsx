@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { User, onAuthStateChanged, signOut } from 'firebase/auth';
+import { User, onAuthStateChanged, signOut, updateProfile } from 'firebase/auth';
 import { doc, setDoc } from 'firebase/firestore';
 import { auth, db } from '../firebase';
 import { claimLocalData } from '../utils/localOwner';
@@ -19,7 +19,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
-  const [userName, setUserName] = useState('');
+  const [userName, setNameState] = useState('');
 
   useEffect(() => {
     let stopBackup: (() => void) | null = null;
@@ -37,8 +37,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         stopBackup = startCloudBackup(user.uid);
         const pending = sessionStorage.getItem('vitacore_pending_name');
         if (pending) sessionStorage.removeItem('vitacore_pending_name');
-        const name = user.displayName || pending || user.email?.split('@')[0] || 'Sporcu';
-        setUserName(name);
+        // Ad yoksa e-postadan türetilmez: bu ad liderlikte ve toplulukta herkese görünür
+        const name = user.displayName || pending || 'Sporcu';
+        setNameState(name);
+        localStorage.setItem('vitacore_username', name); // topluluk tarifleri ve yorumları bu adı kullanır
         // Liderlik tablosunda görünmek için yalnızca isim içeren herkese açık profil (sağlık verisi yok)
         setDoc(doc(db, 'publicProfiles', user.uid), { displayName: name.slice(0, 100), updatedAt: new Date().toISOString() }, { merge: true })
           .catch(err => console.warn('Herkese açık profil yazılamadı:', err?.message));
@@ -48,6 +50,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     return () => { unsubscribe(); stopBackup?.(); };
   }, []);
+
+  /** Adı her yerde değiştirir: ekran, bu cihaz, hesap (yeniden açılışta kalsın) ve liderlikteki herkese açık profil */
+  const setUserName = (value: string) => {
+    const name = value.trim().slice(0, 100);
+    if (!name || name === userName) return;
+    setNameState(name);
+    localStorage.setItem('vitacore_username', name);
+    const user = auth.currentUser;
+    if (!user) return;
+    Promise.all([
+      updateProfile(user, { displayName: name }),
+      setDoc(doc(db, 'users', user.uid), { displayName: name }, { merge: true }),
+      setDoc(doc(db, 'publicProfiles', user.uid), { displayName: name, updatedAt: new Date().toISOString() }, { merge: true }),
+    ]).catch(err => console.warn('Ad hesaba yazılamadı:', err?.message));
+  };
 
   const logout = async () => {
     try {

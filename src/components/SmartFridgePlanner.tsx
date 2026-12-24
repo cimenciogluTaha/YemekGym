@@ -86,7 +86,7 @@ export default function SmartFridgePlanner({ onAddRecipeToSuggested }: SmartFrid
   // Generate Recipe via Express API
   const generateRecipe = async () => {
     if (selectedIngredients.length === 0) {
-      alert("Lütfen önce buzdolabınızdan en az bir malzeme seçin!");
+      toast.error("Lütfen önce buzdolabınızdan en az bir malzeme seçin!");
       return;
     }
     setLoading(true);

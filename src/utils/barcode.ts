@@ -30,6 +30,10 @@ export async function scanBarcode(): Promise<string | null> {
   }
   const { barcodes } = await BarcodeScanner.scan({
     formats: [BarcodeFormat.Ean13, BarcodeFormat.Ean8, BarcodeFormat.UpcA, BarcodeFormat.UpcE],
+  }).catch((e: any) => {
+    // Vazgeçme iletisi aynen geçer (ekranlar hata saymaz); diğerleri telefonun İngilizce iletisidir
+    if (/cancel/i.test(e?.message || '')) throw e;
+    throw new Error('Barkod okunamadı. Tekrar dene ya da numarayı elle yaz.');
   });
   return barcodes[0]?.rawValue || null;
 }
