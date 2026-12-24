@@ -1,0 +1,73 @@
+# iPhone ekran görüntüleri: gerçek iPhone simülatöründe uygulamayı test hesabıyla gezer.
+# Elle başlatılır (Actions → iPhone ekranları → Run workflow). Gizli anahtar kullanmaz, canlı veriye dokunmaz.
+name: iPhone ekranları
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iphone-ekran
+  cancel-in-progress: true
+
+jobs:
+  ekran:
+    runs-on: macos-26-intel # Apple işlemcili ücretsiz Mac'lerde sıra gelmiyordu
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Bağımlılıklar
+        run: npm ci
+
+      - name: Web uygulamasını derle ve iOS'a aktar
+        run: |
+          npx vite build
+          npx cap sync ios
+
+      # Yalnızca bu deneme derlemesi yerel test sunucusunu açar; depodaki ve mağazaya gidecek ayar değişmez
+      - name: Deneme derlemesini yerel sunucuya bağla
+        run: |
+          node -e "const f='ios/App/App/capacitor.config.json',c=JSON.parse(require('fs').readFileSync(f));c.server={url:'http://localhost:5199',cleartext:true};require('fs').writeFileSync(f,JSON.stringify(c))"
+          /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" ios/App/App/Info.plist
+
+      - name: Simülatör için derle (imzasız)
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App \
+            -sdk iphonesimulator -configuration Debug -derivedDataPath build-ios \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build | tail -n 40
+          exit ${PIPESTATUS[0]}
+
+      - name: Simülatörü aç ve uygulamayı kur
+        run: |
+          ID=$(xcrun simctl list devices available -j | node -e "const d=JSON.parse(require('fs').readFileSync(0)).devices;const l=Object.keys(d).filter(k=>/iOS/.test(k)).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).reverse().flatMap(k=>d[k]).filter(x=>/^iPhone/.test(x.name));const p=l.find(x=>/Pro\$/.test(x.name))||l[0];console.error(p.name);console.log(p.udid)")
+          xcrun simctl boot "$ID"
+          xcrun simctl bootstatus "$ID" -b
+          xcrun simctl install booted build-ios/Build/Products/Debug-iphonesimulator/App.app
+
+      - name: Ekranları gez
+        env:
+          VITE_USE_EMULATORS: '1'
+        run: npx -y firebase-tools@14.27.0 emulators:exec --only firestore,auth --project yemekgym-48c92 "node tools/iphone-ekran.mjs simulator iphone-ekran"
+
+      - name: Görüntüleri sakla
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iphone-ekranlari
+          path: iphone-ekran
+          retention-days: 7
+          if-no-files-found: ignore

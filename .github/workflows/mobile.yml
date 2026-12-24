@@ -117,7 +117,7 @@ jobs:
 
 
   ios:
-    runs-on: macos-latest
+    runs-on: macos-26-intel # Apple işlemcili ücretsiz Mac'lerde sıra gelmiyordu
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
