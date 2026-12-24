@@ -5,6 +5,7 @@ import { shareText } from '../utils/shareFile';
 import toast from 'react-hot-toast';
 import { collection, query, orderBy, getDocs, updateDoc, deleteDoc, doc, onSnapshot, serverTimestamp, limit, arrayUnion, arrayRemove, writeBatch, increment } from 'firebase/firestore';
 import { db } from '../firebase';
+import { safeComment, safePost } from '../utils/communityPost';
 import { stampRate, rateWaitSeconds, markRate, rateWaitMessage } from '../utils/rateLimit';
 
 interface RecipeComment {
@@ -56,7 +57,7 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
     if (!activeCommentPost) { setPostComments([]); return; }
     const q = query(collection(db, 'recipes', activeCommentPost, 'comments'), orderBy('createdAt', 'asc'));
     return onSnapshot(q, (snap) => {
-      setPostComments(snap.docs.map(d => ({ id: d.id, ...(d.data() as any) })));
+      setPostComments(snap.docs.map(d => safeComment(d.id, d.data()) as RecipeComment));
     }, (e) => console.error('Yorumlar çekilemedi:', e));
   }, [activeCommentPost]);
 
@@ -72,7 +73,7 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const recipesData: RecipePost[] = [];
       snapshot.forEach(docSnap => {
-        recipesData.push({ id: docSnap.id, ...docSnap.data() } as RecipePost);
+        recipesData.push(safePost(docSnap.id, docSnap.data()));
       });
       setFeed(recipesData);
       setFeedHasMore(snapshot.size >= feedLimit);

@@ -69,6 +69,9 @@ await t("Normal tarif oluşturulur", () => withStamp("bob", "recipeAt", "recipes
 await t("Hız damgası olmadan tarif oluşturulamaz", () => setDoc(doc(db("bob"), "recipes/r2"), recipe()), false);
 await t("Tarife fazladan alan eklenemez", () => withStamp("bob", "recipeAt", "recipes/r2", recipe({ junk: "x".repeat(5000) })), false);
 await t("Tarife 5'ten fazla etiket eklenemez", () => withStamp("bob", "recipeAt", "recipes/r2", recipe({ tags: ["a", "b", "c", "d", "e", "f"] })), false);
+await t("Etiket metin değilse tarif açılamaz (akışı çökertme)", () => withStamp("bob", "recipeAt", "recipes/r2", recipe({ tags: [{ a: 1 }] })), false);
+await t("Etiket çok uzunsa tarif açılamaz", () => withStamp("bob", "recipeAt", "recipes/r2", recipe({ tags: ["Yeni", "x".repeat(31)] })), false);
+await t("Yazar adı olmayan tarif açılamaz", () => { const { author, ...r } = recipe({}); return withStamp("bob", "recipeAt", "recipes/r2", r); }, false);
 await t("Tarif tarihi uydurulamaz", () => withStamp("bob", "recipeAt", "recipes/r2", recipe({ createdAt: new Date(0) })), false);
 await t("Bir dakika dolmadan ikinci tarif paylaşılamaz", async () => {
   await withStamp("bob", "recipeAt", "recipes/r2", recipe());

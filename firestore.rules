@@ -143,6 +143,14 @@ service cloud.firestore {
       return getAfter(/databases/$(database)/documents/rateLimits/$(request.auth.uid)).data.get(k, null) == request.time;
     }
 
+    // En çok 5 etiket, her biri kısa metin (nesne yazılırsa akış herkeste çökerdi)
+    function validTags(t) {
+      return t is list && t.size() <= 5
+        && (t.size() < 1 || isShortString(t[0], 30)) && (t.size() < 2 || isShortString(t[1], 30))
+        && (t.size() < 3 || isShortString(t[2], 30)) && (t.size() < 4 || isShortString(t[3], 30))
+        && (t.size() < 5 || isShortString(t[4], 30));
+    }
+
     // ─── Topluluk tarifleri ────────────────────────────────────────
     match /recipes/{recipeId} {
       allow read: if isSignedIn();
@@ -155,10 +163,10 @@ service cloud.firestore {
         && request.resource.data.authorId == request.auth.uid
         && isShortString(request.resource.data.title, 200)
         && isShortString(request.resource.data.description, 5000)
-        && isShortString(request.resource.data.get('author', ''), 100)
+        && isShortString(request.resource.data.author, 100)
         && isShortString(request.resource.data.get('authorAvatar', ''), 4)
         && isShortString(request.resource.data.get('macros', ''), 200)
-        && request.resource.data.get('tags', []) is list && request.resource.data.get('tags', []).size() <= 5
+        && validTags(request.resource.data.get('tags', []))
         && request.resource.data.likes == 0
         && request.resource.data.likedBy == []
         && request.resource.data.comments == 0
