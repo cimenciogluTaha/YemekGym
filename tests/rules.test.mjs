@@ -312,6 +312,10 @@ await t("Kullanıcı tüm şikâyetleri listeleyemez", async () => { await oldRe
 await t("Kullanıcı kendi şikâyetlerini listeler", async () => { await oldRep(); return fs.getDocs(fs.query(fs.collection(db("bob"), "reports"), fs.where("reporterId", "==", "bob"))); }, true);
 await t("Kullanıcı kendi şikâyetini siler", async () => { await oldRep(); return deleteDoc(R1(db("bob"))); }, true);
 await t("Yönetici şikâyetleri listeler", async () => { await oldRep({ admin: true }); return fs.getDocs(fs.collection(adb(), "reports")); }, true);
+const boss = () => env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), "admins/boss"), { at: new Date() }));
+await t("Yönetici eski tip yorumu siler", async () => { await boss(); return updateDoc(doc(adb(), "recipes/r1"), { commentsList: arrayRemove(legacyA), comments: increment(-1) }); }, true);
+await t("Yönetici eski yorumları topluca silemez", async () => { await boss(); return updateDoc(doc(adb(), "recipes/r1"), { commentsList: [], comments: increment(-1) }); }, false);
+await t("Yönetici olmayan eski yorumu silemez", async () => { await boss(); return updateDoc(doc(adb("eve"), "recipes/r1"), { commentsList: arrayRemove(legacyA), comments: increment(-1) }); }, false);
 await t("Yönetici şikâyeti kapatır", async () => { await oldRep({ admin: true }); return deleteDoc(R1(adb())); }, true);
 console.log(`\n${pass} geçti, ${fail} kaldı`);
 await env.cleanup();

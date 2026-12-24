@@ -543,6 +543,7 @@ export const EN: Record<string, string> = {
   "İçeriği sil": "Delete content",
   "Şikâyeti kapat": "Close report",
   "Şikâyet yok.": "No reports.",
+  "Buradaki tarifler, şikâyet ettiğin ya da engellediğin kişilere ait olduğu için gizli.": "The recipes here are hidden because you reported them or blocked their authors.",
   "Tarifin yapılışı ve ipuçları...": "How to make it, and tips...",
   "Tarifler çekilirken hata:": "Error while loading recipes:",
   "Topluluk Tarifleri": "Community Recipes",

@@ -3,7 +3,7 @@
 // Buradaki isAdmin sorgusu yalnızca paneli göstermek içindir; sahte "true" hiçbir yetki vermez.
 import {
   collection, doc, getDoc, getDocs, getCountFromServer, query, orderBy, limit, where,
-  setDoc, deleteDoc, writeBatch, increment, serverTimestamp, startAt, endAt, documentId,
+  setDoc, updateDoc, deleteDoc, writeBatch, increment, serverTimestamp, startAt, endAt, documentId, arrayRemove,
 } from 'firebase/firestore';
 import { db, auth } from '../firebase';
 import { genInviteCode, premiumDaysAfter } from './entitlement';
@@ -134,6 +134,10 @@ export async function listComments(recipeId: string): Promise<CommentRow[]> {
 
 /** Tek yorum: sayaçla aynı işlemde silinir (kural commentCounterOk). */
 export async function deleteComment(recipeId: string, commentId: string): Promise<void> {
+  // Eski sürümde tarif belgesine gömülü yorum: listeden aslıyla çıkarılır
+  const r = await getDoc(doc(db, 'recipes', recipeId));
+  const old = (Array.isArray(r.data()?.commentsList) ? r.data()!.commentsList : []).find((c: any) => c?.id === commentId);
+  if (old) { await updateDoc(r.ref, { commentsList: arrayRemove(old), comments: increment(-1) }); return; }
   const b = writeBatch(db);
   b.delete(doc(db, 'recipes', recipeId, 'comments', commentId));
   b.update(doc(db, 'recipes', recipeId), { comments: increment(-1), lastCommentId: commentId });

@@ -491,7 +491,7 @@ export default function LeaderboardTab({ theme = 'dark', currentUserId, triggerN
       </div>
 
       {/* DUEL ARENA */}
-      {duels.filter(d => d.status === 'active').map(duel => {
+      {duels.filter(d => d.status === 'active' && !blockedIds.has(d.challengerId) && !blockedIds.has(d.challengedId)).map(duel => {
         const isChallenger = duel.challengerId === currentUserId;
         const opponentName = isChallenger ? duel.challengedName : duel.challengerName;
         const myScore = todayScore(duelProfiles[currentUserId || '']);

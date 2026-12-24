@@ -276,12 +276,15 @@ export default function CommunityRecipes({ theme = 'dark', currentUserId }: { th
              <Search className="w-8 h-8" />
           </div>
         </div>
-      ) : feed.length === 0 ? (
+      ) : allFeed.length === 0 ? (
         <div className="text-center py-10 text-gray-500">
           <p>Henüz tarif paylaşılmamış. İlk paylaşan sen ol!</p>
         </div>
       ) : (
         <div className="space-y-4">
+          {feed.length === 0 && (
+            <p className="text-center py-10 text-gray-500">Buradaki tarifler, şikâyet ettiğin ya da engellediğin kişilere ait olduğu için gizli.</p>
+          )}
           {feed.map(post => {
             const isLiked = currentUserId ? post.likedBy?.includes(currentUserId) : false;
 

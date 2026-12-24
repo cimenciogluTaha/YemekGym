@@ -202,7 +202,7 @@ service cloud.firestore {
           && request.resource.data.commentsList.size() == resource.data.commentsList.size() - 1
           && resource.data.commentsList.hasAll(request.resource.data.commentsList)
           && request.resource.data.comments == resource.data.comments - 1
-          && legacyRemovedIsMine(resource.data.commentsList, request.resource.data.commentsList))
+          && (legacyRemovedIsMine(resource.data.commentsList, request.resource.data.commentsList) || isAdmin()))
       );
 
       // Yazar ya da yönetici (moderasyon) silebilir
