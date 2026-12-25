@@ -116,7 +116,7 @@ omit = (t) => SKIP.test(t);
     const on = e.getAttribute('aria-pressed') === 'true' || e.getAttribute('aria-selected') === 'true';
     if (errs.length || (act < 0.5 && !on)) await post('tus', { yol: p.map((x) => x.split('|')[1]), tus: k, dolu: filled, sonuc: errs.length ? [...new Set(errs)].slice(0, 4) : 'TEPKİSİZ' });
     if (localStorage.getItem('vitacore_theme_v2') !== cfg.theme) { const t = find(k); t?.click(); await wait(700); if (localStorage.getItem('vitacore_theme_v2') !== cfg.theme) { localStorage.setItem('vitacore_theme_v2', cfg.theme); location.reload(); await wait(9e9); } }
-    if (/Bir şeyler ters gitti|Something went wrong/i.test(document.body.innerText)) { await post('tus', { yol: p, tus: k, sonuc: 'ÇÖKME EKRANI' }); location.reload(); await wait(9e9); }
+    if (/Beklenmeyen Bir Hata|An unexpected error occurred/i.test(document.body.innerText)) { await post('tus', { yol: p, tus: k, sonuc: 'ÇÖKME EKRANI' }); location.reload(); await wait(9e9); }
     const cur = new Set(all().map(key)), left = [...before].filter((x) => cur.has(x)).length / before.size;
     if (left > 0.6) for (const x of cur) if (!before.has(x)) newer.add(x); // yeni açılan bölümün tuşları önce denenir
     if (left > 0.6 && !filled) await look(p); // aynı ekranda açılan bölüm: yeni ekran sayılmaz
