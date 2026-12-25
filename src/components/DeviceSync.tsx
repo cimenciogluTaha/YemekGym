@@ -124,6 +124,10 @@ export default function DeviceSync({ theme = 'dark', onSyncComplete }: DeviceSyn
   };
 
   const handleManage = async () => {
+    if (availability?.platform === 'ios') { // Apple, uygulamaların Sağlık izin ekranını açmasına izin vermiyor: yolu söyle
+      toast('İzinler iPhone ayarlarında: Ayarlar > Gizlilik ve Güvenlik > Sağlık > YemekGym', { id: 'saat-izin', icon: '⌚', duration: 8000 });
+      return;
+    }
     try {
       await openHealthSettings();
     } catch {

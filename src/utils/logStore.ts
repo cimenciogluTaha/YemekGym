@@ -4,6 +4,7 @@
  * Kayıtlar önce cihazda (localStorage) tutulur; internet yokken de çalışır,
  * bağlantı gelince buluta yazılır.
  */
+import { isLocalDataSealed } from './localOwner';
 import { doc, getDoc, getDocs, setDoc, collection, query, where, documentId } from 'firebase/firestore';
 import { chain } from './streakCore';
 import { db } from '../firebase';
@@ -250,7 +251,7 @@ function cleanLog(log: DailyLog): DailyLog {
 
 /** Günlüğü buluta yazar. Çevrimdışıysa Firestore sırada tutar ve bağlantı gelince gönderir. */
 export async function pushLog(uid: string, log: DailyLog): Promise<void> {
-  if (!uid || !/^\d{4}-\d{2}-\d{2}$/.test(log.date)) return;
+  if (!uid || isLocalDataSealed() || !/^\d{4}-\d{2}-\d{2}$/.test(log.date)) return;
   await setDoc(doc(db, 'users', uid, 'logs', log.date), { ...cleanLog(log), updatedAt: Date.now() });
 }
 

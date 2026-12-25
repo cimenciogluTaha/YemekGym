@@ -1,4 +1,5 @@
 // KVKK onayı ve hesabın kalıcı olarak silinmesi
+import { sealLocalData } from './localOwner';
 import { deleteUser, signOut } from 'firebase/auth';
 import { collection, deleteDoc, doc, getDocs, increment, query, setDoc, where, writeBatch } from 'firebase/firestore';
 import { deleteCloudBackup } from './cloudBackup';
@@ -60,6 +61,8 @@ async function deleteRecipeComments(uid: string) {
   }
 }
 
+const DELETE_RESULT_KEY = 'hesap_silme_sonucu';
+
 /**
  * Hesabı ve Firestore'daki tüm verisini siler. Önce veriler silinir, en son hesap.
  * Firebase hesap silmek için yakın zamanda giriş ister: bu durumda veriler silinmiş olur,
@@ -100,14 +103,27 @@ export async function deleteAccountAndData(): Promise<void> {
   await import('./progressPhotos').then((m) => m.deleteAllPhotos(uid)).catch(() => {});
   Object.keys(localStorage).filter((k) => k !== LANG_KEY && (k.startsWith('vitacore_') || k.startsWith('yemekgym_'))).forEach((k) => localStorage.removeItem(k));
   sessionStorage.clear();
+  sealLocalData();
 
+  let result = { ok: true, text: 'Hesabın ve tüm verilerin silindi.' };
   try {
     await deleteUser(u);
   } catch (e: any) {
-    if (e?.code === 'auth/requires-recent-login') {
-      await signOut(auth).catch(() => {});
-      throw new Error('Verilerin silindi. Hesabın kendisini silmek için güvenlik gereği tekrar giriş yapıp aynı düğmeye bir kez daha basman gerekiyor.');
-    }
-    throw e;
+    await signOut(auth).catch(() => {});
+    result = { ok: false, text: e?.code === 'auth/requires-recent-login'
+      ? 'Verilerin silindi. Hesabın kendisini silmek için güvenlik gereği tekrar giriş yapıp aynı düğmeye bir kez daha basman gerekiyor.'
+      : 'Verilerin silindi ama hesabın kapatılamadı. Tekrar giriş yapıp aynı düğmeye bir kez daha bas.' };
   }
+  // Silinen kişinin bellekteki kayıtları sıradaki hesaba görünmesin: uygulama baştan açılır, sonuç orada yazılır
+  sessionStorage.setItem(DELETE_RESULT_KEY, JSON.stringify(result));
+  window.location.reload();
+}
+
+/** Hesap silindikten sonraki açılışta gösterilecek sonuç (bir kez). */
+export function takeDeleteResult(): { ok: boolean; text: string } | null {
+  try {
+    const v = sessionStorage.getItem(DELETE_RESULT_KEY);
+    sessionStorage.removeItem(DELETE_RESULT_KEY);
+    return v ? JSON.parse(v) : null;
+  } catch { return null; }
 }
