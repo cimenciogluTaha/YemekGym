@@ -69,8 +69,7 @@ async function walk(S, cfg) {
   const all = () => [...document.querySelectorAll('button,a[href],select,input,textarea,[role=button],[role=tab],[role=switch],summary')].filter(seen);
   const top = (e) => { e.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }); const r = e.getBoundingClientRect(), h = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!h && (e.contains(h) || h.contains(e) || h.closest('label')?.contains(e)); };
   const SKIP = /çıkış|log ?out|sign out|hesabımı|delete my account|google|^türkçe|^english|^dil:|language/i,
-    // Simülatörde Apple'ın kendi pencerelerini (Sağlık izni, paylaşım) kapatacak kimse yok: tur orada takılırdı
-    APPLE = /saati bağla|connect watch|izinleri yönet|manage permissions|^yenile$|^refresh$|saatten aktar|import from|kayıtlarımı indir|download my|^paylaş$|^share$|görsel olarak paylaş|pdf|bağla$|^connect/i, omit = (t) => SKIP.test(t) || (cfg.mode === 'simulator' && APPLE.test(t));
+omit = (t) => SKIP.test(t);
   const LAST = /\bsil\b|sil$|kaldır|delete|remove|clear|temizle|kapat|close|iptal|cancel|vazgeç|geri|back|engelle|block|bitir|finish|reddet|decline/i;
   const isNav = (e) => !!e.closest('.yg-bottom-nav');
   const setVal = (e, v) => { const proto = e.tagName === 'SELECT' ? HTMLSelectElement : e.tagName === 'TEXTAREA' ? HTMLTextAreaElement : HTMLInputElement; Object.getOwnPropertyDescriptor(proto.prototype, 'value').set.call(e, v); e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); };
@@ -192,7 +191,7 @@ async function verify(S, cfg) {
   await step('Antrenman kaydı', async () => { await go(3); const n0 = JSON.stringify(log()); await tap(/^30 (dk|min)/); const est = +(document.querySelector('.week-add').innerText.match(/≈(\d+)/)?.[1] || 0); await tap(/^(kaydet|ekle|antrenman(ı)? (ekle|kaydet)|add|save|log).*/i, 5000).catch(() => document.querySelector('.week-add').click()); await wait(900); const l = log(); return [JSON.stringify(l) !== n0 && est > 0 && document.querySelector('.week').innerText.includes('30'), `tahmin ${est} kcal; ` + norm(document.querySelector('.week').innerText).slice(0, 160)]; });
   await step('Uyku süresi (gece yarısı geçişi)', async () => { await more('Ekstralar'); await tap(/uyku|sleep/i); set(await field('Yatış saati'), '23:30'); set(await field('Kalkış saati'), '07:00'); await wait(200); await tap('Uyku Günlüğüne Kaydet'); const x = ls('vitacore_sleep_logs')?.[0]; return [x?.duration === 7.5, `23:30–07:00 = ${x?.duration} saat`]; });
   await step('Takviye ekle ve işaretle', async () => { await go(0); await tap('Yeni Takviye Ekle'); set(await field('Takviye adı'), 'D3'); set(await field('Doz'), '1'); await wait(150); (await field('Takviye adı')).closest('form').requestSubmit(); await wait(600); await tap('D3'); const l = ls('vitacore_supplements'); const k = Object.keys(localStorage).find((x) => /supplement.*taken|taken/.test(x)); return [l.some((x) => x.name === 'D3') && ls(k)?.length > 0, `liste ${l.length}, alınan ${ls(k)?.length}`]; });
-  await step('Alışveriş listesi', async () => { await more('Ekstralar'); await tap(/^(alışveriş & kiler|shopping)/i); const a = await until(() => [...document.querySelectorAll('textarea')].filter(vis)[0]); set(a, 'süt, 30 yumurta'); await wait(150); a.closest('form').requestSubmit(); await wait(900); const k = Object.keys(localStorage).find((x) => { try { return Array.isArray(ls(x)) && ls(x).some((y) => /yumurta/.test(y?.name)); } catch { return false; } }); return [ls(k)?.length === 2, JSON.stringify(ls(k)?.map((x) => x.name))]; });
+  await step('Alışveriş listesi', async () => { await more('Ekstralar'); await tap(/^(alışveriş & kiler|shopping)/i); const a = await until(() => [...document.querySelectorAll('textarea')].filter(vis)[0]); set(a, 'süt, 30 yumurta'); await wait(150); a.closest('form').requestSubmit(); await wait(900); const k = Object.keys(localStorage).find((x) => { try { return Array.isArray(ls(x)) && ls(x).some((y) => y?.name === 'süt'); } catch { return false; } }); return [ls(k)?.length === 2, JSON.stringify(ls(k)?.map((x) => x.name))]; });
   if (!S.re) { S.re = 1; S.snap = { w: log().waterConsumed, s: log().stepsCount, c: log().foodLogs?.length, g: log().calorieGoal }; await wait(3000); await reload(); }
   const snap = () => { const l = log(); return { w: l.waterConsumed, s: l.stepsCount, c: l.foodLogs?.length, g: l.calorieGoal }; };
   await step('Uygulamayı kapatıp açınca kayıtlar duruyor', async () => [JSON.stringify(snap()) === JSON.stringify(S.snap), JSON.stringify([S.snap, snap()])]);
@@ -218,7 +217,21 @@ async function verify(S, cfg) {
   await post('durum', { ...S, tested: S.done, islev: S, bitti: true });
 }
 
-let fotos = 0, capture, finish; const done = new Promise((r) => { finish = r; });
+// iPhone simülatöründe izin, paylaşım, sağlık ve kamera pencerelerini kapatacak kimse yok; açık pencere uygulamayı duraklatır.
+// Yalnızca bu denemede: bu çağrılar Apple'a gitmez, "izin verilmedi / vazgeçildi" yanıtı döner (bildirim: izin var sayılır).
+function nativeStub() {
+  const no = (m) => Promise.reject(new Error(m)), P = {
+    LocalNotifications: { requestPermissions: { display: 'granted' }, checkPermissions: { display: 'granted' }, schedule: { notifications: [] } },
+    PushNotifications: { requestPermissions: { receive: 'denied' }, checkPermissions: { receive: 'denied' } },
+    SpeechRecognition: { requestPermissions: { speechRecognition: 'denied' }, checkPermissions: { speechRecognition: 'prompt' } },
+    Health: { requestAuthorization: { readAuthorized: [], readDenied: [], writeAuthorized: [], writeDenied: [] } },
+    Share: { share: () => no('Share canceled') }, BarcodeScanner: { scan: () => no('scan canceled.'), requestPermissions: { camera: 'denied' } } };
+  const wrap = () => { const C = window.Capacitor; if (!C?.nativePromise || C.taklit) return !!C?.taklit; const o = C.nativePromise; C.taklit = 1; C.nativePromise = function (p, m, a) { const x = P[p]?.[m]; return x === undefined ? o.call(this, p, m, a) : typeof x === 'function' ? x() : Promise.resolve(x); }; return true; };
+  if (!wrap()) { const t = setInterval(() => wrap() && clearInterval(t), 5); }
+  delete window.webkitSpeechRecognition; delete window.SpeechRecognition;
+}
+
+let seenAt = Date.now(), fotos = 0, capture, finish; const done = new Promise((r) => { finish = r; });
 let state = { tested: [], views: [], stack: [{ path: [] }], count: 0 }; const gor = [], tus = []; let loads = 0;
 const cfg = { mode, friend: friend.email, email: me.email, password, lang: DIL, theme: TEMA };
 const flush = () => writeFileSync(path.join(OUT, 'rapor.json'), JSON.stringify({ dil: DIL, tema: TEMA, mode, basilan: state.count, yukleme: loads, tus, gorunum: gor }, null, 1));
@@ -234,11 +247,11 @@ if (existsSync('.env')) (await import('dotenv')).default.config({ quiet: true })
 const server = await createServer({
   server: { host: mode === 'android' ? '127.0.0.1' : undefined, port: PORT, strictPort: true, hmr: false, watch: null }, logLevel: 'error', cacheDir: process.env.VITE_CACHE || undefined,
   plugins: [{ name: 'tus-turu', transformIndexHtml: () => [
-    { tag: 'script', children: `try{${state.islev?.dil ? '//' : ''}localStorage.setItem('yemekgym_country','${DIL === 'tr' ? 'TR' : 'EN'}')\nlocalStorage.setItem('vitacore_theme_v2','${TEMA}');sessionStorage.setItem('yemekgym_intro_seen','1')}catch{}`, injectTo: 'head-prepend' },
+    { tag: 'script', children: `try{${state.islev?.dil ? '//' : ''}localStorage.setItem('yemekgym_country','${DIL === 'tr' ? 'TR' : 'EN'}')\nlocalStorage.setItem('vitacore_theme_v2','${TEMA}');sessionStorage.setItem('yemekgym_intro_seen','1')}catch{}${mode === 'simulator' ? `;(${nativeStub})()` : ''}`, injectTo: 'head-prepend' },
     { tag: 'script', attrs: { type: 'module', src: '/__tus/tur.js' }, injectTo: 'body' }],
   configureServer(s) {
     s.middlewares.use('/api/gemini', async (req, res) => { const a = req.url.slice(1).split('?')[0]; let r; try { r = await ai(a, await read(req)); } catch (e) { r = { status: 500, body: { error: String(e).slice(0, 200) } }; } res.statusCode = r.status; res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(r.body)); });
-    s.middlewares.use('/__tus', async (req, res) => {
+    s.middlewares.use('/__tus', async (req, res) => { seenAt = Date.now();
       if (req.url === '/tur.js') { loads++; res.setHeader('content-type', 'text/javascript'); return res.end(`(${process.env.ISLEV ? verify : walk})(${JSON.stringify(process.env.ISLEV ? state.islev || {} : state)},${JSON.stringify(cfg)}).catch((e)=>fetch('/__tus/hata',{method:'POST',body:String(e&&e.stack||e)}))`); }
       const b = await read(req);
       try {
@@ -257,7 +270,9 @@ const server = await createServer({
 });
 await server.listen();
 let stop = () => {};
-if (mode === 'simulator') { capture = async (f) => { execFileSync('xcrun', ['simctl', 'io', 'booted', 'screenshot', f], { stdio: 'pipe' }); }; execFileSync('xcrun', ['simctl', 'launch', 'booted', 'com.yemekgym.app']); }
+if (mode === 'simulator') { capture = async (f) => { execFileSync('xcrun', ['simctl', 'io', 'booted', 'screenshot', f], { stdio: 'pipe' }); }; const launch = () => execFileSync('xcrun', ['simctl', 'launch', '--terminate-running-process', 'booted', 'com.yemekgym.app'], { stdio: 'pipe' }); launch();
+  // 2,5 dakika ses çıkmazsa ekranı kaydet ve uygulamayı yeniden aç: tur kaldığı yerden sürer
+  const iv = setInterval(async () => { if (Date.now() - seenAt < 150_000) return; seenAt = Date.now(); try { await capture(path.join(OUT, `takildi-${++fotos}.png`)); console.log('TAKILDI, yeniden açılıyor'); launch(); } catch (e) { console.log('YENİDEN AÇILAMADI', e.message); } }, 10_000); stop = () => clearInterval(iv); }
 else if (mode === 'android') { const A = path.join(process.env.LOCALAPPDATA, 'Android/Sdk/platform-tools/adb.exe'), adb = (...a) => execFileSync(A, a, { maxBuffer: 1 << 26 });
   for (const p of [PORT, 8085, 9099]) adb('reverse', `tcp:${p === PORT ? 5199 : p}`, `tcp:${p}`);
   capture = async (f) => writeFileSync(f, adb('exec-out', 'screencap', '-p')); adb('shell', 'am', 'force-stop', 'com.yemekgym.app'); adb('shell', 'monkey', '-p', 'com.yemekgym.app', '-c', 'android.intent.category.LAUNCHER', '1');
