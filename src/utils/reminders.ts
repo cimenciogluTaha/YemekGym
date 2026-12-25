@@ -347,7 +347,7 @@ export async function scheduleRestEnd(at: number, next?: string) {
   await LN.cancel({ notifications: [{ id: ID_REST }] }).catch(() => {});
   // Tam zamanlı alarm izni yoksa eklenti "Alarmlar ve hatırlatıcılar" ayarını açar: antrenman ortasında
   // kullanıcıyı ayara atmamak için izin yalnızca zaten verilmişse tam zamanlı kur.
-  const exact = await LN.checkExactNotificationSetting().then((r: any) => r?.exact_alarm === 'granted').catch(() => false);
+  const exact = Capacitor.getPlatform() === 'android' && await LN.checkExactNotificationSetting().then((r: any) => r?.exact_alarm === 'granted').catch(() => false);
   await scheduleNotes({
     notifications: [{
       id: ID_REST,

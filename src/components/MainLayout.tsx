@@ -533,7 +533,11 @@ export default function MainLayout() {
     triggerNotification("⚙️ Günlük hedefleriniz ve profil ayarlarınız başarıyla güncellendi!");
   };
 
+  // Profilini bu oturumda kaydeden hesap: yavaş bağlantıda geç gelen eski cevap rehberi açmasın, yeni hedefi ezmesin
+  const profileSavedFor = useRef<string | null>(null);
   const handleProfileSynced = (name: string, calLimit: number) => {
+    profileSavedFor.current = currentUser?.uid ?? null;
+    setShowOnboarding(false);
     setUserName(name);
     setOldDefaults(false);
     setGoalUnset(false);
@@ -569,6 +573,7 @@ export default function MainLayout() {
         // Kayıt formunda rıza verildiyse belge henüz yazılmamış olabilir
         const justSignedUp = !!sessionStorage.getItem('vitacore_pending_consent');
         setNeedsConsent(!hasValidConsent(data) && !justSignedUp);
+        if (profileSavedFor.current === uid) return;
         setGoalUnset(!data?.profileConfirmed);
         setOldDefaults(!!data?.profileConfirmed && looksLikeOldDefaults(data));
         if (data?.profileConfirmed) {
