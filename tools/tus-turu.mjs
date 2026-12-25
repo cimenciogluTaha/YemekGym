@@ -165,7 +165,7 @@ async function verify(S, cfg) {
   const tap = async (x, ms) => { const e = await until(() => { const b = btn(x); return b && !b.disabled && b; }, ms || 12000); if (!e) throw new Error('tuş yok: ' + x); e.scrollIntoView({ block: 'center', behavior: 'instant' }); e.click(); await wait(cfg.mode === 'chrome' ? 700 : 1500); return e; }; // günlük, son dokunuştan 500 ms sonra yazılır
   const set = (e, v) => { if (!e) throw new Error('alan yok'); const p = e.tagName === 'SELECT' ? HTMLSelectElement : e.tagName === 'TEXTAREA' ? HTMLTextAreaElement : HTMLInputElement; Object.getOwnPropertyDescriptor(p.prototype, 'value').set.call(e, v); e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); };
   const field = (tr) => until(() => [...document.querySelectorAll('input,textarea,select')].filter(vis).find((e) => [e.getAttribute('aria-label'), e.placeholder].some((s) => s && (s === t(tr) || s === tr))));
-  const nav = (i) => document.querySelectorAll('.yg-bottom-nav button')[i]; const go = async (i) => { window.scrollTo(0, 0); nav(i).click(); await wait(900); };
+  const nav = (i) => document.querySelectorAll('.yg-bottom-nav button')[i]; const go = async (i) => { window.scrollTo(0, 0); await until(() => nav(i), 60000); nav(i).click(); await wait(900); };
   const more = async (x) => { await go(4); await tap(x); await wait(700); };
   const login = async () => { await m.signInWithEmailAndPassword(auth, cfg.email, cfg.password); await until(() => nav(4), 60000); await wait(2500); };
   const cloud = async (p) => (await F.getDocFromServer(F.doc(db, p))).data();
@@ -211,6 +211,11 @@ async function verify(S, cfg) {
       return [auth.currentUser.email === cfg.friend && n(l) === 0 && n(c) === 0 && !/D3/.test(kilo || ''), `yeni hesapta görünen: su ${l.waterConsumed || 0}, öğün ${l.foodLogs?.length || 0}, adım ${l.stepsCount || 0}; bulutuna yazılan: su ${c?.waterConsumed || 0}, öğün ${c?.foodLogs?.length || 0}`]; });
   }
   if (S.asil) { S.asil = 0; await post('durum', { ...S, tested: S.done, islev: S }); await m.signInWithEmailAndPassword(auth, cfg.email, cfg.password); await wait(12000); }
+  if (cfg.mode === 'chrome') await step('Kötü internetle ilk giriş', async () => { await until(() => nav(4), 60000); const uid = auth.currentUser.uid; const once = await cloud(`users/${uid}/logs/${iso}`); await m.signOut(auth); await wait(1500);
+    Object.keys(localStorage).filter((k) => /^vitacore_log|entitlement/.test(k)).forEach((k) => localStorage.removeItem(k)); await fetch0('/__tus/ag/0', { method: 'POST' }); location.hash = ''; S.kotu = { n: once.foodLogs.length, w: once.waterConsumed }; return [once.foodLogs.length > 0, `bulutta ${once.foodLogs.length} öğün, ${once.waterConsumed} ml su; veritabanı bağlantısı kesildi, cihaz kayıtları boşaltıldı`]; });
+  if (cfg.mode === 'chrome' && S.kotu && !S.done.includes('Kötü internet: buluttaki gün korunur')) { if (!S.kotu.y) { S.kotu.y = 1; S.out = 1; await post('durum', { ...S, tested: S.done, islev: S }); location.reload(); await wait(9e9); }
+    await step('Kötü internet: buluttaki gün korunur', async () => { if (!auth.currentUser) { await until(() => document.getElementById('auth-container')); await m.signInWithEmailAndPassword(auth, cfg.email, cfg.password); } await until(() => nav(4), 60000); await go(0); await tap('250 ml su ekle'); await wait(9000); const yerel = log(); await fetch0('/__tus/ag/1', { method: 'POST' }); await wait(45000); const b = await cloud(`users/${auth.currentUser.uid}/logs/${iso}`), l = log(); S.out = 0; await post('durum', { ...S, tested: S.done, islev: S });
+      return [yerel.waterConsumed > 0 && !yerel.foodLogs?.length && b.foodLogs?.length === S.kotu.n && l.foodLogs?.length === S.kotu.n, `çevrimdışıyken: su ${yerel.waterConsumed}, öğün ${yerel.foodLogs?.length || 0}; bağlanınca bulutta öğün ${b.foodLogs?.length} (önce ${S.kotu.n}), su ${b.waterConsumed}; ekranda öğün ${l.foodLogs?.length}`]; }); }
   if (!S.done.includes('Hesap silme') && !S.sil) { const uid = auth.currentUser.uid; await go(0); await tap('Profil'); await tap('Hesabımı ve verilerimi sil'); const i = await until(() => [...document.querySelectorAll('input')].find((x) => ['SİL', t('SİL')].includes(x.placeholder))); set(i, i.placeholder); await wait(200); S.out = 1; S.sil = uid; await post('durum', { ...S, tested: S.done, islev: S }); await tap('Kalıcı olarak sil'); await wait(80000); /* uygulama kendini yeniler */ }
   await step('Hesap silme', async () => { await until(() => document.getElementById('auth-container')); const msg = await until(() => document.body.innerText.includes(t('Hesabın ve tüm verilerin silindi.')), 7000); const r = await (await fetch0('/__tus/kalan/' + S.sil)).json(); return [!auth.currentUser && !r.length && !!msg, r.length ? 'kalan: ' + r.join(', ') : `hesap ve verileri silindi, bildirim: ${!!msg}`]; });
   await step('Silinen hesaptan sonra başka hesap', async () => { await m.signInWithEmailAndPassword(auth, cfg.friend, cfg.password); await until(() => nav(4), 60000); await wait(6000); const l = log(), c = await cloud(`users/${auth.currentUser.uid}/logs/${iso}`); return [!l.waterConsumed && !l.foodLogs?.length && !c?.waterConsumed && !c?.foodLogs?.length, `görünen: su ${l.waterConsumed || 0}, öğün ${l.foodLogs?.length || 0}; bulutta: su ${c?.waterConsumed || 0}, öğün ${c?.foodLogs?.length || 0}`]; });
@@ -231,7 +236,7 @@ function nativeStub() {
   delete window.webkitSpeechRecognition; delete window.SpeechRecognition;
 }
 
-let seenAt = Date.now(), fotos = 0, capture, finish; const done = new Promise((r) => { finish = r; });
+let net = async () => {}, seenAt = Date.now(), fotos = 0, capture, finish; const done = new Promise((r) => { finish = r; });
 let state = { tested: [], views: [], stack: [{ path: [] }], count: 0 }; const gor = [], tus = []; let loads = 0;
 const cfg = { mode, friend: friend.email, email: me.email, password, lang: DIL, theme: TEMA };
 const flush = () => writeFileSync(path.join(OUT, 'rapor.json'), JSON.stringify({ dil: DIL, tema: TEMA, mode, basilan: state.count, yukleme: loads, tus, gorunum: gor }, null, 1));
@@ -261,6 +266,7 @@ const server = await createServer({
         else if (req.url === '/sonuc') { const d = JSON.parse(b); tus.push(d); console.log(d.ok ? 'DOĞRU ' : 'YANLIŞ', d.ad, '|', d.not); if (!d.ok) await capture(path.join(OUT, `yanlis-${tus.length}.png`)); }
         else if (req.url.startsWith('/kalan/')) { const uid = req.url.slice(7), left = []; const u = await call(`${AUTH}/projects/${P}/accounts:lookup`, 'POST', { localId: [uid] }); if (u.users) left.push('oturum hesabı');
           const list = async (p) => { const c = await call(`${DB}${p}:listCollectionIds`, 'POST', {}); for (const id of c.collectionIds || []) { const l = await (await fetch(`${DB}${p}/${id}?pageSize=300`, { headers: owner })).json(); for (const x of l.documents || []) if (x.name.includes(uid) || JSON.stringify(x.fields || {}).includes(uid)) { const n = x.name.split('/documents/')[1].replaceAll(uid, 'UID'); if (n !== 'entitlements/UID') left.push(n); } /* Premium hak kaydı KVKK metninde yazılı olarak kalır */; } }; await list(''); await list(`/users/${uid}`); return res.end(JSON.stringify([...new Set(left)])); }
+        else if (req.url.startsWith('/ag/')) await net(req.url.endsWith('1'));
         else if (req.url === '/foto') await capture(path.join(OUT, `foto-${++fotos}.png`));
         else if (req.url === '/hata') { console.log('TUR HATASI', b.slice(0, 600)); finish(false); }
       } catch (e) { console.log('KAYIT HATASI', e.message); }
@@ -286,6 +292,7 @@ else if (mode === 'android') { const A = path.join(process.env.LOCALAPPDATA, 'An
   const ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise((r) => { ws.onopen = r; }); let id = 0; const pending = new Map(); ws.onmessage = (x) => { const d = JSON.parse(x.data); pending.get(d.id)?.(d); };
   const cmd = (method, params = {}) => new Promise((r, j) => { const i = ++id; pending.set(i, (d) => d.error ? j(new Error(method + ' ' + d.error.message)) : r(d.result)); ws.send(JSON.stringify({ id: i, method, params })); });
   await cmd('Page.enable'); await cmd('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1.5, mobile: true }); await cmd('Emulation.setTouchEmulationEnabled', { enabled: true }); await cmd('Emulation.setSafeAreaInsetsOverride', { insets: { top, bottom, left: 0, right: 0 } });
+  await cmd('Network.enable'); net = async (on) => { await cmd('Network.setBlockedURLs', { urls: on ? [] : ['*:8085/*'] }); };
   capture = async (f) => writeFileSync(f, Buffer.from((await cmd('Page.captureScreenshot')).data, 'base64')); await cmd('Page.navigate', { url: `http://localhost:${PORT}/` });
 }
 const ok = await Promise.race([done, new Promise((r) => setTimeout(() => { console.log('SÜRE DOLDU'); r(false); }, LIMIT))]);

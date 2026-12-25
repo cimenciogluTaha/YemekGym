@@ -300,11 +300,14 @@ const itemCount = (l: DailyLog | null) => (l?.foodLogs?.length || 0) + (l?.exerc
  * Son N günün bulut kayıtlarını cihaza indirir. Cihazda o gün yoksa ya da bulutta
  * daha fazla kayıt varsa (örn. başka telefonda girilmiş) bulut sürümü alınır.
  * Cihazda olup bulutta olmayan günler buluta yüklenir.
+ * firstTime: bu hesap bu cihazda ilk kez okunuyor; iki tarafta da kayıt varsa biri seçilmez, birleştirilir.
+ * Sunucuya ulaşılamadıysa hata verir (önbellekteki boş yanıt "bulutta kayıt yok" sayılmaz).
  */
-export async function pullLogs(uid: string, days = 60): Promise<string[]> {
+export async function pullLogs(uid: string, days = 60, firstTime = false): Promise<string[]> {
   if (!uid) return [];
   const from = daysAgo(days - 1);
   const snap = await getDocs(query(collection(db, 'users', uid, 'logs'), where(documentId(), '>=', from)));
+  if (snap.metadata.fromCache) throw new Error('Sunucuya ulaşılamadı');
   const remote = new Map<string, DailyLog>();
   snap.forEach((d) => remote.set(d.id, d.data() as DailyLog));
   const changed: string[] = [];
@@ -312,7 +315,11 @@ export async function pullLogs(uid: string, days = 60): Promise<string[]> {
     const date = daysAgo(i);
     const local = readLog(date);
     const r = remote.get(date);
-    if (r && itemCount(r) > itemCount(local)) {
+    if (firstTime && r && local) {
+      const { updatedAt, ...rest } = r as any;
+      localStorage.setItem(`vitacore_log_${date}`, JSON.stringify({ ...mergeDay(local, rest), date }));
+      changed.push(date);
+    } else if (r && itemCount(r) > itemCount(local)) {
       const { updatedAt, ...rest } = r as any;
       localStorage.setItem(`vitacore_log_${date}`, JSON.stringify({ ...rest, date }));
       changed.push(date);
