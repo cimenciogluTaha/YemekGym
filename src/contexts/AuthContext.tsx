@@ -2,7 +2,9 @@ import { createContext, useContext, useState, useEffect, ReactNode } from 'react
 import { User, onAuthStateChanged, signOut, updateProfile } from 'firebase/auth';
 import { doc, setDoc } from 'firebase/firestore';
 import { auth, db } from '../firebase';
+import toast from 'react-hot-toast';
 import { claimLocalData } from '../utils/localOwner';
+import { takeDeleteResult } from '../utils/account';
 import { clearPushToken } from '../utils/push';
 import { startCloudBackup } from '../utils/cloudBackup';
 
@@ -22,6 +24,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [userName, setNameState] = useState('');
 
   useEffect(() => {
+    const deleted = takeDeleteResult(); // hesap silindi, uygulama baştan açıldı
+    if (deleted) (deleted.ok ? toast.success : toast.error)(deleted.text, { duration: 8000 });
     let stopBackup: (() => void) | null = null;
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       stopBackup?.();

@@ -27,7 +27,6 @@ export default function ConsentGate({ onAccepted, onSignOut }: { onAccepted: () 
     setBusy(true);
     try {
       await deleteAccountAndData();
-      toast.success('Hesabın ve verilerin silindi.');
     } catch (e: any) {
       toast.error(e?.message || 'Hesap silinemedi.');
     } finally {

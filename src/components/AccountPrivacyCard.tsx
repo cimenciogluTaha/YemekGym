@@ -40,7 +40,6 @@ export default function AccountPrivacyCard() {
     setBusy(true);
     try {
       await deleteAccountAndData();
-      toast.success('Hesabın ve tüm verilerin silindi.');
     } catch (e: any) {
       toast.error(e?.message || 'Hesap silinemedi. Tekrar dene.');
     } finally {
