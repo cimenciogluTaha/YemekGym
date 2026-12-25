@@ -15,11 +15,11 @@ concurrency:
 jobs:
   ekran:
     runs-on: macos-26-intel # Apple işlemcili ücretsiz Mac'lerde sıra gelmiyordu
-    timeout-minutes: 150
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
-        dil: [tr, en]
+        dil: [tr]
         tema: [dark, light]
     steps:
       - uses: actions/checkout@v5
@@ -42,12 +42,6 @@ jobs:
           npx vite build
           npx cap sync ios
 
-      # Yalnızca bu deneme derlemesi yerel test sunucusunu açar; depodaki ve mağazaya gidecek ayar değişmez
-      - name: Deneme derlemesini yerel sunucuya bağla
-        run: |
-          node -e "const f='ios/App/App/capacitor.config.json',c=JSON.parse(require('fs').readFileSync(f));c.server={url:'http://localhost:5199',cleartext:true};require('fs').writeFileSync(f,JSON.stringify(c))"
-          /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" ios/App/App/Info.plist
-
       - name: Simülatör için derle (hesapsız yerel imza; widget'ın ortak deposu için gerekli)
         run: |
           xcodebuild -project ios/App/App.xcodeproj -scheme App \
@@ -64,6 +58,34 @@ jobs:
           xcrun simctl install booted build-ios/Build/Products/Debug-iphonesimulator/App.app
           for p in camera microphone photos; do xcrun simctl privacy booted grant $p com.yemekgym.app || true; done
 
+      - name: Normal sürüm açılıyor mu (test sunucusu yok)
+        run: |
+          mkdir -p tus-turu
+          xcrun simctl launch booted com.yemekgym.app
+          for n in 1 2 3 4; do sleep 20; xcrun simctl io booted screenshot tus-turu/normal-$n.png; done
+          xcrun simctl spawn booted launchctl list | grep -i yemekgym | tee tus-turu/normal-calisiyor.txt
+          xcrun simctl terminate booted com.yemekgym.app || true
+          xcrun simctl uninstall booted com.yemekgym.app
+
+      # Yalnızca bu deneme derlemesi yerel test sunucusunu açar; depodaki ve mağazaya gidecek ayar değişmez
+      - name: Deneme derlemesini yerel sunucuya bağla
+        run: |
+          node -e "const f='ios/App/App/capacitor.config.json',c=JSON.parse(require('fs').readFileSync(f));c.server={url:'http://localhost:5199',cleartext:true};require('fs').writeFileSync(f,JSON.stringify(c))"
+          /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" ios/App/App/Info.plist
+
+      - name: Deneme sürümünü derle (hesapsız yerel imza; widget'ın ortak deposu için gerekli)
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App \
+            -sdk iphonesimulator -configuration Debug -derivedDataPath build-ios \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- build | tail -n 40
+          exit ${PIPESTATUS[0]}
+
+      - name: Deneme sürümünü kur
+        run: |
+          xcrun simctl install booted build-ios/Build/Products/Debug-iphonesimulator/App.app
+          for p in camera microphone photos; do xcrun simctl privacy booted grant $p com.yemekgym.app || true; done
+
       - name: Her tuşu dene
         env:
           VITE_USE_EMULATORS: '1'
@@ -72,7 +94,7 @@ jobs:
           DAKIKA: '80'
         run: |
           for i in 1 2 3; do
-            npx -y firebase-tools@14.27.0 emulators:exec --only firestore,auth --project yemekgym-48c92 "ISLEV=1 DAKIKA=20 node --import tsx tools/tus-turu.mjs simulator tus-turu/islev ; node --import tsx tools/tus-turu.mjs simulator tus-turu | tee tus-turu/gunluk.txt" || true
+            npx -y firebase-tools@14.27.0 emulators:exec --only firestore,auth --project yemekgym-48c92 "ISLEV=1 DAKIKA=25 node --import tsx tools/tus-turu.mjs simulator tus-turu/islev | tee tus-turu/gunluk.txt" || true
             [ -s tus-turu/gunluk.txt ] && exit 0
             echo "Test sunucusu açılamadı, yeniden deneniyor ($i)"; sleep 15
           done

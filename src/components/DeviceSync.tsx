@@ -243,7 +243,7 @@ export default function DeviceSync({ theme = 'dark', onSyncComplete }: DeviceSyn
               <button
                 type="button"
                 onClick={() => sync({ askPermission: true })}
-                className="mt-2 block px-3 py-1.5 rounded-lg bg-amber-500 text-white font-bold cursor-pointer"
+                className="mt-2 block px-3 py-1.5 rounded-lg bg-amber-500 text-black font-bold cursor-pointer"
               >
                 İzin ver
               </button>
