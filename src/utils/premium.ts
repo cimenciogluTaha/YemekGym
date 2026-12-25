@@ -55,39 +55,57 @@ function derive(e: Entitlement, loading: boolean): PremiumState {
   };
 }
 
-function readCache(): Entitlement {
+/** Bu hesabın bu telefonda sunucudan öğrenilmiş son hakkı; hiç öğrenilmediyse null. */
+function readCache(): Entitlement | null {
   try {
     const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
-    return c && c.uid === auth.currentUser?.uid ? c.value : EMPTY;
+    return c && c.uid === auth.currentUser?.uid ? c.value : null;
   } catch {
-    return EMPTY;
+    return null;
   }
 }
+/** Sunucudan yanıt yokken: bilinen son hak geçerli; hiç bilinmiyorsa "premium değil" denmez, beklenir (internet yoksa kilitli). */
+const unknown = (): PremiumState => { const c = readCache(); return derive(c ?? EMPTY, !c && navigator.onLine); };
 
 /** Oturumdaki kullanıcının premium durumunu canlı izler (çevrimdışıyken son bilinen durum). */
 export function usePremium(): PremiumState {
-  const [state, setState] = useState<PremiumState>(() => derive(readCache(), true));
+  const [state, setState] = useState<PremiumState>(() => derive(readCache() ?? EMPTY, true));
 
   useEffect(() => {
     let unsubDoc: (() => void) | null = null;
+    let retry: ReturnType<typeof setTimeout> | undefined, tries = 0;
+    const listen = (uid: string) => {
+      unsubDoc = onSnapshot(
+        doc(db, 'entitlements', uid),
+        { includeMetadataChanges: true }, // önbellekten "yok" gelirse sunucunun "yok"u da ayrıca bildirilsin
+        (snap) => {
+          const { fromCache } = snap.metadata;
+          if (!snap.exists() && fromCache) { setState(unknown()); return; }
+          tries = 0;
+          const e = toEntitlement(snap.exists() ? snap.data() : null);
+          try { localStorage.setItem(CACHE_KEY, JSON.stringify({ uid, value: e })); } catch { /* yok say */ }
+          setState(derive(e, false));
+        },
+        (err) => { // dinleyici hatadan sonra kapanır: yeniden bağlanılmazsa uygulama kapanana dek kilitli kalırdı
+          console.warn('[premium] okunamadı, yeniden denenecek:', err?.code);
+          const s = unknown();
+          setState(tries < 4 ? s : { ...s, loading: false });
+          retry = setTimeout(() => listen(uid), Math.min(60_000, 1000 * 2 ** tries++));
+        }
+      );
+    };
     const unsubAuth = onAuthStateChanged(auth, (u) => {
       unsubDoc?.();
       unsubDoc = null;
+      clearTimeout(retry);
+      tries = 0;
       if (!u) { setState(derive(EMPTY, false)); return; }
-      setState(derive(readCache(), true));
-      unsubDoc = onSnapshot(
-        doc(db, 'entitlements', u.uid),
-        (snap) => {
-          const e = toEntitlement(snap.exists() ? snap.data() : null);
-          try { localStorage.setItem(CACHE_KEY, JSON.stringify({ uid: u.uid, value: e })); } catch { /* yok say */ }
-          setState(derive(e, false));
-        },
-        () => setState((s) => ({ ...s, loading: false }))
-      );
+      setState(derive(readCache() ?? EMPTY, true));
+      listen(u.uid);
     });
     const onVisible = () => { if (!document.hidden) setState((s) => derive(s, s.loading)); };
     document.addEventListener('visibilitychange', onVisible);
-    return () => { unsubAuth(); unsubDoc?.(); document.removeEventListener('visibilitychange', onVisible); };
+    return () => { unsubAuth(); unsubDoc?.(); clearTimeout(retry); document.removeEventListener('visibilitychange', onVisible); };
   }, []);
 
   // Süre dolunca ekranı güncelle: dakikada bir yoklamak yerine bitiş anına (en çok 1 saate) kurulur

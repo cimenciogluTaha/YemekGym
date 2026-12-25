@@ -1,3 +1,4 @@
+import { settle } from '../utils/settle';
 import { useMemo, useState } from 'react';
 import { m as motion, AnimatePresence } from 'motion/react';
 import { ArrowLeft, ArrowRight, Check, Watch, Bell, Loader2, TrendingDown, TrendingUp, Minus } from 'lucide-react';
@@ -86,7 +87,7 @@ export default function Onboarding({ uid, initialName, onDone, onSkip }: Props) 
     }));
     window.dispatchEvent(new Event(PROFILE_EVENT));
     try {
-      await setDoc(doc(db, 'users', uid), profile, { merge: true });
+      await settle(setDoc(doc(db, 'users', uid), profile, { merge: true })); // internetsizken sıraya alınır, rehber takılmaz
     } catch (e) {
       // Çevrimdışıysa Firestore sıraya alır; kural hatasında yerel kayıt yine de geçerli
       console.warn('[onboarding] profil buluta yazılamadı', e);

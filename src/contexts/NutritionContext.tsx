@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { DailyLog } from '../types';
-import { onAuthStateChanged } from 'firebase/auth';
+import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth } from '../firebase';
 import { mergeDay, pullLogs, pushLog, readLog } from '../utils/logStore';
 import { dayString, emptyDay, msToNextDay } from '../utils/dayRollover';
@@ -92,25 +92,41 @@ export function NutritionProvider({ children }: { children: ReactNode }) {
   }, [dailyLog, todayStr]);
 
   // Giriş yapılınca kayıtları buluttan al (başka cihazda girilenler dahil)
-  useEffect(() => onAuthStateChanged(auth, async (u) => {
-    setUid(u?.uid ?? null);
-    pulled.current = false;
-    if (!u) return;
-    try {
-      const stamp = `${u.uid}|${todayStr}`, full = localStorage.getItem(FULL_PULL_KEY) !== stamp;
-      const changed = await pullLogs(u.uid, full ? 60 : 3);
-      if (full) localStorage.setItem(FULL_PULL_KEY, stamp);
-      if (changed.includes(todayStr)) {
-        const fresh = readLog(todayStr);
-        if (fresh) setDailyLog(prev => mergeDay(prev, fresh));
+  useEffect(() => {
+    let retry: ReturnType<typeof setTimeout> | undefined, tries = 0;
+    const pull = async (u: User) => {
+      // Bu hesabın kayıtları bu cihazda daha önce hiç okunmadıysa, okunmadan buluta yazılmaz:
+      // zayıf internetle ilk girişte eklenen bir bardak su, buluttaki günün öğünlerini ezerdi
+      const known = !!localStorage.getItem(FULL_PULL_KEY)?.startsWith(`${u.uid}|`);
+      let open = true;
+      try {
+        const stamp = `${u.uid}|${todayStr}`, full = localStorage.getItem(FULL_PULL_KEY) !== stamp;
+        const changed = await pullLogs(u.uid, full ? 60 : 3, !known);
+        if (auth.currentUser?.uid !== u.uid) return;
+        if (full) localStorage.setItem(FULL_PULL_KEY, stamp);
+        if (changed.includes(todayStr)) {
+          const fresh = readLog(todayStr);
+          if (fresh) setDailyLog(prev => mergeDay(prev, fresh));
+        }
+      } catch (e) {
+        console.warn('[logs] buluttan alınamadı', e);
+        open = known;
+      } finally {
+        if (auth.currentUser?.uid === u.uid) {
+          if (open) { pulled.current = true; setReady(n => n + 1); }
+          else retry = setTimeout(() => pull(u), Math.min(60_000, 3000 * 2 ** tries++));
+        }
       }
-    } catch (e) {
-      console.warn('[logs] buluttan alınamadı', e);
-    } finally {
-      pulled.current = true;
-      setReady(n => n + 1);
-    }
-  }), [todayStr]);
+    };
+    const unsub = onAuthStateChanged(auth, (u) => {
+      setUid(u?.uid ?? null);
+      pulled.current = false;
+      clearTimeout(retry);
+      tries = 0;
+      if (u) pull(u);
+    });
+    return () => { unsub(); clearTimeout(retry); };
+  }, [todayStr]);
 
   // Değişiklikleri buluta yaz (çevrimdışıysa Firestore sıraya alır)
   useEffect(() => {

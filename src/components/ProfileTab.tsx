@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { settle } from '../utils/settle';
+import { useState, useEffect, useRef } from 'react';
 import { PremiumStatusCard } from './PremiumGate';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db, auth, handleFirestoreError, OperationType } from '../firebase';
@@ -43,6 +44,7 @@ export default function ProfileTab({ userId, userName, onProfileSynced, onWeight
   const adult = typeof age === 'number' && age >= 18;
   const bmiClass = !stats || !adult ? null : stats.bmi < 18.5 ? 'Zayıf' : stats.bmi < 25 ? 'Normal' : stats.bmi < 30 ? 'Fazla Kilolu' : 'Obez';
   const [loadingProfile, setLoadingProfile] = useState(false);
+  const touched = useRef(false); // bulut geç gelirse kullanıcının o arada yazdıkları ezilmez
   const [savingProfile, setSavingProfile] = useState(false);
 
   // Fetch Firestore details upon startup/login
@@ -58,7 +60,7 @@ export default function ProfileTab({ userId, userName, onProfileSynced, onWeight
       setLoadingProfile(true);
       try {
         const uDoc = await getDoc(doc(db, 'users', userId));
-        if (uDoc.exists()) {
+        if (uDoc.exists() && !touched.current) {
           const data = uDoc.data();
           setName(data.displayName || data.name || userName);
           setAge(data.age || '');
@@ -133,8 +135,8 @@ export default function ProfileTab({ userId, userName, onProfileSynced, onWeight
     // Save to Firestore if user logged in
     if (userId) {
       try {
-        await setDoc(doc(db, 'users', userId), profileObject, { merge: true });
-        triggerNotification('🔒 Gelişmiş profil verileriniz Firestore bulutuna başarıyla yüklendi!');
+        const saved = await settle(setDoc(doc(db, 'users', userId), profileObject, { merge: true }));
+        triggerNotification(saved ? '🔒 Gelişmiş profil verileriniz Firestore bulutuna başarıyla yüklendi!' : 'Profilin bu telefona kaydedildi. İnternet gelince hesabına da yazılacak.');
       } catch (err) {
         handleFirestoreError(err, OperationType.UPDATE, `/users/${userId}`);
       }
@@ -168,7 +170,7 @@ export default function ProfileTab({ userId, userName, onProfileSynced, onWeight
   const n = (v: number | undefined, unit = '') => (v === undefined ? '—' : `${v}${unit}`);
 
   return (
-    <div id="profile-panel" className={`rounded-3xl border p-6 lg:p-8 relative overflow-hidden animate-fade-in ${panelBg}`}>
+    <div id="profile-panel" onInputCapture={() => { touched.current = true; }} className={`rounded-3xl border p-6 lg:p-8 relative overflow-hidden animate-fade-in ${panelBg}`}>
       <div className="absolute top-0 right-0 w-48 h-48 bg-emerald-500/5 blur-3xl rounded-full"></div>
       
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
@@ -186,7 +188,7 @@ export default function ProfileTab({ userId, userName, onProfileSynced, onWeight
 
         <button
           onClick={saveProfileData}
-          disabled={savingProfile || loadingProfile}
+          disabled={savingProfile || (loadingProfile && !stats)}
           className="w-full md:w-auto px-8 py-4 bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-sm rounded-xl flex items-center justify-center gap-2.5 transition-all shadow-md shrink-0 cursor-pointer disabled:opacity-50"
         >
           {savingProfile ? (
