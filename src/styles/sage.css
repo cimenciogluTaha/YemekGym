@@ -399,3 +399,9 @@ html.dark .onb [class~="text-[#2E5B43]"] { color: #34D399; }
 html.dark .onb [class~="text-[#C23A50]"] { color: #FB7185; }
 html.dark .onb [class~="bg-[#1B1E19]"], html.dark .onb [class~="bg-[#1B1E19]"] span { color: #04140D; }
 html.dark .onb [class~="bg-[#1B1E19]"] { background: #10B981; }
+
+/* Kartların köşe süsleri taşıdığı için overflow:hidden kart içten kaydırılabiliyordu: iPhone'da yazı alanına
+   dokununca kartın içi yana kayıp öyle kalıyordu. clip aynı görünür ama hiç kaydırılamaz. */
+@supports (overflow: clip) {
+  :is(.rounded-2xl, .rounded-3xl).overflow-hidden:not([class*="overflow-x"], [class*="overflow-y"]) { overflow: clip; }
+}

@@ -220,6 +220,7 @@ export const EN: Record<string, string> = {
   "Verilerin silindi ama hesabın kapatılamadı. Tekrar giriş yapıp aynı düğmeye bir kez daha bas.": "Your data was deleted, but your account could not be closed. Sign in again and tap the same button once more.",
   "İzinler iPhone ayarlarında: Ayarlar > Gizlilik ve Güvenlik > Sağlık > YemekGym": "Permissions are in iPhone settings: Settings > Privacy & Security > Health > YemekGym",
   "Sunucuya ulaşılamadı": "Could not reach the server",
+  "Profilin bu telefona kaydedildi. İnternet gelince hesabına da yazılacak.": "Your profile is saved on this phone. It will be written to your account once you're back online.",
   "Hesabın ve tüm verilerin silindi.": "Your account and all your data have been deleted.",
   "Hesabın, profilin, tüm günlük kayıtların, paylaştığın tarifler, arkadaşlık istekleri ve liderlik kaydın": "Your account, profile, all daily logs, shared recipes, friend requests and leaderboard entry will be",
   "Hesap ve gizlilik": "Account and privacy",
